@@ -277,6 +277,10 @@ html.ios #device #s-effects.is-listing .current-effect, html.ios #device .curren
   height: var(--name-h); margin: 0 calc(var(--gut) * -1); padding: 0 20px 6px; background: var(--bg);
 }
 html.ios #device .current-effect .fx-now { flex: 1; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; margin: 0; }
+/* all off: the name and arrows fade, never the bar itself, which would let the rows show through */
+html.ios #device .panel.is-off > .current-effect { opacity: 1; }
+html.ios #device .current-effect .fx-now { transition: opacity 0.3s; }
+html.ios #device .panel.is-off > .current-effect .fx-now { opacity: 0.35; }
 html.ios #device .current-effect .round {
   width: 40px; height: 40px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: opacity 0.15s;
