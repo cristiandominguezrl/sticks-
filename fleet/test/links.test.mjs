@@ -202,6 +202,15 @@ const count = (env, table) => env.DB.sql(`SELECT COUNT(*) AS n FROM ${table}`)[0
   env.DB.exec(`INSERT INTO sticks (id, confirmed, number, name, keeper) VALUES ('${s.id}', 1, '09', 'Porch', 'Ana')`);
   await as(env, ana, 'link', { tickets: [await ticket(s)], share: true });
   await checkin(env, s);
+  const named = async (who) => (await as(env, who, 'mine')).sticks.map((x) => x.name).join();
+  expect(await named(ana) === 'Porch' && (await as(env, ben, 'mine')).sticks.length === 0, 'its owner sees the name it has in the inventory, and nobody else does');
+  expect((await dashboard(env, `/api/stick/${s.id}`, { action: 'edit', name: 'Wood 02' })).ok && await named(ana) === 'Wood 02', 'a new name there shows at once');
+  expect(!JSON.stringify((await as(env, ana, 'mine')).sticks).includes('keeper'), 'and nothing else the builder wrote is given out');
+  await dashboard(env, `/api/stick/${s.id}`, { action: 'edit', name: 'Porch' });
+  const other = await makeStick('f1ee7000000f');
+  await as(env, ben, 'link', { tickets: [await ticket(other)], share: true });
+  expect((await as(env, ben, 'mine')).sticks[0].name === null, 'a stick that is not in the inventory has no name');
+  await as(env, ben, 'unlink', { id: other.id });
   let r = await dashboard(env, `/api/stick/${s.id}`, { action: 'unlink' });
   const row = (await dashboard(env))[0];
   expect(r.ok && row.owner === null && row.name === 'Porch' && row.number === '09' && row.keeper === 'Ana', 'the builder unlinks it: it keeps its place in the inventory');

@@ -126,10 +126,11 @@ const remember = (db, who, now) =>
 
 async function mine(db, who, now, every) {
   const rows = await db.prepare(
-    `SELECT l.stick AS id, l.slot, l.at, l.share, s.last_seen, s.slot AS slot_now, s.lit_s, s.fw FROM links l LEFT JOIN sticks s ON s.id = l.stick
+    `SELECT l.stick AS id, l.slot, l.at, l.share, s.last_seen, s.slot AS slot_now, s.lit_s, s.fw, s.confirmed, s.name FROM links l LEFT JOIN sticks s ON s.id = l.stick
      WHERE l.person = ? ORDER BY COALESCE(s.slot, l.slot), l.stick`).bind(who.id).all();
   return rows.results.map((r) => ({
     id: r.id, number: ((r.share ? r.slot_now : null) ?? r.slot) || null,   // 0 is a stick without a number
+    name: r.confirmed ? r.name : null,       // what its builder calls it in the inventory; a stick sends no name
     linkedAt: r.at, share: !!r.share,
     // only what the stick itself reported, and only while it may
     lastSeen: r.share ? r.last_seen : null, on: !!r.share && !!r.last_seen && now - r.last_seen <= every * 1.25 + 300,

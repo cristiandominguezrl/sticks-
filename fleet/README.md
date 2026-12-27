@@ -52,8 +52,9 @@ ticket. With nobody in it, that line is how the stick hears that it must stop.
 These take the person's sign-in as `Authorization: Bearer <token>` and answer pages on sticks.party
 and the iPhone app only:
 
-- `GET /fleet/mine`: their sticks, as `{ok, sticks}`. Each has `id`, `number`, `linkedAt` and
-  `share`, and while it shares `lastSeen`, `on`, `litSeconds` and `firmware`.
+- `GET /fleet/mine`: their sticks, as `{ok, sticks}`. Each has `id`, `number`, `name`, `linkedAt`
+  and `share`, and while it shares `lastSeen`, `on`, `litSeconds` and `firmware`. `name` is what the
+  stick is called in the inventory, and null for a stick that is not in it: sticks send no names.
 - `POST /fleet/link` with `{"tickets":["L1.…"],"share":true}`: links up to 20 sticks. `results` has
   one line a ticket, and `ok` is true only when all were taken. A ticket sent again by the person it
   linked is taken again, links nothing new, and can turn sharing off but not on. `error` says why one
