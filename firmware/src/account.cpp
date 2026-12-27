@@ -71,7 +71,7 @@ static const char* answer(const char* code, JsonObject out) {
     prefs.putUInt("miss", check.misses);
   }
   if (r < 0) return "noColors";
-  if (r == 0) { out["seconds"] = check.lockLeftS(now); return "wrongColors"; }
+  if (r == 0) { if (check.locked(now)) out["seconds"] = check.lockLeftS(now); return "wrongColors"; }
   char ticket[fleet::TICKET_SIZE];
   if (!fleet::ticket(ticket, sizeof(ticket))) return "failed";
   out["ticket"] = (char*)ticket;               // as a char*, ArduinoJson keeps a copy

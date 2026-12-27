@@ -1,5 +1,5 @@
 // Linking sticks to the owner's Sticks! account (docs/interface.md, "Linking a stick to an account").
-// The stick shows three colors, the person taps the same three, and the stick hands out a ticket.
+// The stick shows three colors, the person says which, and the stick hands out a ticket.
 // sticks.party/link/ takes the tickets to the account of whoever signs in there.
 import * as store from './store.js';
 
@@ -7,7 +7,16 @@ const PAGE = 'https://sticks.party/link/';
 const COLORS = [['Red', '#ff3b30'], ['Yellow', '#ffd60a'], ['Green', '#30d158'], ['Blue', '#2f6bff'], ['Pink', '#ff4fa3'], ['White', '#ffffff']];
 // The iPhone app catches the address and links in a sheet of its own, so there it goes nowhere else.
 export const onward = (page = globalThis) => (page.webkit?.messageHandlers?.sticks ? 'Continue' : 'Continue on sticks.party');
-const start = (stage = 'list', id = '') => ({ stage, id, code: [], until: 0, error: '', busy: false });
+const PARTS = ['top', 'middle', 'bottom'];                  // the order they are asked in
+const start = (stage = 'list', id = '') => ({ stage, id, seen: [], at: 0, until: 0, error: '', again: false, busy: false });
+
+// Taps nobody meant: the second half of a double tap. The colors open under the finger that picked
+// the stick, and the next question opens under the finger that answered the last one. A stick never
+// shows one color twice side by side, so the same color again so soon is not an answer.
+export const stray = (tap, last) => (last.color === null ? tap.at - last.at < 450 : tap.color === last.color && tap.at - last.at < 700);
+// The stick wants its colors from the bottom up, as digits.
+export const asCode = (seen) => [...seen].reverse().join('');
+let last = { at: 0, color: null };
 
 const info = new Map();        // stick id -> its last GET /api/link; null: firmware without it
 const asked = new Map();       // stick id -> when
@@ -30,7 +39,7 @@ export async function look(sticks = store.everyOnline()) {
   let news = false;
   await Promise.all(due.map(async (st) => {
     const was = JSON.stringify(info.get(st.id)), said = await store.linkInfo(st);
-    if (said) info.set(st.id, { linked: said.linked === true, share: said.share === true });
+    if (said) info.set(st.id, { linked: said.linked === true });
     else if (!info.get(st.id)) info.set(st.id, null);
     if (info.get(st.id)?.linked) tickets.delete(st.id);
     news = news || was !== JSON.stringify(info.get(st.id));
@@ -41,7 +50,7 @@ export async function look(sticks = store.everyOnline()) {
 }
 const can = (st) => st.online && !!info.get(st.id);
 export const known = (st) => info.get(st.id) || null;
-export const word = (st) => { const i = info.get(st.id); return !i ? '' : i.linked ? (i.share ? 'Linked, sharing' : 'Linked, not sharing') : 'Not linked'; };
+export const word = (st) => { const i = info.get(st.id); return !i ? '' : i.linked ? 'Linked' : 'Not linked'; };
 export function summary() {
   const all = store.everyStick().filter((st) => info.get(st.id)), n = all.filter((st) => info.get(st.id).linked).length;
   return !all.length ? '' : n ? `${n} of ${all.length} linked` : 'Link your sticks';
@@ -66,14 +75,16 @@ function leave() {
   el = null;
 }
 
-async function show(id) {
+// `again`: they were wrong, and the stick shows new ones at once.
+async function show(id, again = false) {
   const st = store.anyById(id), mine = ++turn;
   if (!st) return;
   flow = start('wait', id);
+  flow.again = again;
   draw();
   const r = await store.linkAsk(st, { action: 'show' });
   if (mine !== turn || !el) return;
-  if (r?.ok) { flow.stage = 'colors'; flow.until = Date.now() + r.seconds * 1000; tick(); }
+  if (r?.ok) { flow.stage = 'colors'; flow.until = Date.now() + r.seconds * 1000; last = { at: Date.now(), color: null }; tick(); }
   else stop(r?.error || 'silent', r?.seconds);
   draw();
 }
@@ -97,17 +108,21 @@ function tick() {
 const secondsLeft = () => Math.max(0, Math.ceil((flow.until - Date.now()) / 1000));
 const time = (s) => (s < 100 ? `${s} s` : s < 5400 ? `${Math.ceil(s / 60)} min` : `${Math.ceil(s / 3600)} h`);
 
-async function tap(k) {
-  if (flow.stage !== 'colors' || flow.busy || flow.code.length > 2) return;
-  flow.code.push(k);
-  if (flow.code.length < 3) { draw(); return; }
+async function tap(color) {
+  const now = { at: Date.now(), color };
+  if (flow.stage !== 'colors' || flow.busy || stray(now, last)) return;
+  last = now;
+  flow.seen[flow.at] = color;
+  flow.at = PARTS.findIndex((_, i) => flow.seen[i] === undefined);
+  if (flow.at >= 0) { draw(); return; }
   flow.busy = true;
   draw();
   const st = store.anyById(flow.id), mine = turn;
-  const r = await store.linkAsk(st, { action: 'answer', code: flow.code.join('') });
+  const r = await store.linkAsk(st, { action: 'answer', code: asCode(flow.seen) });
   if (mine !== turn || !el) return;
   clearInterval(timer);
   if (r?.ok && r.ticket) { tickets.set(st.id, r.ticket); flow = start('ready'); }
+  else if (r?.error === 'wrongColors' && !r.seconds) { show(st.id, true); return; }
   else stop(r?.error || 'silent', r?.seconds);
   draw();
 }
@@ -143,14 +158,18 @@ function draw() {
     html = `<h2 class="h1">${esc(st?.name || '')}</h2><p class="plain">${WHY[flow.error] || WHY.failed}</p>
       <div class="stack">${left ? `<p class="plain">New colors in <span data-left>${time(left)}</span></p>` : `<button class="btn btn--yellow" type="button" data-act="link-pick" data-id="${esc(flow.id)}">Show new colors</button>`}</div>`;
   } else {
-    const at = flow.code.length;
-    html = `<h2 class="h1">${esc(st?.name || '')}</h2>
-      <p class="plain">Tap the three colors on the stick, bottom first.</p>
+    const waiting = flow.stage === 'wait' || flow.busy, at = flow.at;
+    html = `<p class="link-name">${esc(st?.name || '')}</p>
+      <h2 class="h1" aria-live="polite">What color is at the ${PARTS[at < 0 ? 2 : at]}?</h2>
+      <p class="plain link-again">${flow.again ? 'Not its colors. Here are new ones.' : ''}</p>
       <div class="link-pad${flow.stage === 'wait' ? ' is-waiting' : ''}">
-        <ol class="link-stick" aria-label="Colors tapped">${[2, 1, 0].map((i) => `<li class="${i === at && !flow.busy ? 'is-next' : ''}"${flow.code[i] === undefined ? '' : ` style="background:${COLORS[flow.code[i]][1]}" aria-label="${COLORS[flow.code[i]][0]}"`}></li>`).join('')}</ol>
-        <div class="link-colors" role="group" aria-label="Colors">${COLORS.map(([name, css], k) => `<button type="button" data-act="link-color" data-color="${k}" ${flow.stage === 'wait' || flow.busy ? 'disabled' : ''}><i style="background:${css}"></i>${name}</button>`).join('')}</div>
+        <div class="link-stick">
+          ${PARTS.map((part, i) => { const c = COLORS[flow.seen[i]]; return `<button type="button" data-act="link-part" data-part="${i}" ${i === at ? 'aria-current="step"' : ''} ${waiting || !c ? 'disabled' : ''} aria-label="${part}${c ? `: ${c[0]}. Change it` : ''}"${c ? ` style="background:${c[1]}"` : ''}></button>`; }).join('')}
+          <i aria-hidden="true"></i>
+        </div>
+        <div class="link-colors" role="group" aria-label="Colors">${COLORS.map(([name, css], k) => `<button type="button" data-act="link-color" data-color="${k}" ${waiting ? 'disabled' : ''}><i style="background:${css}"></i>${name}</button>`).join('')}</div>
       </div>
-      <p class="link-foot"><span data-left>${flow.stage === 'colors' ? time(secondsLeft()) : ''}</span>${at && !flow.busy ? '<button class="btn btn--ghost btn--small" type="button" data-act="link-clear">Clear</button>' : ''}</p>`;
+      <p class="link-foot"><span data-left>${flow.stage === 'colors' ? time(secondsLeft()) : ''}</span></p>`;
   }
   if (box.dataset.html === html) return;                    // a redraw under a finger loses the tap
   box.dataset.html = html;
@@ -162,7 +181,7 @@ export function act(name, target) {
   if (name === 'link-open') open(target.dataset.id || '');
   else if (name === 'link-pick') show(target.dataset.id);
   else if (name === 'link-color') tap(Number(target.dataset.color));
-  else if (name === 'link-clear') { flow.code = []; draw(); }
+  else if (name === 'link-part') { flow.at = Number(target.dataset.part); draw(); }
   else if (name === 'link-more') { flow = start(); draw(); }
   else if (name === 'link-done') { flow = start('ready'); draw(); }
   else return false;

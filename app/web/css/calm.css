@@ -88,11 +88,15 @@
 
 /* ---------- Linking a stick to an account: its three colors, and the six to pick from ---------- */
 #device .linking .plain {margin-top:10px}
-#device .link-pad {display:flex;gap:26px;align-items:stretch;margin:28px 0 14px;transition:opacity .2s}
+#device .link-name {margin:0 4px 4px;color:var(--ink-2);font-weight:700}
+#device .linking .link-again {min-height:1.4em;margin:8px 4px 0}
+#device .link-pad {display:flex;gap:26px;align-items:stretch;margin:16px 0 14px;transition:opacity .2s}
 #device .link-pad.is-waiting {opacity:.35}
-#device .link-stick {flex:none;display:grid;grid-template-rows:repeat(3,1fr);gap:7px;width:38px;margin:0;padding:0;list-style:none}
-#device .link-stick li {border-radius:19px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-#device .link-stick li.is-next {box-shadow:inset 0 0 0 3px var(--ink)}
+/* the stick as it stands: three parts, and its bare end below them */
+#device .link-stick {flex:none;display:grid;grid-template-rows:repeat(3,1fr) 34px;gap:7px;width:46px}
+#device .link-stick button {padding:0;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 13%,transparent);box-shadow:inset 0 0 0 1px var(--line);opacity:1;touch-action:manipulation}
+#device .link-stick button[aria-current] {box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ink)}
+#device .link-stick i {width:16px;margin:0 auto;border-radius:0 0 8px 8px;background:var(--ink-3);opacity:.6}
 #device .link-colors {flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #device .link-colors button {display:grid;justify-items:center;gap:8px;padding:16px 4px 12px;border:0;border-radius:22px;background:var(--surface);color:var(--ink);font:600 15px/1.2 inherit;font-family:inherit;touch-action:manipulation}
 #device .link-colors button:active {transform:scale(.96)}

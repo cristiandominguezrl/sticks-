@@ -18,7 +18,7 @@ they run, and where and whose they are. Opening a stick shows every single check
 
 ## What a stick shares, and what it does not
 
-Checking in is off on every stick until its owner links it to their account and says it may share,
+Checking in is off on every stick until its owner links it to their account,
 or someone on its network switches it on. A stick that
 checks in sends its id, firmware version, number, group id, LED count, Wi-Fi signal, free memory
 and its logbook: seconds powered, seconds lit and by what, and how many times it started and why.
@@ -37,15 +37,12 @@ There are no secrets in this folder. The database's contents are private; its la
 ## Sticks linked to accounts
 
 A person links a stick by tapping the three colors it shows
-([how](../docs/interface.md#linking-a-stick-to-an-account)), and chooses there whether it shares its
-reports. The dashboard then shows whose stick it is, by name and email. What else it shows is up to
-that person:
+([how](../docs/interface.md#linking-a-stick-to-an-account)). The dashboard then shows whose stick it
+is, by name and email, and what it reports from then on. Unlinking it erases both, and the stick
+stops reporting. The link page says so before anyone links.
 
-| | Linked and sharing | Linked, not sharing | Unlinked |
-|---|---|---|---|
-| Owner's name and email | kept | kept | gone |
-| Check-ins, hours, health, town | kept from the moment of linking | erased, and no new ones taken | erased |
-| The stick itself | asks for nothing else | asks once a day whether that changed | stops |
+The server also knows a link that does not share (`share` false): it keeps the owner, erases the
+reports and takes no new ones, and the stick asks once a day whether that changed. No page offers it.
 
 A stick in the inventory (one its builder confirmed) keeps its place there and its hours when it is
 unlinked, and loses where it was. The hours a stick added to the whole fleet's totals stay; they name

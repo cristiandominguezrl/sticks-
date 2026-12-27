@@ -572,13 +572,13 @@ From 0.9.45. A person links a stick to their Sticks! account by showing that the
 stick learns nothing about the account, only that it is linked and whether it may report.
 
 1. The app sends `{"action":"show"}`. The stick shows three of six colors for 60 seconds, as three
-   equal parts. The answer has `seconds`.
-2. The person taps the same three, bottom first, and the app sends them as three digits:
-   `{"action":"answer","code":"052"}`. The digits are 0 red, 1 yellow, 2 green, 3 blue, 4 pink,
+   equal parts, never one color twice side by side. The answer has `seconds`.
+2. The app asks for the top, the middle and the bottom one, and sends them as three digits, the
+   bottom one first: `{"action":"answer","code":"052"}`. The digits are 0 red, 1 yellow, 2 green, 3 blue, 4 pink,
    5 white. There is one try. The right answer brings `{"ok":true,"ticket":"L1.…"}`.
 3. The app opens `https://sticks.party/link/#t=<ticket>`, with several tickets separated by commas.
-   What follows `#` stays in the browser. The page signs the person in, asks whether the sticks
-   should share their reports, and sends the tickets to the server ([`fleet/`](../fleet/)).
+   What follows `#` stays in the browser. The page says what a linked stick
+   reports, signs the person in, and sends the tickets to the server ([`fleet/`](../fleet/)).
 4. The stick asks the server a few times over the next two hours whether it was linked.
 
 `{"action":"stop"}` puts the colors away. Values of `error` from `POST /api/link`:
@@ -586,8 +586,8 @@ stick learns nothing about the account, only that it is linked and whether it ma
 | `error` | Meaning |
 | --- | --- |
 | `busy` | A song, a game, a lighting desk, live frames or an update is running |
-| `wrongColors` | Not the colors it showed. `seconds` says how long until it shows new ones |
-| `locked` | Too soon after a wrong answer, with `seconds`. The wait is 30 seconds and doubles with each miss, up to a day |
+| `wrongColors` | Not the colors it showed. With `seconds`, how long until it shows new ones; without, it shows them when asked |
+| `locked` | Too soon after a wrong answer, with `seconds`. The first two misses in a row cost no wait; the third costs 30 seconds, and each one after it twice as long, up to a day |
 | `noColors` | It is not showing any: the minute is over, or this was the second answer |
 | `failed` | It could not make a ticket |
 | `badRequest` | The request body was not understood |
@@ -603,7 +603,7 @@ links a stick once, and is good for an hour when it has a time.
 **The stick's question** is `POST http://sticks.party/fleet/linked` with the body
 `{"v":1,"id":"a0b76530c1f4","ask":"linked"}`, signed like a check-in. The answer is
 `{"ok":true,"linked":true,"share":false,"next":86400}`. A stick asks after it handed out a ticket,
-and once a day while it is linked and not sharing, so that a change made on sticks.party reaches it.
+and once a day while the server says `share` is false. The pages always link with it true.
 Switching check-ins off by hand (`POST /api/fleet {"share":false}`) stops the question too, until
 the stick is linked again.
 

@@ -2690,7 +2690,7 @@ app.addEventListener('click', async (e) => {
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
     case 'back': go(activePage.parent); break;
-    case 'link-open': case 'link-pick': case 'link-color': case 'link-clear': case 'link-more': case 'link-done': account.act(act, el); break;
+    case 'link-open': case 'link-pick': case 'link-color': case 'link-part': case 'link-more': case 'link-done': account.act(act, el); break;
     case 'to-network': go('/settings/network'); break;
     case 'target-all': store.targetAll(); if(screen==='effects') $('#s-effects').scrollTop=0; break;
     case 'all-off': store.setAllOff(S.allOff ? !pickedDark(store.online()) : !store.online().some(store.isOff)); break;

@@ -303,19 +303,34 @@ int main(int argc, char** argv) {
     using namespace colorcheck;
     Check c;
     uint8_t random[CODE_LEN] = {6, 11, 255};
-    expect(c.begin(random, 1000) && c.code[0] == 0 && c.code[1] == 5 && c.code[2] == 3 && c.showing(1000) && c.showLeftS(1000) == 60, "three colors of six, for a minute");
-    expect(c.answer("053", 30000) == 1 && !c.showing(30000), "the right ones are right, and the colors go out");
-    expect(c.answer("053", 30001) == -1, "they count once");
+    expect(c.begin(random, 1000) && c.code[0] == 0 && c.code[1] == 2 && c.code[2] == 3 && c.showing(1000) && c.showLeftS(1000) == 60, "three colors of six, for a minute");
+    expect(c.answer("023", 30000) == 1 && !c.showing(30000), "the right ones are right, and the colors go out");
+    expect(c.answer("023", 30001) == -1, "they count once");
     c.begin(random, 40000);
-    expect(!c.showing(100000) && c.answer("053", 100000) == -1 && !c.locked(100000), "after a minute it is too late, and that is no miss");
+    expect(!c.showing(100000) && c.answer("023", 100000) == -1 && !c.misses, "after a minute it is too late, and that is no miss");
     c.begin(random, 200000);
-    expect(c.answer("052", 200500) == 0 && c.locked(200500) && c.lockLeftS(200500) == 30 && !c.begin(random, 201000), "wrong ones: no new try for half a minute");
-    expect(c.begin(random, 230501) && c.answer("05", 230600) == 0 && c.lockLeftS(230600) == 60, "too few is wrong, and the wait doubles");
-    expect(c.begin(random, 290601) && c.answer("0533", 290700) == 0 && c.begin(random, 290700 + 120001) && c.answer("053", 290700 + 120002) == 1 && !c.locked(290700 + 120002), "so is too many; a right answer clears the count");
-    expect(lockS(40) == 86400, "never longer than a day");
+    expect(c.answer("320", 200500) == 0 && !c.locked(200500) && c.lockLeftS(200500) == 0, "wrong once: new colors at once");
+    expect(c.begin(random, 200501) && c.answer("02", 200600) == 0 && !c.locked(200600), "too few is wrong; a second slip costs nothing either");
+    expect(c.begin(random, 200601) && c.answer("0233", 200700) == 0 && c.lockLeftS(200700) == 30 && !c.begin(random, 201000), "so is too many; after the third no colors for half a minute");
+    expect(c.begin(random, 230701) && c.answer("022", 230800) == 0 && c.lockLeftS(230800) == 60, "and the wait doubles");
+    expect(c.begin(random, 290801) && c.answer("023", 290900) == 1 && !c.misses && !c.locked(290900), "a right answer clears the count");
+    expect(lockS(14) == 61440 && lockS(15) == 86400 && lockS(40) == 86400, "never longer than a day");
     c.begin(random, 500000);
     c.stop();
-    expect(!c.showing(500001) && c.answer("053", 500001) == -1 && c.answer("000", 500001) == -1, "called off: nothing is right");
+    expect(!c.showing(500001) && c.answer("023", 500001) == -1 && c.answer("000", 500001) == -1, "called off: nothing is right");
+    bool seen[216] = {false};
+    int codes = 0;
+    bool apart = true;
+    for (int a = 0; a < 30; a++) for (int b = 0; b < 30; b++) for (int d = 0; d < 30; d++) {
+      uint8_t r[CODE_LEN] = {(uint8_t)a, (uint8_t)b, (uint8_t)d};
+      Check k;
+      k.begin(r, 1);
+      apart = apart && k.code[0] < 6 && k.code[1] < 6 && k.code[2] < 6 && k.code[0] != k.code[1] && k.code[1] != k.code[2];
+      bool& s = seen[k.code[0] * 36 + k.code[1] * 6 + k.code[2]];
+      codes += !s;
+      s = true;
+    }
+    expect(apart && codes == 150, "neighbors always differ, and all 150 codes come up");
   }
   {
     // ... and the asking afterwards

@@ -7,17 +7,18 @@
 
 namespace colorcheck {
 
-const int CODE_LEN = 3, CODE_COLORS = 6;                // 216 codes
+const int CODE_LEN = 3, CODE_COLORS = 6;                // 150 codes: neighbors differ
 const uint32_t WINDOW_MS = 60000;
 
-// One try for each time the colors are shown. After a wrong one the stick will not show colors
-// again for a while, twice as long after each miss in a row: half a minute, a minute, up to a day.
-// A guess is right one time in 216, so guessing blind takes weeks, and the owner sees every try.
+// One try for each time the colors are shown. The first two wrong ones in a row cost nothing but
+// new colors, because people slip. From the third on the stick waits before it shows any again,
+// twice as long after each miss: half a minute, a minute, up to a day. A guess is right one time in
+// 150, so guessing blind gets fourteen tries on the first day and one a day after that, and the
+// owner sees every one.
 inline uint32_t lockS(uint32_t misses) {
-  if (!misses) return 0;
-  if (misses > 12) return 86400;
-  uint32_t s = 15u << misses;
-  return s > 86400 ? 86400 : s;
+  if (misses < 3) return 0;
+  if (misses > 14) return 86400;
+  return 30u << (misses - 3);
 }
 
 struct Check {
@@ -34,14 +35,16 @@ struct Check {
   // `random`: fresh random bytes. False while locked.
   bool begin(const uint8_t random[CODE_LEN], uint32_t now) {
     if (locked(now)) return false;
-    for (int i = 0; i < CODE_LEN; i++) code[i] = random[i] % CODE_COLORS;   // 256 is not a multiple of 6: the skew is one part in 43
+    // Never the same color twice side by side: two equal parts would look like one.
+    code[0] = random[0] % CODE_COLORS;
+    for (int i = 1; i < CODE_LEN; i++) code[i] = (code[i - 1] + 1 + random[i] % (CODE_COLORS - 1)) % CODE_COLORS;
     began = now;
     open = true;
     return true;
   }
   void stop() { open = false; memset(code, 0, sizeof(code)); }
   // `text`: three digits 0 to 5, bottom of the stick first.
-  // Returns 1 right, 0 wrong (the colors go out, and the lock starts), -1 no colors showing.
+  // Returns 1 right, 0 wrong (the colors go out, and lockS says how long for), -1 no colors showing.
   int answer(const char* text, uint32_t now) {
     if (!showing(now)) { stop(); return -1; }
     uint8_t diff = strlen(text) == (size_t)CODE_LEN ? 0 : 1;

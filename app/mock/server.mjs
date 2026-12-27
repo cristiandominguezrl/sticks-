@@ -708,7 +708,7 @@ const server = http.createServer(async (req, res) => {
       return json(res,200,{...info(),ok:true});
     }
     if (p === '/api/link') {
-      // linking to an account: the colors are always green, yellow, white (2, 1, 5)
+      // linking to an account: the colors are always white, yellow, green from the top (215, bottom first)
       const st = byId(url.searchParams.get('s') || sys.self);
       if (!st?.online) return json(res, 404, { ok: false });
       const l = links.get(st.id) || links.set(st.id, { linked: false, share: false, until: 0, misses: 0, locked: 0, tickets: 0 }).get(st.id), now = Date.now();
@@ -723,7 +723,7 @@ const server = http.createServer(async (req, res) => {
       if (m.action === 'stop') { l.until = 0; return json(res, 200, { ok: true }); }
       if (l.until <= now) return json(res, 200, { ok: false, error: 'noColors' });
       l.until = 0;
-      if (m.code !== '215') { l.locked = now + (15 << ++l.misses) * 1000; return json(res, 200, { ok: false, error: 'wrongColors', seconds: left(l.locked) }); }
+      if (m.code !== '215') { l.locked = ++l.misses < 3 ? 0 : now + (30 << (l.misses - 3)) * 1000; return json(res, 200, { ok: false, error: 'wrongColors', seconds: left(l.locked) || undefined }); }
       l.misses = 0;
       later(20000, () => { l.linked = l.share = true; });      // as if its owner had gone through sticks.party
       return json(res, 200, { ok: true, ticket: linkTicket(st, l) });
