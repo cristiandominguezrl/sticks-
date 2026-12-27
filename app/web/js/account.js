@@ -159,8 +159,9 @@ function draw() {
       <div class="stack">${left ? `<p class="plain">New colors in <span data-left>${time(left)}</span></p>` : `<button class="btn btn--yellow" type="button" data-act="link-pick" data-id="${esc(flow.id)}">Show new colors</button>`}</div>`;
   } else {
     const waiting = flow.stage === 'wait' || flow.busy, at = flow.at;
+    // The question breaks at the same place each time, so the colors never move under a finger.
     html = `<p class="link-name">${esc(st?.name || '')}</p>
-      <h2 class="h1" aria-live="polite">What color is at the ${PARTS[at < 0 ? 2 : at]}?</h2>
+      <h2 class="h1" aria-live="polite">What color is<br>at the ${PARTS[at < 0 ? 2 : at]}?</h2>
       <p class="plain link-again">${flow.again ? 'Not its colors. Here are new ones.' : ''}</p>
       <div class="link-pad${flow.stage === 'wait' ? ' is-waiting' : ''}">
         <div class="link-stick">
