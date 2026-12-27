@@ -2,6 +2,7 @@
 // Sticks here are made up: each gets a real P-256 key and signs its check-ins as a stick does.
 import worker, { readCheckin, accessUser, added, alertsFor, NEXT_S, LOW_HEAP } from '../worker.js';
 import { database } from './d1.mjs';
+import { inventorySql } from '../tools/inventory-sql.mjs';
 
 let fails = 0;
 const expect = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails++; };
@@ -435,6 +436,24 @@ const later = (seconds) => { clock += seconds * 1000; };
   const all = sticksOf(fleet);
   expect(r.status === 200 && all.length === 1000 && all.every((s) => s.lit_s - s.then_lit_s === 47 * 900 || s.lit_s - s.then_lit_s === 48 * 900), 'a thousand sticks, each with its last day');
   expect(text.length < 400_000 && took < 2000, `in one answer of ${Math.round(text.length / 1024)} KB, ${Math.round(took)} ms here`);
+}
+
+{ // loading the inventory: all of it, or only the numbers and names
+  const DB = database(), row = (id) => DB.sql(`SELECT * FROM sticks WHERE id = '${id}'`)[0];
+  const file = { schema: 1, places: [{ id: 'home', name: 'Home' }, { id: 'cart', name: "Ben's cart" }],
+    sticks: { f1ee70000001: { number: 'W02', name: 'Wood 02', kind: 'wood', place: 'cart' }, f1ee70000002: { number: '03', name: 'Stick 03', kind: 'pvc', place: 'cart' }, spare: { name: 'No id' } } };
+  DB.exec(`INSERT INTO places (id, name, note) VALUES ('home', 'Home', 'Typed on the page');
+    INSERT INTO sticks (id, confirmed, number, name, kind, place, keeper, note, seq, lit_s) VALUES ('f1ee70000001', 1, '7', 'Stick 7', 'dowel', 'home', 'Ana', 'Typed on the page', 5, 900)`);
+  const before = row('f1ee70000001'), made = inventorySql(file, { namesOnly: true });
+  DB.exec(made.sql);
+  const { number, name, ...rest } = row('f1ee70000001'), { number: n0, name: name0, ...rest0 } = before;
+  expect(number === 'W02' && name === 'Wood 02' && JSON.stringify(rest) === JSON.stringify(rest0), 'names only: a stick gets its new number and name, and nothing else changes');
+  expect(row('f1ee70000002').name === 'Stick 03' && row('f1ee70000002').place === 'cart' && row('f1ee70000002').confirmed === 1, 'a missing stick is added with all the file says');
+  expect(DB.sql("SELECT note FROM places WHERE id = 'home'")[0].note === 'Typed on the page' && DB.sql("SELECT name FROM places WHERE id = 'cart'")[0].name === "Ben's cart", 'a known place stays as it is, a missing one is added');
+  expect(made.sticks === 2 && made.skipped.join() === 'spare', 'what has no chip id is left out');
+  DB.exec(inventorySql(file).sql);
+  const all = row('f1ee70000001');
+  expect(all.kind === 'wood' && all.place === 'cart' && all.keeper === null && all.note === null && all.lit_s === 900 && all.seq === 5, 'the whole file replaces the rest too, but not what the stick reported');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

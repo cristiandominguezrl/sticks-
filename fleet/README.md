@@ -179,6 +179,8 @@ They stay on the worker across deploys. Until both are set the page and its data
 check-ins work either way.
 
 [`tools/inventory-sql.mjs`](tools/inventory-sql.mjs) loads an inventory file into the database.
+With `--names` it leaves what was typed on the page alone: it renews numbers and names, and adds what
+is missing.
 [`tools/fake-stick.mjs`](tools/fake-stick.mjs) sends a check-in from a pretend stick, to try the
 live address without a real one.
 
