@@ -13,6 +13,8 @@ import * as livePlayer from './live.js';
 import { currentPage, pageFor, gamePath, stickPath, libraryPath } from './routes.js';
 import { initGames, setGamesLink, gamesMessage, gamesOpened, gamesRoute, gamesLive, gameStatus, leaveGame } from './games.js';
 import { qrImg, wifiCode } from './qr.js';
+import * as account from './account.js';
+import { keepPlace } from './place.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -294,7 +296,7 @@ function renderOwner() {
     // A program can finish while another tab is visible, without any navigation event.
     queueMicrotask(() => {
       if (screen === 'effects') renderEffects();
-      if (screen === 'manage') renderManageSticks();
+      if (screen === 'manage') inPlace(renderManageSticks);
       if (screen === 'stick') renderStick();
     });
   }
@@ -1204,6 +1206,7 @@ const FOLD_ICON = {
   place: '<path d="M6 20V9M12 20V4M18 20v-8"/>',
   strip: '<path d="M12 3v18"/><circle cx="12" cy="6" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18" r="1.4"/>',
   desk: '<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 10h4M10 14h4M17 8h4"/>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/>',
   reset: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M5 4v4h4"/>',
 };
 function fold(key, title, sum, inner) {
@@ -1224,6 +1227,7 @@ function renderStick() {
     openFolds.clear();
     stages.one.views = [oneView]; stages.one.light.views = stages.one.views;
   }
+  account.look([st]);
   const pos = store.position(st), own = store.hasOwn(st), from = store.lentFrom(st);
   const older = store.cmpVer(st.fw, store.newestFw()) < 0;
   const top = Math.max(S.sticks.length, st.num);
@@ -1302,6 +1306,8 @@ function renderStick() {
         </div>
       </div>`)}
     ${st.dmx ? fold('desk', 'Lighting desk', { off: 'Off', auto: 'Auto', desk: 'On the desk' }[st.dmx.desk] || 'Off', deskHTML(st)) : ''}
+    ${account.known(st) ? fold('account', 'Account', account.word(st), `
+      <div class="stack"><button class="btn ${account.known(st).linked ? 'btn--ghost' : 'btn--yellow'} btn--small" type="button" data-act="link-open" data-id="${st.id}" ${st.online ? '' : 'disabled'}>${account.known(st).linked ? 'Link it again' : 'Link this stick'}</button></div>`) : ''}
     ${fold('reset', 'Restart or reset', st.online ? 'Restart, reset, forget Wi-Fi' : 'Take it off the list', `
       <div class="stack">
         <button class="btn btn--ghost btn--small" type="button" data-act="restart" ${st.online ? '' : 'disabled'}>Restart</button>
@@ -1693,8 +1699,11 @@ function renderSettings() {
   const info = {
     ssid: isLinked() ? `${S.net.ssid || 'Wi-Fi'} · ${store.everyOnline().length} of ${store.everyStick().length} online` : 'Disconnected · Last seen only',
     firmware: fwStatus,
-    group: [S.groupName, count(S.sticks.length)].filter(Boolean).join(' · ')
+    group: [S.groupName, count(S.sticks.length)].filter(Boolean).join(' · '),
+    account: account.summary()
   };
+  $('[data-tool="account"]').hidden = !info.account;
+  account.look();
   for (const key in info) {
     const item = $(`[data-summary="${key}"]`);
     if (item && item.textContent !== info[key]) item.textContent = info[key];
@@ -1834,7 +1843,7 @@ async function readySheet() {
       tape: '#ffe100', tilt: -1.6,
     })}
     <p class="ready-left"><span class="slip slip--lime" data-ready-left></span><span>then the phone goes back to ${esc(homeName())}</span></p>
-    <p class="plain ready-friend">A friend points their camera at the code and joins the same way. Nothing to copy, nothing to paste.</p>`, { cls: 'sheet--full', label: 'Get this phone ready' });
+    <p class="plain ready-friend">A friend points their camera at the code and joins the same way.</p>`, { cls: 'sheet--full', label: 'Get this phone ready' });
   if (sheet) sheet.ready = true;
   readyTick();
   clearInterval(ready.timer);
@@ -2681,6 +2690,7 @@ app.addEventListener('click', async (e) => {
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
     case 'back': go(activePage.parent); break;
+    case 'link-open': case 'link-pick': case 'link-color': case 'link-clear': case 'link-more': case 'link-done': account.act(act, el); break;
     case 'to-network': go('/settings/network'); break;
     case 'target-all': store.targetAll(); if(screen==='effects') $('#s-effects').scrollTop=0; break;
     case 'all-off': store.setAllOff(S.allOff ? !pickedDark(store.online()) : !store.online().some(store.isOff)); break;
@@ -2813,7 +2823,10 @@ const gamesPipe = { send: store.sendGame, up: store.connected };
 // The on-stick host works on the home network and away from a router.
 function renderGames() { setGamesLink('', S.mode === 'setup' ? null : gamesPipe); }
 
-function renderAll() {
+// Redraws what is on screen. The Sticks tab keeps its place when what is above it grows or shrinks.
+const inPlace = (draw) => (screen === 'manage' ? keepPlace($('#s-manage'), draw) : draw());
+function renderAll() { inPlace(drawAll); }
+function drawAll() {
   renderGames(); renderHeader(); renderBanner(); renderGroups(); renderTarget();
   if (screen === 'setup') renderSetup();
   if (screen === 'manage') renderManageSticks();
@@ -2846,12 +2859,12 @@ store.on((what, data) => {
   if (S.net.away && S.net.own) markJoined();
   const awayRows = $('[data-row="manage"]').dataset.away === '1';
   if (what === 'sticks' || what === 'order' || awayRows !== isAway()) {
-    buildRow('manage'); buildRow('effects');
+    inPlace(() => { buildRow('manage'); buildRow('effects'); });
     if (lu.open) placeLineup();
   }
   if (lu.open && what === 'settings') placeLineup();
   if (sheet && sheet.help) helpDraw();
-  if (what === 'blink') { if (lu.open) lineupHint(); refreshRow('manage'); if (screen === 'manage') renderRoll(); return; }
+  if (what === 'blink') { if (lu.open) lineupHint(); refreshRow('manage'); if (screen === 'manage') inPlace(renderRoll); return; }
   // Open setup once when a new stick arrives. Settings always returns to it.
   if ((S.mode==='setup')!==wasInSetup) {
     wasInSetup=S.mode==='setup';
@@ -2888,7 +2901,7 @@ function frame(now) {
         $('.roll-bar', li).style.background = `linear-gradient(to top, ${stops.join(',')})`;
       }
     }
-    if (accManage > 0.5 && S.search.active) { accManage = 0; renderManageSticks(); }
+    if (accManage > 0.5 && S.search.active) { accManage = 0; inPlace(renderManageSticks); }
   }
   if (screen === 'effects') {
     accTiles += dt;
@@ -2905,6 +2918,7 @@ followViewport(window, document, () => {
 // ---------- start ----------
 
 // Start the connection before laying out the first grid.
+account.setup({ openSheet, esc, num2, changed: () => { if (screen === 'manage') inPlace(renderSettings); else if (screen === 'stick') renderStick(); } });
 store.start();
 
 try {if (localStorage.getItem(previewKey) === 'false') showPreview(false);} catch {}

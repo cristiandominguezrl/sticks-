@@ -1086,6 +1086,10 @@ async function getJson(url, opts = {}, ms = 6000) {
 }
 const postJson = (url, body) => getJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 8000);
 
+// Linking a stick to an account (js/account.js). Null: no answer, or firmware without it.
+export const linkInfo = (st) => getJson(stickUrl(st, '/api/link'), {}, 3000);
+export const linkAsk = (st, body) => (st ? postJson(stickUrl(st, '/api/link'), body) : Promise.resolve(null));
+
 // The build this phone saved, in IndexedDB (one record: the newest).
 function fwDb() {
   return new Promise((res) => {

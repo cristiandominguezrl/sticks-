@@ -13,6 +13,7 @@
 #include "state.h"
 #include "wallclock.h"
 #include "dmx.h"
+#include "account.h"
 #include "livestream.h"
 #include "gameplay.h"
 #include "liveplay.h"
@@ -727,6 +728,22 @@ static void drawHold() {
   }
 }
 
+// The stick is being linked to its owner's account (account.h): three colors, bottom to top, with a
+// dark gap between them. Only someone who can see the stick is meant to know them, so while they
+// show, what the strip was sent is not noted for /api/system (probe()).
+static bool hush = false;
+static void drawColors(const uint8_t code[3]) {
+  static const float RGB[6][3] = {{0.75f, 0, 0}, {0.7f, 0.5f, 0}, {0, 0.7f, 0}, {0, 0.05f, 0.8f}, {0.75f, 0, 0.45f}, {0.55f, 0.55f, 0.55f}};
+  for (int i = 0; i < count; i++) {
+    float x = (i + 0.5f) / count * 3;
+    int band = min(2, (int)x);
+    float in = x - band;
+    const float* c = RGB[code[band] % 6];
+    float v = in < 0.06f || in > 0.94f ? 0.0f : 1.0f;
+    frame[i * 3] = c[0] * v; frame[i * 3 + 1] = c[1] * v; frame[i * 3 + 2] = c[2] * v;
+  }
+}
+
 // Scales the frame down if showing it would draw more than the power supply can give.
 static float currentLimit() {
   state::lock();
@@ -797,8 +814,10 @@ static void show(bool steady = false) {
     if (steady) strip.setPixelColor(px, (uint8_t)(r*r*limit*255+0.5f), (uint8_t)(g*g*limit*255+0.5f), (uint8_t)(b*b*limit*255+0.5f));
     else strip.setPixelColor(px, toByte(r * r * limit * 255, ph), toByte(g * g * limit * 255, ph + 1), toByte(b * b * limit * 255, ph + 2));
   }
-  probe_[0] = sr / count; probe_[1] = sg / count; probe_[2] = sb / count; probe_[3] = top; probe_[4] = limit;
-  if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
+  if (!hush) {
+    probe_[0] = sr / count; probe_[1] = sg / count; probe_[2] = sb / count; probe_[3] = top; probe_[4] = limit;
+    if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
+  }
   send();
 }
 
@@ -956,8 +975,12 @@ void loop() {
 
   effectFull = 0;                               // set again below when an effect is drawn
   heroSoft = false;                             // and this when a hero is
+  uint8_t linkColors[3];
+  hush = hold <= 0 && account::colors(linkColors);
   if (hold > 0) {
     drawHold();
+  } else if (hush) {
+    drawColors(linkColors);
   } else if (failLeft > 0 && !dmx::owned()) {
     drawFailed(dt);
   } else if (status != RUNNING && !playsWithoutWifi() && !dmx::owned()) {

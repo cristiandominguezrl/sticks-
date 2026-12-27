@@ -1,0 +1,44 @@
+# The Sticks! fleet worker: where sticks check in, and the private fleet page.
+# Deploy from this folder with the Cloudflare account that holds sticks.party:
+#   CLOUDFLARE_ACCOUNT_ID=<the account> npx wrangler deploy
+name = "sticks-fleet"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# Check-ins arrive on the public site's own name (the sticks cannot use https, and that name
+# already serves them their updates over http). The page has a name of its own, which Cloudflare
+# Access keeps private. Its first name, fleet.sticks.party, forwards to it.
+routes = [
+  { pattern = "sticks.party/fleet/*", zone_name = "sticks.party" },
+  { pattern = "dashboard.sticks.party", custom_domain = true },
+  { pattern = "fleet.sticks.party", custom_domain = true },
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true        # nothing is served before the worker has checked who is asking
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sticks-fleet"
+database_id = "c7c0f151-bf78-45cd-95ba-6fdd16d6b1fd"
+
+[vars]
+PAGE_HOST = "dashboard.sticks.party"
+OLD_HOSTS = "fleet.sticks.party"         # comma-separated: names the page used to have
+# People's accounts (links.js): the project's address and its public key, the same two the website
+# uses. Neither is a secret.
+ACCOUNTS_URL = "https://sfsahxcezvvalmolhmgi.supabase.co"
+ACCOUNTS_KEY = "sb_publishable_RYAZM9aq0Kx5PdntJs91-w_8GJwrLJm"
+# Cloudflare Access: the worker also needs ACCESS_TEAM (the team name) and ACCESS_AUD (the page's
+# Application Audience tag). They belong to whoever runs this copy, so they are set on the worker
+# and not written here:
+#   npx wrangler secret put ACCESS_TEAM
+#   npx wrangler secret put ACCESS_AUD
+# While either is missing the page and its data stay shut.
+# Alerts on the phone: NTFY_TOPIC, the ntfy topic the owner's phone is subscribed to, is set the
+# same way and for the same reason. Without it no note is sent.
+#   npx wrangler secret put NTFY_TOPIC

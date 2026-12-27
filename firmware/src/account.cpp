@@ -1,0 +1,89 @@
+#include "account.h"
+
+#include <Preferences.h>
+
+#include "colorcheck.h"
+#include "dmx.h"
+#include "fleet.h"
+#include "fleetlog.h"
+#include "fwupdate.h"
+#include "gameplay.h"
+#include "livestream.h"
+#include "paradeplay.h"
+#include "state.h"
+#include "stripio.h"
+
+namespace account {
+
+static Preferences prefs;
+static colorcheck::Check check;
+static volatile uint32_t showUntil = 0;       // the colors show until then (0: not showing)
+static uint8_t showCode[colorcheck::CODE_LEN] = {0};
+
+// The check is touched by the web server's task only; the strip reads showUntil and showCode.
+// Misses are remembered, so a restart does not give a guesser a fresh start: the lock runs again
+// from the start.
+void begin() {
+  prefs.begin("link", false);
+  check.misses = prefs.isKey("miss") ? prefs.getUInt("miss", 0) : 0;
+  check.lockedAt = millis();
+}
+
+bool colors(uint8_t code[3]) {
+  uint32_t until = showUntil;
+  if (!until || (int32_t)(millis() - until) >= 0) return false;
+  memcpy(code, showCode, sizeof(showCode));
+  return true;
+}
+
+void statusJson(JsonObject o) {
+  uint32_t now = millis();
+  o["linked"] = fleet::linked();
+  o["share"] = fleet::sharing();
+  o["showing"] = check.showing(now);
+  if (check.showing(now)) o["seconds"] = check.showLeftS(now);
+  if (check.locked(now)) o["locked"] = check.lockLeftS(now);
+}
+
+static const char* show(JsonObject out) {
+  uint32_t now = millis();
+  state::lock();
+  bool song = parade::active(now);
+  state::unlock();
+  if (song || gameplay::active() || stream::active() || dmx::owned() || fwupdate::busy()) return "busy";
+  uint8_t random[colorcheck::CODE_LEN];
+  esp_fill_random(random, sizeof(random));
+  if (!check.begin(random, now)) { out["seconds"] = check.lockLeftS(now); return "locked"; }
+  showUntil = 0;
+  memcpy(showCode, check.code, sizeof(showCode));
+  uint32_t until = now + colorcheck::WINDOW_MS;
+  showUntil = until ? until : 1;
+  out["seconds"] = colorcheck::WINDOW_MS / 1000;
+  return "";
+}
+
+static const char* answer(const char* code, JsonObject out) {
+  uint32_t now = millis(), before = check.misses;
+  int r = check.answer(code, now);
+  showUntil = 0;
+  if (check.misses != before) {
+    stripio::Guard gate;                       // not while the strip is being sent (stripio.h)
+    prefs.putUInt("miss", check.misses);
+  }
+  if (r < 0) return "noColors";
+  if (r == 0) { out["seconds"] = check.lockLeftS(now); return "wrongColors"; }
+  char ticket[fleet::TICKET_SIZE];
+  if (!fleet::ticket(ticket, sizeof(ticket))) return "failed";
+  out["ticket"] = (char*)ticket;               // as a char*, ArduinoJson keeps a copy
+  return "";
+}
+
+const char* command(JsonObjectConst in, JsonObject out) {
+  const char* action = in["action"] | "";
+  if (!strcmp(action, "show")) return show(out);
+  if (!strcmp(action, "answer")) return answer(in["code"] | "", out);
+  if (!strcmp(action, "stop")) { check.stop(); showUntil = 0; return ""; }
+  return "badRequest";
+}
+
+}  // namespace account

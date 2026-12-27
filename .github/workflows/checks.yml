@@ -61,6 +61,12 @@ jobs:
       - name: Pages from elsewhere are turned away
         run: firmware/test/origin/run.sh
 
+      - name: Logbook, check-in timing, and the fleet server takes a stick's signature
+        run: |
+          firmware/test/fleet/run.sh
+          node fleet/test/worker.test.mjs
+          node fleet/test/links.test.mjs
+
       - name: App scripts parse
         run: |
           for f in app/web/js/*.js app/mock/server.mjs; do node --check "$f"; done

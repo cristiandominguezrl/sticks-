@@ -68,6 +68,13 @@ Use Move to group to create a group or move sticks between groups. Each group ha
 look, order and clock. Switch groups at the top. A borrowed stick remembers its previous
 group so you can send it back. Everything off and Everything on apply across groups.
 
+### Link sticks to your account
+
+Tap Account in the Sticks tab and pick a stick you can see. It shows three colors; tap the same
+three, bottom first. Add more sticks if you like, then continue on sticks.party, where you sign in
+and choose whether the sticks share how they are used. It needs firmware 0.9.45 and a Wi-Fi with
+internet. What travels is in [the interface document](../docs/interface.md#linking-a-stick-to-an-account).
+
 ## Live
 
 Live opens with eight pads in a fixed order. They work with or without a song.

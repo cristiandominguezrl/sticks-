@@ -18,7 +18,9 @@
 #include "wallclock.h"
 #include "livestream.h"
 #include "dmx.h"
+#include "fleet.h"
 #include "fwupdate.h"
+#include "account.h"
 #include "paradeplay.h"
 #include "songfile.h"
 #include "songstore.h"
@@ -231,6 +233,7 @@ static void systemJson(JsonObject o) {
   networkJson(o["network"].to<JsonObject>());
   gamesJson(o);
   state::unlock();
+  fleet::logJson(o["log"].to<JsonObject>());   // hours on and lit, and how it started (fleet.h)
   JsonObject b = o["bench"].to<JsonObject>();
   net::benchJson(b);
   if (b.size() == 0) o.remove("bench");
@@ -1215,6 +1218,49 @@ static esp_err_t updatePost(httpd_req_t* req) {
   return sendJson(req, out);
 }
 
+// The logbook, and whether this stick checks in with sticks.party (fleet.h). Open to pages served
+// by any stick, like /api/update.
+static esp_err_t fleetGet(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  JsonDocument out;
+  fleet::statusJson(out.to<JsonObject>());
+  return sendJson(req, out);
+}
+
+static esp_err_t fleetPost(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  char body[96];
+  int len = httpd_req_recv(req, body, min((size_t)req->content_len, sizeof(body) - 1));
+  JsonDocument in, out;
+  const char* err = "badRequest";
+  if (len > 0 && !deserializeJson(in, body, len) && in.is<JsonObject>()) err = fleet::command(in.as<JsonObjectConst>());
+  fleet::statusJson(out.to<JsonObject>());
+  out["ok"] = !err[0];
+  if (err[0]) out["error"] = err;
+  return sendJson(req, out);
+}
+
+// Linking this stick to its owner's account (account.h). Open to pages served by any stick.
+static esp_err_t linkGet(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  JsonDocument out;
+  account::statusJson(out.to<JsonObject>());
+  return sendJson(req, out);
+}
+
+static esp_err_t linkPost(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  char body[96];
+  int len = httpd_req_recv(req, body, min((size_t)req->content_len, sizeof(body) - 1));
+  JsonDocument in, out;
+  const char* err = "badRequest";
+  JsonObject o = out.to<JsonObject>();
+  if (len > 0 && !deserializeJson(in, body, len) && in.is<JsonObject>()) err = account::command(in.as<JsonObjectConst>(), o);
+  o["ok"] = !err[0];
+  if (err[0]) o["error"] = err;
+  return sendJson(req, out);
+}
+
 // ?sig= carries the build's signature (fwupdate.h). Without one, only a stick that takes unsigned
 // files (a build made on a computer, or a release build just plugged in) installs it.
 // Query values arrive as sent: %2B stays %2B. Decoded in place ("+" is kept: base64 uses it).
@@ -1464,7 +1510,7 @@ bool resizeWanted = false;
 void begin() {
   for (auto& c : clients) c.fd = -1;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-  config.max_uri_handlers = 21;
+  config.max_uri_handlers = 27;
   config.max_open_sockets = 7;
   config.lru_purge_enable = true;      // a new phone can take the place of the one idle longest
   config.uri_match_fn = httpd_uri_match_wildcard;
@@ -1486,6 +1532,12 @@ void begin() {
     {"/api/update", HTTP_GET, updateGet, nullptr, false, false, nullptr},
     {"/api/update", HTTP_POST, updatePost, nullptr, false, false, nullptr},
     {"/api/update", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_GET, fleetGet, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_POST, fleetPost, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_GET, linkGet, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_POST, linkPost, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_POST, songsPost, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_DELETE, songsDelete, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_OPTIONS, songsOptions, nullptr, false, false, nullptr},
