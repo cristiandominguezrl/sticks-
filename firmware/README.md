@@ -260,7 +260,7 @@ Build settings, in [`platformio.ini`](platformio.ini):
 | LED data pin | 32 |
 | Boot button pin | 0 |
 | Microphone pins | 23 (clock), 10 (word select), 9 (data) |
-| LEDs per stick | 389. Can be changed per stick in the app, up to 1200 |
+| LEDs per stick | 389 until it is set in the app, up to 1200. A 5 ft stick with two reels has about 600 |
 | Current limit | 2600 mA up to 600 LEDs, 3000 mA above (`src/model.h`) |
 | Strip direction | Pixel 0 at the bottom. Can be changed per stick in the app |
 

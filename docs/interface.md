@@ -386,7 +386,7 @@ when the stick starts or stops answering `sticks.local`. Its TXT entries:
 | `mac` | The stick's `id`: its Wi-Fi address as 12 hex digits |
 | `api` | The interface version, `2` |
 | `fw` | Firmware version |
-| `model` | `short` (a 4 ft stick, up to 600 LEDs) or `long` (a 6 ft stick, more than 600) |
+| `model` | `short` (up to 600 LEDs, such as a 5 ft stick with two reels) or `long` (more than 600, such as a 6 ft stick) |
 | `group` | Its [group id](#group-id) |
 | `gname` | Its group's name |
 | `name` | The stick's name |
@@ -557,8 +557,8 @@ show worked out for a song. Each stick is sent its own frames, to its own addres
 - A frame is shown as soon as the stick has finished sending the one before to the strip. Of several
   waiting, only the newest is shown.
 - While frames arrive the stick shows them instead of its effect, color and brightness. The power
-  supply limit still dims a frame that would draw too much: with the 2600 mA limit of a short stick and 389
-  LEDs, about 2090 mA is left for light: roughly 35 LEDs at full white, so bright frames come out
+  supply limit still dims a frame that would draw too much: with the 2600 mA limit of a short stick and 600
+  LEDs, about 1880 mA is left for light: roughly 31 LEDs at full white, so bright frames come out
   dimmer than sent.
   The Boot button, a firmware update and counting the LEDs still show over the frames.
 - 1500 ms after the last frame, or at once on the last-frame flag (that frame is not shown), the
