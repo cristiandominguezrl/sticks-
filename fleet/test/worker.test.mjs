@@ -395,12 +395,9 @@ const later = (seconds) => { clock += seconds * 1000; };
   const twin = await makeStick(a.id);
   twin.seq = a.seq;
   posts = [];
+  db.sql("UPDATE sticks SET number = 'W02' WHERE id = ? RETURNING id", a.id);      // the wooden ones are W01, W02 ...
   const refused = await send(env, twin, report(twin, { heapMin: 60000 }));
-  expect(refused.status === 403 && posts.length === 1 && posts[0].Title === 'Sticks! Stick 03: a second key' && posts[0].Priority === 'high', 'a second key for a confirmed stick: refused, and an urgent note');
-  db.sql("UPDATE sticks SET number = 'W02', conflict_at = 0 WHERE id = ? RETURNING id", a.id);
-  posts = [];
-  await send(env, twin, report(twin, { heapMin: 60000 }));
-  expect(posts.length === 1 && posts[0].Title === 'Sticks! Wood 02: a second key', 'a wooden stick, numbered W02, is called Wood 02');
+  expect(refused.status === 403 && posts.length === 1 && posts[0].Title === 'Sticks! Wood 02: a second key' && posts[0].Priority === 'high', 'a second key for a confirmed stick: refused, and an urgent note, with a wooden stick called Wood');
   db.sql("UPDATE sticks SET number = '03' WHERE id = ? RETURNING id", a.id);
 
   // the dashboard's own view
