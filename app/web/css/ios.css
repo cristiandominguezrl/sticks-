@@ -273,7 +273,7 @@ html.ios #device .off-tape {
 html.ios #device #s-effects .panel { display: flex; flex-direction: column; gap: 0; padding: 0; }
 html.ios #device #s-effects .panel > * { min-width: 0; }
 html.ios #device #s-effects.is-listing .current-effect, html.ios #device .current-effect {
-  order: 1; display: flex; align-items: center; position: sticky; top: var(--rig-h); z-index: 5;
+  order: 1; display: flex; align-items: center; position: sticky; top: calc(var(--rig-h) - 2px); z-index: 5;
   height: var(--name-h); margin: 0 calc(var(--gut) * -1); padding: 0 20px 6px; background: var(--bg);
 }
 html.ios #device .current-effect .fx-now { flex: 1; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; margin: 0; }
@@ -340,7 +340,7 @@ html.ios #device .tune .swatch--custom svg { width: 15px; height: 15px; stroke-w
 html.ios #device .block--fx { order: 4; margin: 0; }
 html.ios #device .block--fx + .block { border: 0; padding: 0; margin: 0; }
 html.ios #device .fx-jump, html.ios #device .fx-search {
-  position: sticky; top: calc(var(--rig-h) + var(--name-h)); z-index: 4;
+  position: sticky; top: calc(var(--rig-h) + var(--name-h) - 3px); z-index: 4;
   margin: 0 calc(var(--gut) * -1); padding: 14px var(--gut) 10px; background: var(--bg);
 }
 html.ios #device .fx-jump { gap: 8px; scroll-padding-inline: var(--gut); }
@@ -384,7 +384,8 @@ html.ios #device .panel .fx[aria-pressed="true"]::after {
 }
 html.ios #device .panel .fx small, html.ios #device .panel .fx-day small:first-of-type { display: block; margin-top: 2px; font: 400 15px/1.25 var(--font); letter-spacing: 0; color: var(--ink-2); }
 html.ios #device .tune:not(.is-open) .tune-more { display: none; }
-/* one pixel under the bar, so no row shows through the seam while the page scrolls */
+/* one pixel under the bar, so no row shows through the seam while the page scrolls. The name and the
+   families each tuck one pixel under what is above them too (their own `top`), so no seam opens there */
 html.ios #device .stage--effects { top: -1px; }
 
 /* ---------- Sticks ---------- */
@@ -926,7 +927,8 @@ html.ios.native-chrome #device .screens::after { height: calc(var(--tab-b) + 26p
     mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent), linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
     -webkit-mask-composite: source-in; mask-composite: intersect;
   }
-  html.ios #device .stage--effects { top: 4px; margin: 12px 0 0; padding: 14px 10px 10px; }
+  /* its room above is padding, not an offset: rows would show through an offset */
+  html.ios #device .stage--effects { height: calc(var(--rig-h) + 5px); margin: 7px 0 0; padding: 19px 10px 10px; }
   html.ios #device .stage--manage, html.ios #device .is-unreachable .stage--manage { margin: 8px 0 0; padding: 14px 10px 8px; }
   html.ios #device .stage--lineup { margin-top: 14px; padding: 14px 0 12px; }
   /* a game's picture of the sticks: dark sticks on a light tile. To put Night back, give .g-pic and .g-diagram
