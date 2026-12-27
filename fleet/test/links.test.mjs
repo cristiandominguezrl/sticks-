@@ -204,8 +204,10 @@ const count = (env, table) => env.DB.sql(`SELECT COUNT(*) AS n FROM ${table}`)[0
   await checkin(env, s);
   let r = await dashboard(env, `/api/stick/${s.id}`, { action: 'unlink' });
   const row = (await dashboard(env))[0];
-  expect(r.ok && row.owner === null && row.name === 'Porch' && row.lit_s === 600 && row.city === null, 'the builder unlinks it: it keeps its place in the inventory and its hours, not where it was');
-  expect(count(env, 'people') === 0 && env.DB.sql('SELECT city FROM checkins').every((c) => c.city === null), 'the person is gone from it');
+  expect(r.ok && row.owner === null && row.name === 'Porch' && row.number === '09' && row.keeper === 'Ana', 'the builder unlinks it: it keeps its place in the inventory');
+  expect([row.lit_s, row.on_s, row.fw, row.heap, row.city, row.last_seen, row.first_seen].every((v) => v === null) && row.checkins === 0, 'and none of what it reported');
+  expect(['people', 'checkins', 'alerts'].every((t) => count(env, t) === 0) && env.DB.sql('SELECT kind FROM events').map((e) => e.kind).join() === 'unlinked', 'nothing but the unlinking is left in its story');
+  expect(env.DB.sql('SELECT SUM(on_s) AS n FROM hours')[0].n > 0, 'the hours it added to the totals stay');
   r = await dashboard(env, `/api/stick/${s.id}`, { action: 'unlink' });
   expect(r.ok === false && r.error === 'notLinked', 'there is nothing to unlink twice');
 }

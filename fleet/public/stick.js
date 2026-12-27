@@ -173,7 +173,7 @@ function sheet(keepForm) {
   if (s.linked) {
     const drop = el('button', { class: 'btn quiet', text: 'Unlink', onclick: async () => {
       // the first tap asks, the second does it
-      if (!drop.dataset.sure) { drop.dataset.sure = '1'; drop.textContent = s.confirmed ? 'Unlink for real?' : 'Unlink and erase its data?'; return; }
+      if (!drop.dataset.sure) { drop.dataset.sure = '1'; drop.textContent = 'Unlink and erase its data?'; return; }
       drop.disabled = true;
       if (await act(s.id, { action: 'unlink' }, 'Unlinked.') && !s.confirmed) box.close(); else drop.disabled = false;
     } });

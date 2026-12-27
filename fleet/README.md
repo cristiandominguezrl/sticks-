@@ -44,8 +44,8 @@ stops reporting. The link page says so before anyone links.
 The server also knows a link that does not share (`share` false): it keeps the owner, erases the
 reports and takes no new ones, and the stick asks once a day whether that changed. No page offers it.
 
-A stick in the inventory (one its builder confirmed) keeps its place there and its hours when it is
-unlinked, and loses where it was. The hours a stick added to the whole fleet's totals stay; they name
+A stick in the inventory (one its builder confirmed) keeps what its builder wrote there when it is
+unlinked: its number, name, keeper and notes. What it reported goes, like any other stick's. The hours a stick added to the whole fleet's totals stay; they name
 no stick. One line stays for a stick that was ever linked: its id, its key and the number of its last
 ticket. With nobody in it, that line is how the stick hears that it must stop.
 

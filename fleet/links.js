@@ -86,17 +86,10 @@ const REPORTED = ['fw', 'channel', 'release', 'rolled_back', 'slot', 'grp', 'led
 const WHERE = ['city', 'region', 'country', 'tz', 'lat', 'lon'];
 const empty = (columns) => columns.map((c) => `${c} = NULL`).join(', ');
 
-// Statements that take away what a stick reported while it was linked. A stick in the builder's own
-// inventory (confirmed) keeps its hours and health and loses only where it was; of any other,
-// nothing is left but the hours it added to the fleet's totals, which name no stick.
-function eraseReports(db, id, confirmed, since) {
-  if (confirmed) {
-    return [
-      db.prepare(`UPDATE sticks SET ${empty(WHERE)} WHERE id = ?`).bind(id),
-      db.prepare('UPDATE checkins SET city = NULL, country = NULL WHERE stick = ? AND at >= ?').bind(id, since),
-      db.prepare("DELETE FROM events WHERE stick = ? AND kind = 'moved' AND at >= ?").bind(id, since),
-    ];
-  }
+// Statements that take away what a stick reported, whoever built it. Nothing is left but the hours
+// it added to the fleet's totals, which name no stick. What its builder wrote in the inventory is
+// no report, and stays.
+function eraseReports(db, id) {
   return [
     db.prepare(`UPDATE sticks SET ${empty([...REPORTED, ...WHERE])}, first_seen = NULL, last_seen = NULL, checkins = 0 WHERE id = ?`).bind(id),
     db.prepare('DELETE FROM checkins WHERE stick = ?').bind(id),
@@ -109,7 +102,7 @@ function eraseReports(db, id, confirmed, since) {
 // stick hears it must stop reporting, and how a ticket used before stays used.
 function unlinkOne(db, link, confirmed, now) {
   return [
-    ...eraseReports(db, link.stick, confirmed, link.at),
+    ...eraseReports(db, link.stick),
     ...(confirmed ? [db.prepare("INSERT INTO events (stick, at, kind, detail) VALUES (?, ?, 'unlinked', NULL)").bind(link.stick, now)]
       : [db.prepare('DELETE FROM sticks WHERE id = ?').bind(link.stick)]),
     db.prepare('UPDATE links SET person = NULL, share = 0, slot = NULL, at = ? WHERE stick = ? AND person = ?').bind(now, link.stick, link.person),
@@ -120,7 +113,7 @@ function unlinkOne(db, link, confirmed, now) {
 
 // Unlinks a stick whoever it belongs to (the dashboard's button). False when it is not linked.
 export async function unlink(db, id, now) {
-  const link = await db.prepare('SELECT l.stick, l.person, l.at, s.confirmed FROM links l LEFT JOIN sticks s ON s.id = l.stick WHERE l.stick = ? AND l.person IS NOT NULL').bind(id).first();
+  const link = await db.prepare('SELECT l.stick, l.person, s.confirmed FROM links l LEFT JOIN sticks s ON s.id = l.stick WHERE l.stick = ? AND l.person IS NOT NULL').bind(id).first();
   if (!link) return false;
   await db.batch(unlinkOne(db, link, !!link.confirmed, now));
   return true;
@@ -183,7 +176,7 @@ async function linkOne(db, who, ticket, share, now) {
   ];
   if (newKey) steps.push(db.prepare("INSERT INTO events (stick, at, kind, detail) VALUES (?, ?, 'newKey', NULL)").bind(t.id, now));
   if (!already) steps.push(db.prepare("INSERT INTO events (stick, at, kind, detail) VALUES (?, ?, 'linked', NULL)").bind(t.id, now));
-  if (already && link.share && !share) steps.push(...eraseReports(db, t.id, !!(stick && stick.confirmed), link.at));
+  if (already && link.share && !share) steps.push(...eraseReports(db, t.id));
   await db.batch(steps);
   return { id: t.id, ok: true, number: t.slot || null, share };
 }
@@ -229,11 +222,11 @@ export async function people(request, env, url, every) {
     else {
       await db.batch([
         db.prepare('UPDATE links SET share = ? WHERE stick = ? AND person = ?').bind(m.share ? 1 : 0, m.id, who.id),
-        ...(link.share && !m.share ? eraseReports(db, m.id, !!link.confirmed, link.at) : []),
+        ...(link.share && !m.share ? eraseReports(db, m.id) : []),
       ]);
     }
   } else if (what === 'forget-me') {
-    const links = await db.prepare('SELECT l.stick, l.person, l.at, s.confirmed FROM links l LEFT JOIN sticks s ON s.id = l.stick WHERE l.person = ?').bind(who.id).all();
+    const links = await db.prepare('SELECT l.stick, l.person, s.confirmed FROM links l LEFT JOIN sticks s ON s.id = l.stick WHERE l.person = ?').bind(who.id).all();
     await db.batch([...links.results.flatMap((l) => unlinkOne(db, l, !!l.confirmed, now)), db.prepare('DELETE FROM people WHERE id = ?').bind(who.id)]);
     return say({ ok: true });
   } else {
