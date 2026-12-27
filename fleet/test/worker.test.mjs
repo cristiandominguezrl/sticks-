@@ -397,6 +397,11 @@ const later = (seconds) => { clock += seconds * 1000; };
   posts = [];
   const refused = await send(env, twin, report(twin, { heapMin: 60000 }));
   expect(refused.status === 403 && posts.length === 1 && posts[0].Title === 'Sticks! Stick 03: a second key' && posts[0].Priority === 'high', 'a second key for a confirmed stick: refused, and an urgent note');
+  db.sql("UPDATE sticks SET number = 'W02', conflict_at = 0 WHERE id = ? RETURNING id", a.id);
+  posts = [];
+  await send(env, twin, report(twin, { heapMin: 60000 }));
+  expect(posts.length === 1 && posts[0].Title === 'Sticks! Wood 02: a second key', 'a wooden stick, numbered W02, is called Wood 02');
+  db.sql("UPDATE sticks SET number = '03' WHERE id = ? RETURNING id", a.id);
 
   // the dashboard's own view
   expect(alertsFor(null, { id: a.id, fw: '1', heapMin: 1 }, { crash: 1, other: 0, brownout: 1 }).length === 0

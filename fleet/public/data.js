@@ -141,7 +141,7 @@ export const isOn = (s) => !!s.last_seen && state.now - s.last_seen <= state.fle
 export const tag = (s) => s.id.slice(-4).toUpperCase();
 export const nameOf = (s) => s.name || `Stick ${tag(s)}`;
 export const numberOf = (s) => s.number || (s.linked && (s.slot || s.linked_slot) ? String(s.slot || s.linked_slot).padStart(2, '0') : '');
-export const short = (s) => { const n = numberOf(s); return !n ? '·' : /^\d+$/.test(n) ? n : n[0].toUpperCase(); };
+export const short = (s) => { const n = numberOf(s); return !n ? '·' : /^[A-Za-z]?\d+$/.test(n) ? n : n[0].toUpperCase(); };
 export const townOf = (s) => (s.city ? `${s.city}${s.country ? `, ${s.country}` : ''}` : '');
 // the account it is linked to; failing that, who the inventory says has it
 export const ownerOf = (s) => s.owner || s.keeper || 'No owner yet';

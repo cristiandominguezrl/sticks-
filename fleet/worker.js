@@ -127,7 +127,8 @@ const HOUR_SUMS = ['on_s', 'lit_s', 'fx_s', 'song_s', 'game_s', 'desk_s', 'power
 
 // What a stick is called in a note: its number, or the end of its chip id. Never a name a person
 // gave it or a place: a note travels through a public service.
-const called = (was, id) => (was && was.number ? `Stick ${was.number}` : `Stick ${id.slice(-4).toUpperCase()}`);
+// The wooden ones are numbered W01, W02 and so on.
+const called = (was, id) => (was && was.number ? `Stick ${was.number}`.replace(/^Stick W(?=\d)/, 'Wood ') : `Stick ${id.slice(-4).toUpperCase()}`);
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 // The notes a check-in calls for: [{ kind, level, title, body }]. `was`: the stick's row before this
