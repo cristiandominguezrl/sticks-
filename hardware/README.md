@@ -35,7 +35,7 @@ the print time and the filament each part takes. They are not kept in this repos
 | Handle | 1, in two halves | Clamps round the bottom of the pipe. It is what you hold, and its foot sits in the stand |
 | Number badge | 1 | The stick's two-digit number and the logo, on the handle |
 | Controller box | 1 | Holds the controller on the handle, with both buttons reachable |
-| Cable clip | 2 | Keeps the cable against the pipe |
+| Cable clip | 1 | Keeps the cable against the pipe |
 | Top cap | 1 | Closes the top of the pipe |
 | Stand base | 1, with its cap and logo tile | The foot on the floor. A steel disc inside gives it weight |
 | Stand column | 1 | The socket the handle drops into |
@@ -78,8 +78,8 @@ Soldering iron and solder, a heat gun, and clear adhesive-lined heat-shrink tubi
 
 ## Not settled yet
 
-- A stick takes more than one reel, so two lengths of strip are
-  soldered together. How that join is best made and protected is not written down yet.
+- A stick takes two reels, so the two strips are soldered together. How that join
+  is best made and protected is not written down yet.
 - The strip starts 340 mm from the bottom of the pipe and is wound with no
   gaps to the top, which comes to about 600 LEDs. The real number is set per stick in the app,
   which can count them.
