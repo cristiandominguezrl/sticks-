@@ -1,0 +1,95 @@
+/* Keep the same five transport positions over pads, song list and audio settings. */
+#device #s-live .live-transport {
+  display:grid; grid-template-columns:minmax(62px,1fr) repeat(3,minmax(44px,1fr)) minmax(62px,1fr);
+  justify-items:center; align-items:center; gap:0;
+}
+#device #s-live .live-tool {
+  border:0; padding:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:1px; width:100%; min-height:50px; font-size:13px;
+  font-weight:800; letter-spacing:-.02em; background:none; color:var(--ink-2);
+  line-height:1.05; white-space:nowrap;
+}
+#device #s-live .live-tool svg {width:23px; height:23px}
+#device #s-live .live-tool[aria-expanded=true] {color:var(--yellow)}
+#device #s-live .live-tool.live-stop {color:var(--ink)}
+#device #s-live .live-tool.live-stop svg {color:var(--pink)}
+#device #s-live .live-tool:active {transform:scale(.94)}
+#device #s-live .live-nudge {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));
+  align-items:center; gap:6px; margin-top:8px;
+}
+#device #s-live .live-nudge span {color:var(--ink-2);font-weight:750;font-size:13px}
+#device #s-live .live-nudge button {padding:0 3px; font-size:16px}
+#device #s-live .song-row {column-gap:7px}
+#device #s-live .song-actions .btn--small {padding-inline:9px; font-size:15px}
+#device #s-live button.song-info {
+  position:relative; background:none; color:inherit; border:0; text-align:left;
+  align-content:center; padding:0; min-height:44px;
+}
+#device #s-live button.song-info .song-subtitle {margin-top:2px; gap:3px; font-size:13px}
+#device #s-live button.song-info .song-subtitle::after {
+  content:""; display:block; flex:none; height:6px; width:6px; transform:rotate(-45deg);
+  border-bottom:1.8px solid currentColor; border-right:1.8px solid currentColor;
+}
+#device #s-live button.song-info:active .song-title {color:var(--yellow)}
+#device #s-live .song-subtitle .is-offline {color:var(--lime)}
+#device #s-live .song-subtitle .is-missing {color:var(--pink)}
+#device #s-live .audio-summary {
+  min-height:44px; border:0; padding:0; background:none; margin:-6px 0;
+  font-weight:750; font-size:14px; color:var(--ink-2);
+}
+#device #s-live .audio-summary::after {content:" ›";font-size:17px}
+#device #s-live .live-songs .list-head {
+  position:sticky; top:0; z-index:2; min-height:48px; margin:4px 0 0; background:var(--bg);
+}
+#device #s-live .list-head:has(.live-added:not([hidden])) :is(.h2,.audio-summary) {visibility:hidden}
+#device #s-live .live-added {
+  position:absolute; inset:2px 0; display:flex; gap:8px; align-items:center; justify-content:space-between;
+  background:var(--yellow); border-radius:var(--slip-a); color:var(--dark);
+  font-weight:800; font-size:16px; padding-left:10px; box-shadow:0 4px 12px #0008;
+}
+#device #s-live .live-added span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#device #s-live .live-added button {
+  min-height:44px; padding:0 12px; border:0; background:none;
+  font-weight:900; text-decoration:underline;
+}
+#device #s-live .live-empty {padding:16px 0 22px; border-bottom:1px solid var(--line)}
+#device #s-live .live-empty h3,#device #s-live .audio-source h3 {
+  font-size:20px; letter-spacing:-.035em; font-weight:850; margin:0;
+}
+#device #s-live .live-empty p,#device #s-live .audio-hint {
+  color:var(--ink-2); font-size:15px; line-height:1.32; font-weight:600;
+  margin:6px 0 12px; overflow-wrap:anywhere;
+}
+#device #s-live[data-sound] .live-player {height:auto}
+#device #s-live[data-sound] :is(.live-songs,.live-pads,[data-live-edit]) {display:none}
+#device #s-live .live-audio {
+  flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
+  margin:10px calc(-1 * var(--gut)) -14px; padding:14px var(--gut) 28px;
+  border-top:1px solid var(--line); scrollbar-width:none;
+}
+#device #s-live .live-audio::-webkit-scrollbar {display:none}
+#device #s-live [data-audio-title] {overflow-wrap:anywhere; outline:none}
+#device #s-live .audio-mode {margin:12px 0 3px; display:grid; grid-template-columns:1fr 1fr}
+#device #s-live .audio-mode button {padding-inline:5px}
+#device #s-live .audio-start {width:100%; min-height:48px}
+#device #s-live :is(.audio-library,.audio-source,.live-set) {
+  margin:18px 0 0; padding-top:16px; border-top:1px solid var(--line);
+}
+#device #s-live .audio-source h3 {color:var(--ink)}
+#device #s-live .audio-source h3[data-saved] {color:var(--lime)}
+#device #s-live .audio-actions {display:flex;flex-wrap:wrap;gap:8px}
+#device #s-live .audio-actions .btn--small {font-size:16px; padding-inline:10px}
+#device #s-live [data-audio-done] {
+  background:var(--yellow); color:var(--dark); box-shadow:none;
+}
+#device #s-live [data-live-action="verify"]:disabled {opacity:.6}
+@container (max-width:365px) {
+  #device #s-live .song-row {grid-template-columns:16px minmax(0,1fr) auto; column-gap:5px}
+  #device #s-live .song-actions .btn--small {font-size:14px; padding-inline:6px}
+}
+
+#device #s-live .live-now .live-track {min-width:0}
+#device #s-live .live-title, #device #s-live .live-sub {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#device #s-live .live-now {min-height:48px}
+#device #s-pad-settings .page-title {margin-top:10px}

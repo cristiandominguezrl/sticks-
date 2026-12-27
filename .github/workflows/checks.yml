@@ -1,0 +1,79 @@
+# Build and test the firmware and controller app together.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  firmware:
+    name: Firmware builds and tests pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the pinned web bundler
+        run: npm ci --prefix app --ignore-scripts --no-audit --no-fund
+
+      - name: Keep PlatformIO's downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio==6.1.16
+
+      - name: Build the firmware
+        working-directory: firmware
+        run: pio run
+
+      - name: Verify the packaged app
+        run: python firmware/test/web/verify.py
+
+      - name: Effects match the app
+        run: firmware/test/effects/run.sh
+
+      - name: Sticks find each other and stay in step
+        run: firmware/test/mesh/run.sh
+
+      - name: Lighting desk packets and channels
+        run: firmware/test/dmx/run.sh
+
+      - name: Living Day stays under the current limit
+        run: firmware/test/livingday/run.sh
+
+      - name: Effects loop without jumps
+        run: firmware/test/loops/run.sh --check
+
+      - name: Stored songs read back as baked
+        run: firmware/test/songstore/run.sh
+
+      - name: Pages from elsewhere are turned away
+        run: firmware/test/origin/run.sh
+
+      - name: App scripts parse
+        run: |
+          for f in app/web/js/*.js app/mock/server.mjs; do node --check "$f"; done
+
+      - name: Controller and update checks
+        run: |
+          for test in app/test/*.mjs; do node "$test"; done
+          firmware/test/update/run.sh
+          firmware/test/recall/run.sh
+          node firmware/test/parade/pads.mjs
+
+      - name: Keep the built firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: firmware/.pio/build/mini/firmware.bin

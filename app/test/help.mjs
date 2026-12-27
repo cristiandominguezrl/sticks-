@@ -1,0 +1,61 @@
+// Run on Node. The drawings should match the distinguishing features and
+// timing of the Mini U2 sources named in qa/revision-9/evidence.md.
+import assert from 'node:assert/strict';
+import { LIGHTS, STEPS, render } from '../web/js/help.js';
+import { signalPixel, still, drawSignal } from '../web/js/signals.js';
+
+const st={s:Float32Array.from({length:180},(_,i)=>(i+.5)/180),col:new Float32Array(540)};
+const S={net:{saved:[]},sticks:[],show:{on:false},group:{},pending:[],expected:0};
+const store={online:()=>[],behind:()=>[],signalBars:()=>4};
+const ctx={S,store,stick:null};
+const page = name => render(name,ctx,String);
+const index=page('lights');
+assert.deepEqual(LIGHTS.slice(0,4).map(l=>l.id),['joining','joined','dark','effect']);
+assert.equal(new Set(LIGHTS.map(l=>l.id)).size,13);
+assert.equal(index.match(/data-signal=/g).length,13);
+for (const l of LIGHTS) {
+  const id=l.id;
+  assert.ok(index.includes('data-to="signal-'+id+'"'));
+  assert.ok(page('signal-'+id).includes('data-signal="'+id+'"'));
+  for(const a of [l.action,l.extra]) if (a?.to) assert.equal(typeof STEPS[a.to],'function');
+  drawSignal(st,id,still[id]);
+  assert.ok(st.col.every(v=>Number.isFinite(v) && v>=0),id);
+  assert.equal(st.col.some(v=>v>0),id!=='dark',id);
+}
+assert.match(page('home'),/Check before a show/);
+assert.equal(STEPS.check(ctx).title, 'Check before a show');
+assert.ok(STEPS.check(ctx).rows.some(r => r.fix?.label === 'Add venue Wi-Fi' && r.fix.run === 'wifi-add'));
+assert.match(page('m-light'),/signal-failed/);
+S.ota={stage:'uploading'};
+assert.ok(page('lights').indexOf('Firmware updates') < page('lights').indexOf('Power & Wi-Fi'));
+const p=(id,t,x=.02)=>signalPixel(id,t,x,Math.floor(x*180),180);
+const off=[0,0,0];
+assert.deepEqual(p('joining',1.2,.14),off);
+assert.ok(p('joining',1.2)[2] > 3*p('joining',0)[2]);
+assert.deepEqual(p('joined',.5,.65),off);
+assert.ok(p('joined',.5,.52)[2] > 1);
+assert.ok(p('sweep',.5,.52)[0] > p('sweep',.5,.52)[2]);
+assert.ok(p('setup',1,.1)[0] > p('setup',1,.9)[0]);
+assert.ok(p('setup',3,.7)[0] > p('setup',3,.1)[0]);
+assert.ok(p('failed',.4)[0]>.5 && p('failed',1.2)[0]>.5);
+assert.deepEqual(p('failed',2),off);
+assert.deepEqual(p('failed',.4,.14),off);
+assert.deepEqual(p('identify',0),p('identify',0,.9));
+assert.deepEqual(p('identify',3.1),off);
+assert.deepEqual(p('lineup',0),p('lineup',5,.50));
+assert.deepEqual(p('lineup',0,.76),off);
+assert.ok(p('lineup',0,.5)[2] > .4);
+assert.ok(!page('signal-lineup').includes('prototype'));
+assert.ok(p('count',0,.80)[1]===1 && p('count',0,.79)[2]>0);
+assert.deepEqual(p('count',0,.85),off);
+assert.deepEqual(p('updating',2,.8),off);
+assert.ok(p('updating',3,.5)[0]>p('updating',3,.5)[2]);
+assert.ok(p('updating',3,.1)[2]>p('updating',3,.1)[0]);
+assert.deepEqual(p('done',still.done,.85),off);
+assert.ok(p('done',still.done,.48)[1]>p('done',still.done,.48)[2]);
+assert.ok(p('done',.9,.05)[2]>0);
+assert.deepEqual(p('done',.9,.96),off);
+assert.deepEqual(p('done',1.16),off);
+assert.deepEqual(p('hold',1,.95),off);
+assert.deepEqual(p('hold',8.51,.95),p('hold',8.51));
+console.log('Help passed for 13 examples, action targets, startup priority, active updates and signal timing.');

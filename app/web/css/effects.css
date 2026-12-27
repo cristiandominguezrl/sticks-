@@ -1,0 +1,108 @@
+#device #s-effects .panel { grid-template-columns: minmax(0,1fr) }
+#device #s-effects :is(.panel > *, .block--fx) { min-width:0 }
+#device .target.is-testing :is(.preview-toggle,.zoom-stick) { display:none }
+#device .target.is-testing .target-line { color:var(--yellow) }
+#device :is(.deck,#s-manage) .target.is-missing .target-line {
+  white-space:normal; overflow-wrap:anywhere; line-height:1.2;
+  font-size:16px;
+}
+#device .target.is-missing .target-line strong { color:var(--yellow) }
+#device :is(.deck,#s-manage) .target.is-missing .target-acts {
+  flex: 1 0 100%; align-items:center; gap:8px;
+}
+#device .target.is-missing .target-acts::before {
+  content:'Pick another stick'; font-size:15px; font-weight:700; color:var(--ink-2);
+}
+@container (max-width:360px) {
+  #device .target.is-missing .target-acts::before { font-size:13px }
+}
+
+#device .current-effect {min-width:0;padding-block:2px}
+#device .current-effect .fx-now {min-width:0;gap:3px;grid-template-columns:44px minmax(0,1fr) 44px}
+#device .current-effect .round {width:44px;height:44px}
+#device .current-effect .fx-name {font-size:clamp(22px,7.4cqw,31px)}
+#device .current-effect .fx-name:has([data-wide]) {font-size:clamp(16px,5cqw,21px)}
+.library-footer button, .search-done {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  border:none;padding:0;background:none;color:var(--ink);font-size:16px;font-weight:800;
+  letter-spacing:-.03em;line-height:1.1;
+}
+.library-footer svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.library-footer button:active {transform:scale(.96)}
+#device .panel .fx-library {
+  margin:0 2px;
+  padding:3px;
+}
+#device .panel .fx-library button {font-size:clamp(13px,4.1cqw,16px)}
+#device .fx-tools {margin:0 0 7px}
+#device .fx-library [aria-pressed=true] {background:var(--yellow);color:var(--dark)}
+/* A swipe moves the library while the tuning controls stay within reach. */
+.effect-pages {
+  display:flex;align-items:stretch;overflow:auto hidden;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scrollbar-width:none;
+}
+.effect-pages::-webkit-scrollbar {display:none}
+.effect-page {flex:0 0 100%;min-width:0;scroll-snap-align:start;align-content:start}
+.effect-page .fx {justify-content:center}
+#device .library-footer {display:flex;align-items:center;min-height:44px;justify-content:space-between;gap:6px;margin-inline:3px}
+.library-footer button {min-width:44px;color:var(--yellow)}
+.library-footer [data-pager] {display:flex;margin-left:auto;align-items:center;gap:3px}
+.library-footer [data-pager] button {border-radius:50%;color:var(--ink)}
+.library-footer [data-pager] button:disabled {opacity:.3}
+.library-footer [data-page-count] {font-size:15px;color:var(--ink-2);font-weight:650;text-align:center;font-variant-numeric:tabular-nums}
+#device .library-footer [data-pager] svg {width:23px;height:23px}
+.fx-empty {padding:19px 14px;color:var(--ink);text-align:center}
+.fx-empty b {font-size:20px;letter-spacing:-.04em}
+.fx-empty p {font-size:16px;line-height:1.3;margin:6px auto 15px;color:var(--ink-2);text-wrap:balance}
+#device .fx-search input {height:44px}
+.search-done {color:var(--yellow)}
+#device .block--fx + .block {border-top:1px solid var(--line);padding-top:9px;margin-top:-4px}
+@container(max-width:365px) {
+  #device .current-effect .fx-name:has([data-wide]) {font-size:16px}
+  .library-footer [data-page-count] {font-size:13px}
+}
+
+/* All: one list of every effect. It scrolls up and down inside the room left above the tabs,
+   and the screen scrolls on to the controls once the list reaches its end. */
+.fx-jump {
+  display:flex;gap:6px;margin:0 3px 6px;overflow:auto hidden;scrollbar-width:none;
+  overscroll-behavior-x:contain;
+}
+.fx-jump::-webkit-scrollbar {display:none}
+.fx-jump button {
+  flex:none;min-height:40px;padding:0 13px;border:0;border-radius:var(--slip-a);
+  background:#1c1c22;color:var(--ink-2);font-size:15px;font-weight:800;letter-spacing:-.03em;
+  transition:transform .35s var(--spring),background-color .15s,color .15s;
+}
+.fx-jump button:nth-child(odd) {border-radius:var(--slip-b)}
+.fx-jump button:active {transform:scale(.94)}
+.fx-jump .fx-jump-search {display:grid;place-items:center;width:44px;padding:0;color:var(--yellow)}
+.fx-jump svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.fx-jump [data-family][aria-current=true] {color:var(--dark);transform:rotate(-1.5deg)}
+.fx-jump [data-family=classic][aria-current=true] {background:var(--pink)}
+.fx-jump [data-family=kinetic][aria-current=true] {background:var(--cyan)}
+.fx-jump [data-family=holiday][aria-current=true] {background:var(--lime)}
+.fx-jump [data-family=show][aria-current=true] {background:var(--orange)}
+.effect-pages.effect-list {
+  position:relative;display:block;overflow:hidden auto;scroll-snap-type:none;overscroll-behavior:auto;
+  -webkit-overflow-scrolling:touch;border-radius:14px;
+  -webkit-mask:linear-gradient(#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 calc(100% - 26px),transparent);
+}
+.effect-list .fx-grid {padding-bottom:10px}
+.effect-list .fx-grid:last-child {padding-bottom:30px}
+.fx-head {
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0;
+  padding:5px 4px 6px;background:#08080b;font-size:13px;line-height:1;
+}
+.fx-head b {
+  padding:4px 8px 3px;border-radius:var(--slip-a);color:var(--dark);font-weight:900;
+  letter-spacing:.02em;text-transform:uppercase;transform:rotate(-1.2deg);
+}
+.fx-head span {color:var(--ink-3);font-weight:800;font-variant-numeric:tabular-nums}
+.fx-head[data-family=classic] b {background:var(--pink)}
+.fx-head[data-family=kinetic] b {background:var(--cyan);transform:rotate(1deg)}
+.fx-head[data-family=holiday] b {background:var(--lime)}
+.fx-head[data-family=show] b {background:var(--orange);transform:rotate(1deg)}
+/* The list needs the room: a shorter preview, and no name row, since the lit tile names it. */
+#device #s-effects.is-listing .deck:not(.is-zoom) .stage--effects {--stk-h:clamp(64px,calc(100cqh - 700px),104px)}
+#device #s-effects.is-listing .current-effect {display:none}

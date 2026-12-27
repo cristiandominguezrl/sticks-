@@ -1,0 +1,48 @@
+/* The hand-made layer. The layout sheets say where things go; this one is the tape, the
+   marker and the spring that make the app feel like the sticks. No layout is decided here. */
+
+/* tabs: each has its own color and lands with a small bounce. No dots over the icons:
+   Cristian took those out. */
+#device .tabs a[data-tab=effects] {--tab:var(--pink)}
+#device .tabs a[data-tab=live] {--tab:var(--yellow)}
+#device .tabs a[data-tab=games] {--tab:var(--cyan)}
+#device .tabs a[data-tab=settings] {--tab:var(--lime)}
+#device .tabs a[aria-current] svg {color:var(--tab);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--tab) 55%,transparent))}
+#device .tabs a svg {transition:transform .45s var(--spring),color .15s}
+#device .tabs a:active svg {transform:scale(.86) rotate(-6deg)}
+@media (prefers-reduced-motion:no-preference) {
+  #device .tabs a[aria-current] svg {animation:tab-land .5s var(--spring)}
+}
+@keyframes tab-land {from {transform:translateY(5px) scale(.8) rotate(-8deg)}}
+
+/* the chosen option is a slip of tape, a little off level */
+#device :is(.seg2,.g-seg) button {transition:transform .4s var(--spring),background-color .15s,color .15s}
+#device :is(.seg2,.g-seg) button[aria-pressed=true] {border-radius:var(--slip-a);transform:rotate(-1.2deg)}
+#device :is(.seg2,.g-seg) button:nth-child(even)[aria-pressed=true] {border-radius:var(--slip-b);transform:rotate(1deg)}
+#device :is(.seg2,.g-seg) button:active {transform:scale(.95)}
+
+/* the effect's name sits on a run of lit pixels */
+#device .current-effect .fx-name {position:relative;padding-bottom:9px}
+#device .current-effect .fx-name::after {
+  content:"";position:absolute;left:50%;bottom:0;width:min(132px,60%);height:6px;transform:translateX(-50%);
+  background:var(--strip);-webkit-mask:var(--dots);mask:var(--dots);
+}
+
+/* the tile you are on is picked up off the table */
+#device .fx {transition:background-color .15s,box-shadow .15s,transform .4s var(--spring)}
+#device .fx:active {transform:scale(.95)}
+#device .fx[aria-pressed=true] {transform:rotate(-1.6deg) scale(1.03);background:#2a2a33}
+#device .fx-grid .fx:nth-child(even)[aria-pressed=true] {transform:rotate(1.4deg) scale(1.03)}
+
+/* settings: every row has a colored sticker for an icon */
+#device #s-settings .settings-tools svg {
+  box-sizing:content-box;width:24px;height:24px;padding:10px;border-radius:var(--slip-a);
+  background:var(--pink);color:var(--dark);stroke-width:2.3;transform:rotate(-3deg);
+  transition:transform .45s var(--spring);
+}
+#device #s-settings .settings-tools button:nth-child(2) svg {background:var(--yellow);border-radius:var(--slip-b);transform:rotate(2.5deg)}
+#device #s-settings .settings-tools button:nth-child(3) svg {background:var(--cyan);transform:rotate(-2deg)}
+#device #s-settings .settings-tools button:nth-child(4) svg {background:var(--lime);border-radius:var(--slip-b);transform:rotate(3deg)}
+#device #s-settings .settings-tools button:nth-child(5) svg {background:var(--orange);transform:rotate(-2.5deg)}
+#device #s-settings .settings-tools button:nth-child(6) svg {background:var(--violet);border-radius:var(--slip-b);transform:rotate(2deg)}
+#device #s-settings .settings-tools button:active svg {transform:rotate(0) scale(.9)}

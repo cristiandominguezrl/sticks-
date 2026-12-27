@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 34" width="136" height="34" role="img" aria-label="In progress">
+<title>In progress</title>
+<g transform="rotate(1.5 68 17)">
+  <path d="M7 6 Q64 3 129 5 Q132 16 130 28 Q64 31 6 29 Q3 17 7 6Z" fill="#08080a" stroke="#ffd60a" stroke-width="2"/>
+  <text x="68" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="900" font-size="16" letter-spacing="-.4" fill="#ffd60a">In progress</text>
+</g>
+</svg>

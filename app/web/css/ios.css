@@ -1,0 +1,943 @@
+/* The iPhone app's look, which a browser gets too. Loaded last, and every rule waits for html.ios,
+   which index.html sets unless ?look=web asked for the earlier look.
+
+   Black is the room, yellow is us, colour is the light. So: stock iOS parts on every screen, one
+   yellow for what you can tap, and the six light colours only where a stick or a pad is lit.
+   No slips, tape, paper notes, marker titles, dotted rules or tilted buttons in here. */
+
+html.ios {
+  --yellow: #FFD60A;
+  --bg: #08080A;
+  --dark: #08080A;
+  --ink: #F4F4F6;
+  --lit: #FFFFFF;
+  --ink-2: #A6A6AE;
+  --ink-3: #7B7B84;
+  --line: rgba(255, 255, 255, 0.09);
+  --hair: rgba(255, 255, 255, 0.09);
+  --panel: #1C1C1E;
+  --panel-2: #2C2C2E;
+  --chev: #5A5A60;
+  --glass: rgba(120, 120, 128, 0.24);
+  /* these follow the mode; the light values are in the block below */
+  --tint: #FFD60A;                       /* text-size controls: yellow in the dark, Night in the light */
+  --fill: #3A3A3C;                       /* small tiles and badges */
+  --track: #48484A;                      /* the unfilled part of a slider or a bar */
+  --press: rgba(255, 255, 255, 0.07);    /* a row while a finger is on it */
+  --sel: rgba(255, 255, 255, 0.16);      /* the picked chip */
+  --tag: rgba(255, 255, 255, 0.14);
+  --seg: #636366;                        /* the picked half of a two-way switch */
+  --sheet: #1C1C1E;
+  --sheet-panel: #2C2C2E;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --drop: 0 10px 34px rgba(0, 0, 0, 0.45);
+  --bar: rgba(44, 44, 48, 0.78);         /* a floating bar or label */
+  --stage: #08080A;                      /* Night, for a game's picture in both modes */
+  --room: var(--bg);                     /* the page's own ground, for things drawn inside a Night card */
+  --stage-card: transparent;             /* in the light the stage is a Night card; in the dark the room already is */
+  --rnd: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", -apple-system, system-ui, sans-serif;
+  --slip-a: 999px;
+  --slip-b: 999px;
+  --gut: 16px;
+  --tab-b: max(24px, calc(var(--sab) - 10px));
+  --tab-room: calc(var(--tab-b) + 64px + 22px);
+  /* the light colours, final: only where an LED would be */
+  --pink: #FF2D95; --orange: #FF7A00; --lime: #7DFF1A; --cyan: #00C8FF; --violet: #9B4DFF; --paper: #F4F4F6;
+}
+
+/* Light mode. Working values from the brand thread (brand/tokens): Day, White, Line on Day, Grey on Day.
+   Swap them here and nowhere else. Yellow stays a fill with Night on it; it is never text or a thin line
+   on a light background, which is what --tint is for. */
+@media (prefers-color-scheme: light) {
+  html.ios {
+    --bg: #F4F4F6;
+    --ink: #08080A;
+    --lit: #08080A;
+    --ink-2: #66666E;
+    --ink-3: #9A9AA2;
+    --line: #D8D8DE;
+    --hair: rgba(8, 8, 10, 0.1);
+    --panel: #FFFFFF;
+    --panel-2: #FFFFFF;
+    --chev: #C2C2CA;
+    --glass: rgba(118, 118, 128, 0.14);
+    --tint: #08080A;
+    --fill: #E4E4EA;
+    --track: rgba(118, 118, 128, 0.26);
+    --press: rgba(8, 8, 10, 0.05);
+    --sel: var(--yellow);
+    --tag: rgba(8, 8, 10, 0.07);
+    --seg: #FFFFFF;
+    --sheet: #F4F4F6;
+    --sheet-panel: #FFFFFF;
+    --scrim: rgba(8, 8, 10, 0.32);
+    --drop: 0 10px 34px rgba(8, 8, 10, 0.14);
+    --bar: rgba(255, 255, 255, 0.82);
+    --stage-card: #08080A;
+  }
+}
+html.ios, html.ios #device { color-scheme: light dark; }
+
+/* Anything marked .on-night sits on Night in both modes, so everything inside reads as it does in the dark.
+   A row of sticks, the pads and a game's picture do the same only in the dark: in the light they stand on Day. */
+html.ios #device .on-night {
+  --ink: #F4F4F6; --lit: #FFFFFF; --ink-2: #A6A6AE; --ink-3: #7B7B84; --chev: #5A5A60; --tint: #FFD60A;
+  --panel: #1C1C1E; --panel-2: #2C2C2E; --hair: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.09);
+  --glass: rgba(120, 120, 128, 0.24); --fill: #3A3A3C; --track: #48484A; --press: rgba(255, 255, 255, 0.07);
+  --sel: rgba(255, 255, 255, 0.16); --tag: rgba(255, 255, 255, 0.14); --bar: rgba(44, 44, 48, 0.78); --bg: #08080A;
+}
+@media (prefers-color-scheme: dark) {
+  html.ios #device :is(.stage, .one-stick, .live-pads, .g-pic, .g-diagram) {
+    --ink: #F4F4F6; --lit: #FFFFFF; --ink-2: #A6A6AE; --ink-3: #7B7B84; --chev: #5A5A60; --tint: #FFD60A;
+    --panel: #1C1C1E; --panel-2: #2C2C2E; --hair: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.09);
+    --glass: rgba(120, 120, 128, 0.24); --fill: #3A3A3C; --track: #48484A; --press: rgba(255, 255, 255, 0.07);
+    --sel: rgba(255, 255, 255, 0.16); --tag: rgba(255, 255, 255, 0.14); --bar: rgba(44, 44, 48, 0.78); --bg: #08080A;
+  }
+}
+html.ios, html.ios body { background: var(--bg); }
+html.ios #device.device { background: var(--bg); }
+html.ios #device {
+  --surface: var(--panel);
+  --slab: 22px;
+  --outline: inset 0 0 0 1px var(--hair);
+  --heading: 34px;
+  --item-title: 17px;
+  --action: 15px;
+  --annotation: 13px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- the bar above every screen (js/ios.js) ---------- */
+
+html.ios #device .top { position: relative; z-index: 8; height: auto; padding-top: var(--sat); background: var(--bg); }
+html.ios .ios-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; height: 44px; padding: 0 16px 0 14px; }
+html.ios .ios-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 44px;
+  margin: 0; padding: 0 10px 0 0; border: 0; background: none; color: var(--tint);
+  font: 500 17px/1 var(--font); letter-spacing: -0.02em;
+}
+html.ios .ios-back svg { flex: none; width: 11px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html.ios .ios-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+html.ios .ios-back:active { opacity: 0.5; }
+html.ios .ios-title { justify-self: center; margin: 0; font: 600 17px/1 var(--font); letter-spacing: -0.02em; color: var(--ink); opacity: 0; transition: opacity 0.18s; white-space: nowrap; }
+html.ios .ios-bar.is-scrolled .ios-title { opacity: 1; }
+html.ios .ios-acts { justify-self: end; grid-column: 3; display: flex; gap: 8px; }
+html.ios .ios-pill, html.ios #device .glass {
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+html.ios .ios-pill { height: 38px; padding: 0 15px; border: 0; border-radius: 19px; color: var(--ink); font: 600 15px/1 var(--font); letter-spacing: -0.01em; white-space: nowrap; }
+html.ios .ios-pill[aria-pressed="true"] { color: var(--tint); }
+html.ios .ios-pill:active { opacity: 0.6; }
+html.ios .ios-pill:disabled { opacity: 0.35; }
+
+/* ---------- screens and the tab bar that floats over them ---------- */
+
+html.ios #device .screen { padding: 0 var(--gut) calc(var(--tab-room) + 10px); }
+html.ios #device .screens::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tab-room) + 10px); z-index: 20;
+  background: linear-gradient(180deg, transparent, var(--bg) 74%); pointer-events: none;
+}
+html.ios.g-in-round:not(.g-at-result) #device .screens::after { display: none; }
+
+html.ios #device .tabs {
+  position: absolute; grid-area: auto; left: 22px; right: 22px; bottom: var(--tab-b); z-index: 75;
+  display: flex; align-items: center; height: 64px; padding: 0 5px; border: 0; border-radius: 32px;
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--drop);
+}
+html.ios #device .tabs a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 54px; border-radius: 27px; color: var(--ink-2); font: 600 10.5px/1.1 var(--font); letter-spacing: 0;
+  transition: background-color 0.18s, color 0.18s;
+}
+html.ios #device .tabs a[aria-current] { background: var(--tag); color: var(--tint); }
+html.ios #device .tabs a svg { width: 24px; height: 22px; color: inherit; filter: none; animation: none; transform: none; transition: none; stroke-width: 2; }
+html.ios #device .tabs a span { transform: none; transition: none; }
+html.ios #device .tabs a:active { color: var(--ink); }
+html.ios #device .tabs a[aria-current]:active { color: var(--tint); }
+html.ios #device .tabs a.has-news::before { top: 9px; margin-left: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px var(--panel-2); }
+
+/* ---------- type ---------- */
+
+html.ios #device .page-head { min-height: 0; padding: 3px 4px 0; gap: 10px; align-items: center; }
+html.ios #device .page-title, html.ios #device .h1, html.ios #device .g-h1, html.ios #device .g-title {
+  padding: 0; background: none; border-radius: 0; transform: none; animation: none;
+  font: 700 34px/41px var(--font); letter-spacing: -0.025em; color: var(--ink); text-align: left; white-space: normal;
+}
+html.ios #device .h2, html.ios #device .h2:not(.slider .h2, legend, .switch-label .h2), html.ios #device .g-who {
+  font: 700 22px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink);
+}
+html.ios #device .h2-val { margin-left: 8px; font: 400 17px/1.2 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .plain { font: 400 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .lab { font: 400 13px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .marker { padding: 0; background: none; color: inherit; border-radius: 0; transform: none; animation: none; }
+html.ios #device .groupbar, html.ios #device .roster-head { display: none; }
+html.ios #device :focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- buttons ---------- */
+
+html.ios #device .btn {
+  --tilt: 0deg; position: relative; min-height: 50px; padding: 0 22px; border: 0; border-radius: 25px;
+  background: var(--yellow); color: #08080A; font: 600 17px/1.2 var(--font); letter-spacing: -0.01em;
+  transform: none; box-shadow: none; transition: opacity 0.15s;
+}
+html.ios #device .btn:active { transform: none; opacity: 0.6; }
+html.ios #device .btn:disabled { opacity: 0.35; }
+html.ios #device .btn--small { min-height: 36px; padding: 0 15px; border-radius: 18px; font-size: 15px; }
+html.ios #device .btn--small::after { content: ""; position: absolute; inset: -4px 0; }
+html.ios #device .btn--ghost, html.ios #device .btn--paper { background: var(--glass); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .btn--dark { min-height: 36px; padding: 0 8px; background: none; color: var(--tint); }
+html.ios #device .link { min-height: 0; padding: 0; color: var(--tint); text-decoration: none; }
+html.ios #device .link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.6; }
+
+/* switches: yellow when on */
+html.ios #device .switch { padding: 8px 0; }
+html.ios #device .switch-track { width: 60px !important; height: 28px !important; border-radius: 14px !important; background: var(--track); }
+html.ios #device .switch-thumb { top: 2px; left: 2px; width: 37px !important; height: 24px !important; border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.22s ease; }
+html.ios #device .switch[aria-checked="true"] .switch-track { background: var(--yellow); }
+html.ios #device .switch[aria-checked="true"] .switch-thumb { transform: translateX(19px) !important; }
+
+/* sliders: a thin track, yellow as far as the thumb */
+html.ios #device .range { height: 44px; }
+html.ios #device .range::before {
+  left: 0; right: 0; height: 6px; margin-top: -3px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--yellow) var(--p), var(--track) var(--p));
+  -webkit-mask: none; mask: none;
+}
+html.ios #device input[type="range"]:not(.live-bar) { height: 44px; }
+html.ios #device input[type="range"]:not(.live-bar)::-webkit-slider-runnable-track { height: 44px; }
+html.ios #device input[type="range"]:not(.live-bar)::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: 9px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+
+/* the segmented control */
+html.ios #device :is(.seg2, .g-seg) { padding: 3px; gap: 0; border-radius: 12px; background: rgba(118, 118, 128, 0.24); box-shadow: none; }
+html.ios #device :is(.seg2, .g-seg) button {
+  min-height: 34px; border-radius: 9px; background: none; color: var(--ink); font: 500 15px/1.2 var(--font); letter-spacing: -0.01em;
+  transform: none; transition: background-color 0.15s;
+}
+html.ios #device :is(.seg2, .g-seg) button[aria-pressed="true"],
+html.ios #device :is(.seg2, .g-seg) button:nth-child(even)[aria-pressed="true"] {
+  border-radius: 9px; background: var(--seg); color: var(--lit); font-weight: 600; transform: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- the row of lit sticks ---------- */
+
+html.ios #device .stk-num {
+  min-width: 0; padding: 0; background: none; border-radius: 0;
+  font: 700 11.5px/1 var(--rnd); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--ink-2);
+}
+html.ios #device .stk canvas { height: calc(100% - 21px); }
+html.ios #device .stk.is-picked { transform: translateY(-6px); }
+html.ios #device .stk.is-picked .stk-num { background: none; color: var(--tint); }
+html.ios #device .stk.is-off .stk-num { color: var(--chev); }
+html.ios #device .stk.is-own .stk-num::after { right: -7px; top: -2px; width: 5px; height: 5px; background: var(--ink-2); }
+html.ios #device .stk-tag { display: none; }
+html.ios #device .light { left: 0; width: 100%; }
+
+/* ---------- Effects ---------- */
+
+html.ios #device #s-effects {
+  --stk: clamp(118px, 19cqh, 166px);
+  --rig-h: calc(var(--stk) + 26px);
+  --name-h: 66px;
+  padding-top: 0;
+}
+/* the page scrolls as one, and the sticks and the effect's name stay in sight while it does */
+html.ios #device .deck { display: contents; }
+html.ios #device .deck::after { content: none; }
+html.ios #device .game-pause { margin: 6px 4px; font: 400 15px/1.35 var(--font); color: var(--ink-2); }
+
+html.ios #device :is(.deck, #s-manage) .target { min-height: 0; margin: 0; padding: 0 4px; gap: 8px 10px; }
+html.ios #device :is(.deck, #s-manage) .target-line { flex: 1 1 auto; font: 500 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device :is(.deck, #s-manage) .target-line strong { color: var(--ink); font-weight: 600; }
+html.ios #device :is(.deck, #s-manage) .target .power { display: none; }
+html.ios #device :is(.deck, #s-manage) .target.is-some .target-acts { padding: 4px 0 2px; gap: 8px; }
+html.ios #device .target-done { background: none; box-shadow: none; color: var(--tint); padding-inline: 6px; }
+html.ios #device .target.is-missing .target-acts::before { font: 400 15px/1.3 var(--font); }
+html.ios #device .load-retry { color: var(--tint); font-weight: 500; }
+
+html.ios #device .stage--effects {
+  --stk-h: var(--stk) !important;
+  position: sticky; top: 0; z-index: 6; height: var(--rig-h);
+  margin: 0 calc(var(--gut) * -1); padding: 16px 26px 10px; background: var(--bg);
+}
+html.ios #device .off-tape {
+  left: 50%; right: auto; top: 42%; padding: 9px 16px; border-radius: 999px;
+  background: var(--bar); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); font: 600 15px/1 var(--font); letter-spacing: -0.01em;
+  transform: translate(-50%, -50%); animation: none;
+}
+
+html.ios #device #s-effects .panel { display: flex; flex-direction: column; gap: 0; padding: 0; }
+html.ios #device #s-effects .panel > * { min-width: 0; }
+html.ios #device #s-effects.is-listing .current-effect, html.ios #device .current-effect {
+  order: 1; display: flex; align-items: center; position: sticky; top: var(--rig-h); z-index: 5;
+  height: var(--name-h); margin: 0 calc(var(--gut) * -1); padding: 0 20px 6px; background: var(--bg);
+}
+html.ios #device .current-effect .fx-now { flex: 1; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; margin: 0; }
+html.ios #device .current-effect .round {
+  width: 40px; height: 40px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: opacity 0.15s;
+}
+html.ios #device .current-effect .round svg { width: 18px; height: 18px; stroke: var(--lit); stroke-width: 2.4; }
+html.ios #device .current-effect .round:active { transform: none; opacity: 0.55; background: var(--glass); }
+html.ios #device .current-effect .round:active svg { stroke: var(--lit); }
+html.ios #device .current-effect .fx-name {
+  padding: 0; font: 800 28px/1.05 var(--font); letter-spacing: -0.035em; color: var(--ink); white-space: nowrap;
+}
+html.ios #device .current-effect .fx-name:has([data-wide]) { font-size: clamp(19px, 5.6cqw, 24px); }
+html.ios #device .current-effect .fx-name span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: none; }
+html.ios #device .current-effect .fx-name::after {
+  content: attr(data-family); position: static; display: block; width: auto; height: auto; margin-top: 3px;
+  background: none; -webkit-mask: none; mask: none; transform: none;
+  font: 400 13px/1.2 var(--font); letter-spacing: 0; color: var(--ink-2);
+}
+html.ios #device .current-effect .fx-name[data-family=""]::after { content: "\00a0"; }
+
+html.ios #device .own-note {
+  order: 2; margin: 0 0 12px; padding: 6px 8px 6px 16px; border-radius: 20px; background: var(--panel); color: var(--ink);
+  box-shadow: none; font: 400 15px/1.3 var(--font); letter-spacing: 0; animation: none;
+}
+
+/* brightness, the beat, then speed and color: one list, above the effects */
+html.ios #device .tune {
+  order: 3; display: flex; flex-direction: column; gap: 0; margin: 4px 0 0; padding: 0;
+  border-radius: 26px; background: var(--panel); overflow: hidden;
+}
+html.ios #device .tune > section.block, html.ios #device .tune-foot { display: contents; }
+html.ios #device .tune .slider, html.ios #device .tune-beat, html.ios #device .tune-foot .tune-toggle, html.ios #device .tune > fieldset.block {
+  position: relative; min-height: 52px; margin: 0; padding: 0 16px;
+}
+html.ios #device .tune-beat::before, html.ios #device .tune-foot .tune-toggle::before,
+html.ios #device .tune .slider.tune-more::before, html.ios #device .tune > fieldset.block::before {
+  content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair);
+}
+html.ios #device .tune .slider { order: 1; display: grid; grid-template-columns: 88px minmax(0, 1fr) minmax(46px, auto); align-items: center; gap: 12px; }
+html.ios #device .tune .slider .h2 { font: 500 17px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .tune .slider .h2-val { grid-column: 3; grid-row: 1; margin: 0; text-align: right; font: 400 17px/1.2 var(--font); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+html.ios #device .tune .slider .range { grid-column: 2; grid-row: 1; }
+html.ios #device .tune-beat { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); font: 500 17px/1.2 var(--font); letter-spacing: -0.02em; }
+html.ios #device .tune-foot .tune-toggle {
+  order: 3; display: flex; align-items: center; justify-content: space-between; width: 100%;
+  color: var(--ink); font: 500 17px/1.2 var(--font); letter-spacing: -0.02em; text-align: left;
+}
+html.ios #device .tune-toggle svg { width: 15px; height: 15px; stroke: var(--chev); stroke-width: 2.8; transform: rotate(-90deg); transition: transform 0.2s ease; }
+html.ios #device .tune.is-open .tune-toggle svg { transform: rotate(0deg); }
+html.ios #device .tune .slider.tune-more { order: 4; }
+html.ios #device .tune > fieldset.block { order: 5; padding: 14px 16px 16px; }
+html.ios #device .tune legend.h2 { float: left; display: flex; justify-content: space-between; width: 100%; padding: 0; font: 500 17px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .tune legend .h2-val { font: 400 17px/1.2 var(--font); color: var(--ink-2); }
+html.ios #device .tune .swatches { clear: both; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px 4px; margin: 0; padding-top: 14px; }
+html.ios #device .tune .swatch { height: 32px; }
+html.ios #device .tune .swatch span { width: 30px; height: 30px; aspect-ratio: 1; border-radius: 50%; transform: none; box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .tune .swatch input:checked + span, html.ios #device .tune .swatch--custom.is-on span { transform: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--lit); }
+html.ios #device .tune .swatch--custom span { box-shadow: inset 0 0 0 1.5px var(--chev); }
+html.ios #device .tune .swatch--custom svg { width: 15px; height: 15px; stroke-width: 2.4; }
+
+/* the effects: families to jump between, then every effect as a row */
+html.ios #device .block--fx { order: 4; margin: 0; }
+html.ios #device .block--fx + .block { border: 0; padding: 0; margin: 0; }
+html.ios #device .fx-jump, html.ios #device .fx-search {
+  position: sticky; top: calc(var(--rig-h) + var(--name-h)); z-index: 4;
+  margin: 0 calc(var(--gut) * -1); padding: 14px var(--gut) 10px; background: var(--bg);
+}
+html.ios #device .fx-jump { gap: 8px; scroll-padding-inline: var(--gut); }
+html.ios #device .fx-jump button, html.ios #device .fx-jump button:nth-child(odd) {
+  min-height: 34px; padding: 0 14px; border-radius: 17px; background: var(--panel); color: var(--ink-2);
+  font: 600 15px/1 var(--font); letter-spacing: -0.01em; transform: none; transition: background-color 0.15s, color 0.15s;
+}
+html.ios #device .fx-jump .fx-jump-search { width: 34px; padding: 0; color: var(--ink); }
+html.ios #device .fx-jump svg { width: 16px; height: 16px; stroke-width: 2.4; }
+html.ios #device .fx-jump [data-family][aria-current="true"] { background: var(--sel); color: var(--tint); transform: none; }
+html.ios #device .fx-search { gap: 12px; }
+html.ios #device .fx-search input { height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: var(--glass); color: var(--ink); font: 400 17px/1.2 var(--font); }
+html.ios #device .fx-search input::placeholder { color: var(--ink-2); }
+html.ios #device .search-done { min-height: 38px; color: var(--tint); font: 500 17px/1 var(--font); letter-spacing: -0.02em; }
+html.ios #device .fx-empty { padding: 28px 16px; }
+html.ios #device .fx-empty b { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .fx-empty p { font: 400 15px/1.35 var(--font); }
+
+html.ios #device .effect-pages.effect-list { height: auto !important; overflow: visible; border-radius: 0; -webkit-mask: none; mask: none; }
+html.ios #device .fx-head { position: static; display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 20px 14px 9px; background: none; }
+html.ios #device .fx-head:first-child { padding-top: 6px; }
+html.ios #device .fx-head b { padding: 0; background: none; border-radius: 0; color: var(--ink); font: 700 20px/1.2 var(--font); letter-spacing: -0.02em; text-transform: none; transform: none; }
+html.ios #device .fx-head span { font: 400 15px/1.2 var(--font); color: var(--ink-2); }
+html.ios #device .panel .fx-grid, html.ios #device .effect-list .fx-grid:last-child { display: block; padding: 0; border-radius: 26px; background: var(--panel); overflow: hidden; }
+html.ios #device .panel .fx, html.ios #device .panel .fx:not(.fx-day), html.ios #device .panel .fx-grid .fx-day {
+  display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 16px;
+  border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-align: left;
+  font: 600 17px/1.2 var(--font); letter-spacing: -0.02em; transform: none; transition: background-color 0.15s;
+}
+html.ios #device .panel .fx canvas, html.ios #device .panel .fx:not(.fx-day) canvas, html.ios #device .panel .fx-grid .fx-day canvas {
+  flex: none; box-sizing: border-box; width: 42px; height: 42px; border: solid #000; border-width: 6px 5px; border-radius: 10px; background: #000;
+}
+html.ios #device .panel .fx span { flex: 1; min-width: 0; font: inherit; letter-spacing: inherit; }
+html.ios #device .panel .fx + .fx::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .panel .fx:active { background: var(--press); transform: none; }
+html.ios #device .panel .fx[aria-pressed="true"] { background: none; box-shadow: none; transform: none; }
+html.ios #device .panel .fx[aria-pressed="true"]::after {
+  content: ""; flex: none; width: 16px; height: 13px; background: var(--tint);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 13'%3E%3Cpath d='M1.5 7l4.2 4.2L14.5 1.8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 13'%3E%3Cpath d='M1.5 7l4.2 4.2L14.5 1.8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.ios #device .panel .fx small, html.ios #device .panel .fx-day small:first-of-type { display: block; margin-top: 2px; font: 400 15px/1.25 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .tune:not(.is-open) .tune-more { display: none; }
+/* one pixel under the bar, so no row shows through the seam while the page scrolls */
+html.ios #device .stage--effects { top: -1px; }
+
+/* ---------- Sticks ---------- */
+
+html.ios #device #s-manage { padding-top: 0; }
+/* the large title, and under it how many sticks answer */
+html.ios #device .hero-count {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; margin: 3px 4px 0;
+  font-size: 0; line-height: 0; letter-spacing: 0; text-align: left; text-shadow: none; white-space: normal;
+}
+html.ios #device .hero-count::before { content: "Sticks"; flex: 1 0 100%; font: 700 34px/41px var(--font); letter-spacing: -0.025em; color: var(--ink); }
+html.ios #device .hero-count :is(.hc-n, .hc-of), html.ios #device .hero-count::after { font: 500 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); animation: none; }
+html.ios #device .hero-count::after { content: "online"; }
+html.ios #device .is-unreachable .hero-count { display: flex; }
+html.ios #device .is-unreachable .hero-count :is(.hc-n, .hc-of) { display: none; }
+html.ios #device .is-unreachable .hero-count::after { content: none; }
+html.ios #device .tape { display: none; }
+html.ios #device .manage-status { display: block; min-height: 0; margin: 0 4px; opacity: 1; text-align: left; font: 500 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
+html.ios #device .manage-status:empty { display: none; }
+html.ios #device #s-manage .target:not(.is-some, .is-missing, .is-testing) { display: none; }
+html.ios #device #s-manage .target { margin-top: 2px; }
+html.ios #device .stage--manage, html.ios #device .is-unreachable .stage--manage {
+  --stk-h: clamp(118px, 19cqh, 166px); margin: 0 calc(var(--gut) * -1); padding: 16px 26px 4px;
+}
+html.ios #device .manage-host { margin: 10px 4px 0; text-align: left; font: 400 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .manage-actions { justify-content: flex-start; gap: 10px; margin: 16px 0 0; }
+
+/* a heading over each list, with its one action at the far end */
+html.ios #device .list-head, html.ios #device .group-head, html.ios #device .every .group-head, html.ios #device .other-groups .group-head {
+  display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 14px; min-height: 0; margin: 28px 14px 9px;
+}
+html.ios #device :is(.list-head, .group-head) .h2, html.ios #device .group-settings-title, html.ios #device .at-home-h {
+  flex: 1 1 auto; font: 700 20px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink);
+}
+html.ios #device .group-settings-title, html.ios #device .at-home-h { margin: 28px 14px 9px; }
+html.ios #device .group-settings { margin-top: 0; }
+html.ios #device .h2-n, html.ios #device .gb-n { margin-left: 6px; font: 400 15px/1.2 var(--font); letter-spacing: 0; color: var(--ink-2); opacity: 1; }
+html.ios #device :is(.list-head, .group-head) .btn {
+  flex: none; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--tint);
+  font: 400 15px/1.2 var(--font); letter-spacing: 0;
+}
+html.ios #device :is(.list-head, .group-head) .btn::after { inset: -14px -8px; }
+
+/* every stick is a row: pick it, its light, its number, its name */
+html.ios #device .roll, html.ios #device .ogroups { border-radius: 26px; background: var(--panel); overflow: hidden; }
+html.ios #device .roll-row { grid-template-columns: 26px 5px 24px minmax(0, 1fr) auto 26px; gap: 12px; min-height: 62px; padding: 8px 12px 8px 14px; }
+html.ios #device .roll-row::after, html.ios #device .other-stick::after, html.ios #device .field::after {
+  left: 16px; right: 16px; height: 1px; background: var(--hair); -webkit-mask: none; mask: none; filter: none; animation: none;
+}
+html.ios #device .roll-row:last-child::after, html.ios #device .other-stick:last-child::after { display: none; }
+html.ios #device .pick { width: 44px; height: 44px; margin: 0 -9px; }
+html.ios #device .pick svg { width: 22px; height: 22px; padding: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--chev); stroke-width: 3.4; }
+html.ios #device .pick[aria-checked="true"] svg { background: var(--yellow); box-shadow: none; stroke: #08080A; }
+html.ios #device .roll-bar { width: 5px; height: 38px; border-radius: 2.5px; }
+html.ios #device .roll-num { font: 700 15px/1 var(--rnd); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .roll-name, html.ios #device .other-stick-name, html.ios #device .ogroup-name, html.ios #device .other-name, html.ios #device .sig-name {
+  padding: 0; font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); caret-color: var(--tint);
+}
+html.ios #device .roll-name:focus-visible, html.ios #device .one-name:focus-visible { box-shadow: none; outline: 0; }
+html.ios #device .roll-sub, html.ios #device .ogroup-n, html.ios #device .sig-db { font: 400 15px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .roll-row.is-off .roll-name, html.ios #device .other-stick.is-off .other-stick-name, html.ios #device .other-row.is-off .other-name { color: var(--ink-2); }
+html.ios #device .roll-row.is-off .roll-sub, html.ios #device .other-stick.is-off .roll-sub { color: var(--ink-3); }
+html.ios #device .roll-row.is-blink .roll-sub { color: var(--tint); }
+html.ios #device .round--small { width: 26px; height: 44px; background: none; box-shadow: none; }
+html.ios #device .round--small svg { width: 15px; height: 15px; stroke: var(--chev); stroke-width: 2.8; }
+html.ios #device .round--small:active { background: none; opacity: 0.5; transform: none; }
+html.ios #device .round--small:active svg { stroke: var(--chev); }
+
+/* the other groups, folded, and their sticks */
+html.ios #device .ogroup { position: relative; border: 0; }
+html.ios #device .ogroup + .ogroup::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .ogroup-head { min-height: 56px; padding: 0 16px; gap: 10px; }
+html.ios #device .ogroup-head svg { width: 15px; height: 15px; color: var(--chev); stroke-width: 2.8; transition: transform 0.2s ease; }
+html.ios #device .ogroup-body { padding: 0 0 10px; }
+html.ios #device .ogroup-body .roll { border-radius: 0; background: none; }
+html.ios #device .other-stick { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; min-height: 56px; padding: 6px 16px; }
+html.ios #device .ogroup-go { margin: 8px 16px 6px; }
+html.ios #device .other-row { min-height: 52px; padding: 6px 16px; border: 0; }
+html.ios #device .every .stack { margin: 0 0 12px; }
+html.ios #device .every .slider {
+  display: grid; grid-template-columns: 88px minmax(0, 1fr) minmax(46px, auto); align-items: center; gap: 12px;
+  min-height: 52px; margin: 0; padding: 0 16px; border-radius: 26px; background: var(--panel);
+}
+html.ios #device .every .slider .h2 { font: 500 17px/1.2 var(--font); letter-spacing: -0.02em; }
+html.ios #device .every .slider .h2-val { grid-column: 3; grid-row: 1; margin: 0; text-align: right; }
+html.ios #device .every .slider .range { grid-column: 2; grid-row: 1; }
+
+/* what belongs to the group: one list, plain icons */
+html.ios #device .settings-tools, html.ios #device #s-settings .settings-tools { padding: 0 16px; border-radius: 26px; background: var(--panel); }
+html.ios #device #s-settings .settings-tools > :is(button, .tool) {
+  min-height: 62px; padding: 9px 0; gap: 14px; border: 0; border-top: 1px solid var(--hair);
+  font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink);
+}
+html.ios #device #s-settings .settings-tools > :first-child { border-top: 0; }
+html.ios #device #s-settings .settings-tools small { margin-top: 0; font: 400 15px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device #s-settings .settings-tools small.available { color: var(--tint); }
+html.ios #device #s-settings .settings-tools svg {
+  box-sizing: border-box; width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: var(--fill) !important; color: var(--lit);
+  stroke-width: 2; transform: none !important; transition: none;
+}
+html.ios #device .settings-tools button::after, html.ios #device .g-rec:empty::after { width: 7px; height: 7px; margin-right: 4px; border-color: var(--chev); }
+html.ios #device #s-settings .settings-tools button:active { color: var(--ink); opacity: 0.6; }
+html.ios #device #s-settings .settings-tools .tool .switch { margin-right: 0; }
+html.ios #device #s-settings .scope-label { margin: 8px 16px 0; font: 400 13px/1.35 var(--font); color: var(--ink-2); }
+/* the two things you do to a whole group, as rows that act */
+html.ios #device #s-settings .group-acts { display: block; margin-top: 22px; padding: 0 16px; border-radius: 26px; background: var(--panel); }
+html.ios #device #s-settings .group-acts .btn {
+  display: block; width: 100%; min-height: 52px; padding: 0; border-radius: 0; background: none; box-shadow: none;
+  color: var(--tint); font: 400 17px/1.3 var(--font); letter-spacing: -0.02em; text-align: left; white-space: normal;
+}
+html.ios #device #s-settings .group-acts .btn + .btn { border-top: 1px solid var(--hair); }
+html.ios #device #s-settings .group-acts .btn::after { content: none; }
+html.ios #device #s-settings .group-acts-note { margin: 8px 16px 0; font: 400 13px/1.38 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device #s-settings .settings-tools .tool .switch { min-height: 0; padding: 0; border: 0; }
+
+/* ---------- what sits above the screens: an update, who has the lights, a show ---------- */
+
+html.ios #device .fw-offer, html.ios #device .show-note {
+  margin: 2px var(--gut) 8px; padding: 10px 10px 10px 16px; gap: 4px; border-radius: 20px;
+  background: var(--panel); color: var(--ink); box-shadow: none; animation: none;
+}
+html.ios #device .fw-offer strong, html.ios #device .show-title { font: 600 15px/1.3 var(--font); letter-spacing: -0.01em; }
+html.ios #device .fw-offer span, html.ios #device .show-line { margin-top: 0; font: 400 13px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .fw-offer div { gap: 0; }
+html.ios #device .fw-offer button { min-height: 36px; padding: 0 10px; font: 400 15px/1 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .fw-offer [data-fw-install] { padding: 0 15px; border-radius: 18px; background: var(--yellow); color: #08080A; font-weight: 600; }
+html.ios #device .show-note { padding: 12px 16px; }
+html.ios #device .owner { margin: 0 var(--gut) 6px; padding: 2px 0; border-bottom: 1px solid var(--hair); }
+html.ios #device .owner-tag { padding: 4px 7px; border-radius: 7px; background: var(--tag); color: var(--ink); font: 700 11px/1 var(--font); letter-spacing: 0.04em; text-transform: uppercase; transform: none; }
+html.ios #device .owner-copy strong { font: 600 15px/1.3 var(--font); letter-spacing: -0.01em; }
+html.ios #device .owner-copy span { font: 400 13px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .owner-go svg { width: 13px; color: var(--chev); }
+html.ios #device .owner .owner-end { color: var(--tint); font: 500 15px/1 var(--font); letter-spacing: 0; }
+html.ios #device .app.show-on [data-panel] { opacity: 0.45; }
+html.ios #device .stk.in-show .stk-num, html.ios #device .roll-row.in-show .roll-sub { color: var(--tint); }
+
+html.ios #device .banner {
+  left: var(--gut); right: var(--gut); top: calc(var(--sat) + 50px); padding: 11px 16px; border-radius: 18px;
+  background: rgba(58, 58, 60, 0.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--drop);
+  color: var(--ink); font: 500 15px/1.3 var(--font); letter-spacing: 0; transform: none; animation: fade 0.25s both;
+}
+html.ios #device .banner-help { margin-left: 8px; padding: 0; border-radius: 0; background: none; color: var(--tint); font: 500 15px/1.3 var(--font); }
+html.ios #device .app.is-lost .screens { filter: brightness(0.6); }
+html.ios #device .toasts { bottom: calc(var(--tab-room) + 4px); z-index: 80; }
+html.ios #device .toast, html.ios #device .toast--bad, html.ios #device .toast--good {
+  padding: 11px 16px; border-radius: 22px; background: rgba(58, 58, 60, 0.94); color: var(--ink);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--drop);
+  font: 500 15px/1.3 var(--font); letter-spacing: 0; transform: none;
+}
+html.ios #device .toast.out { opacity: 0; transform: translateY(10px); }
+
+/* ---------- notes: a plain card, no paper and no tape ---------- */
+
+html.ios #device .note {
+  margin: 18px 0 6px; padding: 18px 18px 16px; border-radius: 26px; background: var(--panel); color: var(--ink);
+  transform: none; box-shadow: none; animation: none;
+}
+html.ios #device .note::before { content: none; }
+html.ios #device .note h3 { font: 700 20px/1.25 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .note p { margin-top: 6px; font: 400 15px/1.4 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .checks { margin-top: 12px; gap: 8px; }
+html.ios #device .checks li { padding-left: 20px; font: 400 15px/1.4 var(--font); letter-spacing: 0; color: var(--ink); }
+html.ios #device .checks li::before { left: 6px; top: 0.6em; width: 5px; height: 5px; border: 0; border-radius: 50%; background: var(--ink-2); }
+html.ios #device .checks--plain { font: 400 15px/1.4 var(--font); color: var(--ink-2); }
+html.ios #device .note-actions { gap: 10px; margin-top: 18px; }
+html.ios #device .note .btn { flex: 1 1 auto; min-height: 50px; font-size: 17px; }
+html.ios #device .note .ready-lab { font: 400 13px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .note .ready-name { font: 600 20px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .note .ready-pass { font: 400 17px/1.3 var(--font); color: var(--ink); }
+
+/* ---------- sheets: they rise over the screen, a step lighter than it ---------- */
+
+html.ios #device .scrim { background: var(--scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.ios #device .sheet--full {
+  --panel: var(--sheet-panel); --surface: var(--sheet-panel);
+  inset: calc(var(--sat) + 6px) 0 0 0; padding: 22px var(--gut) calc(var(--sab) + 28px);
+  border-radius: 38px 38px 0 0; background: var(--sheet); animation: sheet-in 0.38s var(--ease) both;
+}
+html.ios #device .sheet--full::before {
+  content: ""; position: absolute; left: 50%; top: 7px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--chev);
+}
+html.ios #device .sheet--note { width: calc(100% - 44px); max-width: 340px; }
+html.ios #device .sheet--note .note { margin: 0; padding: 22px 20px 18px; background: var(--sheet-panel); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
+html.ios #device .back, html.ios #device .g-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 4px -4px; padding: 0 10px 0 0;
+  color: var(--tint); font: 500 17px/1 var(--font); letter-spacing: -0.02em;
+}
+html.ios #device .back svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.4; }
+/* a page inside a tab: the bar's button goes back, so the page's own one is put away */
+html.ios #device .screen > .back, html.ios #device .screen .g-back { display: none; }
+
+/* ---------- one stick ---------- */
+
+html.ios #device #s-stick { padding-top: 4px; }
+html.ios #device .one { grid-template-columns: 46px minmax(0, 1fr); gap: 14px; }
+html.ios #device .one-stick { top: 8px; height: min(420px, 100cqw); transform: none; }
+html.ios #device .one-body { gap: 0; padding-bottom: 10px; }
+/* the number written on the stick, two digits, over its name */
+html.ios #device .one-num {
+  position: static; z-index: auto; margin: 6px 0 0; font: 700 15px/1.2 var(--rnd); letter-spacing: 0.02em;
+  color: var(--ink-2); -webkit-text-stroke: 0; transform: none;
+}
+html.ios #device .field { padding-bottom: 8px; }
+html.ios #device .field .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html.ios #device .one-name { padding: 0; font: 700 34px/41px var(--font); letter-spacing: -0.025em; color: var(--ink); caret-color: var(--tint); }
+html.ios #device .one-state { gap: 0 8px; margin-top: 8px; font: 400 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .slip {
+  padding: 0; border-radius: 0; background: none; color: var(--ink); transform: none;
+  font: 500 15px/1.35 var(--font); letter-spacing: 0;
+}
+html.ios #device .one-state .slip::after { content: " ·"; color: var(--ink-2); }
+html.ios #device .one-state .dim { color: var(--ink-2); }
+html.ios #device .one-actions, html.ios #device .stack { gap: 10px; margin-top: 16px; }
+html.ios #device .one-actions .btn:not(.btn--small) { flex: 1 1 0; min-height: 46px; padding: 0 12px; border-radius: 23px; }
+html.ios #device .one-body .h2 { margin: 26px 0 0; font: 700 20px/1.2 var(--font); }
+html.ios #device .one-body .h2 + .plain { margin-top: 4px; }
+html.ios #device .one-actions--fx { margin-top: 12px; }
+html.ios #device .one-body .note { margin: 18px 0 0; }
+
+/* facts: what it is on the left, the answer in grey on the right */
+html.ios #device .facts, html.ios #device #s-network .facts, html.ios #device .fw-versions .facts {
+  margin: 18px 0 0; padding: 0 16px; border-radius: 22px; background: var(--panel);
+}
+html.ios #device .facts > div { align-items: center; min-height: 46px; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+html.ios #device .facts > div:last-child { border-bottom: 0; }
+html.ios #device .facts dt, html.ios #device #s-network .facts dt { font: 400 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .facts dd { font: 400 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink-2); }
+html.ios #device .facts dd .dim { color: var(--ink-3); }
+html.ios #device .facts .mono { font: 400 15px/1.3 ui-monospace, Menlo, monospace; letter-spacing: 0; }
+html.ios #device .facts dd.is-pink { color: var(--ink); font-weight: 600; }
+html.ios #device .bars i { background: var(--track); }
+html.ios #device .bars i.on { background: var(--ink); }
+
+/* the setup of a stick, folded into rows that open */
+html.ios #device #s-stick .folds { margin-top: 26px; border-radius: 22px; background: var(--panel); }
+html.ios #device #s-stick .fold + .fold { border-top: 0; }
+html.ios #device #s-stick .fold + .fold > summary::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device #s-stick .fold > summary { position: relative; min-height: 60px; padding: 8px 16px; gap: 14px; }
+html.ios #device #s-stick .fold > summary > svg {
+  box-sizing: border-box; width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: var(--fill) !important; stroke: var(--lit); stroke-width: 2; transform: none !important;
+}
+html.ios #device #s-stick .fold > summary > span { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device #s-stick .fold > summary small { margin-top: 0; font: 400 15px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device #s-stick .fold > summary::after { width: 7px; height: 7px; margin-right: 4px; border-color: var(--chev); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s ease; }
+html.ios #device #s-stick .fold[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px); }
+html.ios #device #s-stick .fold-body { padding: 4px 16px 18px; }
+html.ios #device .hw { gap: 18px; }
+html.ios #device .hw-row { gap: 8px; }
+html.ios #device .hw-row .lab { font: 400 15px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .hw-help, html.ios #device .numrow .plain { font: 400 13px/1.38 var(--font); color: var(--ink-2); }
+html.ios #device .pos { gap: 14px; }
+html.ios #device .pos-n { font: 600 20px/1 var(--rnd); letter-spacing: 0; }
+html.ios #device .pos .round, html.ios #device .live-step .round { width: 40px; height: 40px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .pos .round svg, html.ios #device .live-step .round svg { width: 18px; height: 18px; stroke: var(--lit); stroke-width: 2.4; }
+html.ios #device .round:active { transform: none; opacity: 0.55; background: var(--glass); }
+html.ios #device .round:active svg { stroke: var(--lit); }
+/* fields */
+html.ios #device .sel, html.ios #device .num-in, html.ios #device .pass-in, html.ios #device .lu-jump select, html.ios #device input.live-number {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(118, 118, 128, 0.24); box-shadow: none; color: var(--ink);
+  font: 400 17px/1.2 var(--font); letter-spacing: 0;
+}
+html.ios #device .sel:focus-visible, html.ios #device .num-in:focus-visible, html.ios #device .pass-in:focus-visible { box-shadow: inset 0 0 0 2px var(--tint); }
+
+/* ---------- Network and Firmware ---------- */
+
+html.ios #device #s-network, html.ios #device #s-firmware { padding-top: 0; }
+html.ios #device #s-network .h1 { margin: 3px 4px 4px; }
+html.ios #device #s-network .h2, html.ios #device .fw-versions h2 { margin: 28px 14px 9px; font: 700 20px/1.2 var(--font); letter-spacing: -0.02em; }
+html.ios #device #s-network .plain, html.ios #device #s-network .away-intro { margin-inline: 4px; }
+html.ios #device #s-network .note { margin: 14px 0 6px; }
+html.ios #device .sig { border-radius: 22px; background: var(--panel); overflow: hidden; }
+html.ios #device .sig-row { position: relative; gap: 10px; min-height: 52px; padding: 0 16px; border: 0; }
+html.ios #device .sig li + li .sig-row::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .sig-word, html.ios #device .sig-word.is-weak { min-width: 0; font: 400 15px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .sig .is-off .sig-name { color: var(--ink-2); }
+html.ios #device .sig-row--pick[aria-pressed="true"] .sig-name { color: var(--tint); }
+html.ios #device .file { font: 400 15px/1.3 var(--font); }
+
+html.ios #device .upd-ver { margin: 6px 4px 0; text-align: left; font: 700 34px/41px var(--font); letter-spacing: -0.025em; }
+html.ios #device .upd-when, html.ios #device .upd-line { margin: 4px 4px 0; text-align: left; font: 400 15px/1.4 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .upd-notes { gap: 0; margin: 20px 0 0; padding: 6px 16px; border-radius: 22px; background: var(--panel); font: 400 15px/1.4 var(--font); letter-spacing: 0; color: var(--ink); }
+html.ios #device .upd-notes li { padding: 8px 0 8px 18px; }
+html.ios #device .upd-notes li::before, html.ios #device .upd-notes li:nth-child(n)::before { left: 2px; top: 1.05em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-2); }
+html.ios #device .upd-go { gap: 10px; margin-top: 22px; }
+html.ios #device .upd-go .btn { min-height: 54px; border-radius: 27px; font-size: 17px; }
+html.ios #device .upd-go .btn--ghost { min-height: 50px; border-radius: 25px; font-size: 17px; }
+html.ios #device .upd-file { margin-top: 22px; color: var(--tint); font: 400 15px/1.3 var(--font); text-decoration: none; }
+html.ios #device .upd .note { margin: 22px 0 6px; }
+html.ios #device .ota-list, html.ios #device .upd .ota-list { gap: 0; margin: 20px 0 0; padding: 4px 16px; border-radius: 22px; background: var(--panel); }
+html.ios #device .ota-list li, html.ios #device .upd .ota-list li { align-items: center; gap: 8px 10px; padding: 12px 0; font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink-2); }
+html.ios #device .ota-list li + li { border-top: 1px solid var(--hair); }
+html.ios #device .ota-list .is-cur, html.ios #device .ota-list .is-done, html.ios #device .ota-list .is-bad { color: var(--ink); }
+html.ios #device .ota-state, html.ios #device .is-done .ota-state, html.ios #device .is-bad .ota-state { font: 400 15px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .is-bad .ota-state { color: var(--ink); font-weight: 600; }
+html.ios #device .strip {
+  height: 4px; border-radius: 2px; -webkit-mask: none; mask: none;
+  background: linear-gradient(90deg, var(--yellow) var(--p, 0%), var(--track) var(--p, 0%));
+}
+
+/* ---------- a new stick, set up from the stick's own page ---------- */
+
+html.ios #device #s-setup .h1 { margin: 3px 4px 4px; }
+html.ios #device #s-setup .plain { margin: 6px 4px 14px; }
+html.ios #device .setup-err { margin: 0 4px 12px; font: 500 15px/1.35 var(--font); color: var(--ink); }
+html.ios #device .setup-err::before { content: "! "; color: var(--tint); font-weight: 700; }
+html.ios #device .setup-tape { display: none; }
+html.ios #device .pass-in { width: 100%; min-height: 48px; font-size: 17px; }
+html.ios #device .setup-actions .btn { width: 100%; }
+html.ios #device .saved { margin: 0; padding: 0 16px; border-radius: 22px; background: var(--panel); }
+html.ios #device .saved li { min-height: 54px; padding: 6px 0; gap: 8px; border: 0; border-top: 1px solid var(--hair); }
+html.ios #device .saved li:first-child { border-top: 0; }
+html.ios #device .saved .sig-db { margin-right: 2px; }
+html.ios #device #s-network .stack { margin: 12px 0 0; }
+html.ios #device #s-network .stack .btn { flex: 0 1 auto; }
+html.ios #device #s-network .h2 + .plain { margin: -4px 14px 10px; }
+
+/* ---------- Live ---------- */
+
+html.ios #device #s-live { padding-top: 0; }
+html.ios #device .live-player { padding-top: 0; }
+html.ios #device #s-live .page-head .btn { min-height: 38px; padding: 0 15px; border-radius: 19px; background: var(--glass); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); font: 600 15px/1 var(--font); }
+html.ios #device #s-live .page-head .btn[aria-pressed="true"] { color: var(--tint); }
+html.ios #device .live-now { margin: 10px 4px 0; }
+html.ios #device .live-title { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .live-title.is-off { color: var(--ink-2); }
+html.ios #device .live-sub { font: 400 15px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .live-progress { margin: 4px 4px 0; }
+html.ios #device .live-time { font: 500 12px/1 var(--rnd); color: var(--ink-2); }
+html.ios #device .live-bar { --track: 6px; --thumb: 16px; }
+html.ios #device input[type="range"].live-bar::-webkit-slider-runnable-track { border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--p), var(--track) var(--p)); }
+html.ios #device #s-live .live-tool { gap: 3px; font: 500 12px/1.1 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device #s-live .live-tool svg { width: 24px; height: 24px; color: var(--ink); stroke-width: 2; }
+html.ios #device #s-live .live-tool[aria-expanded="true"], html.ios #device #s-live .live-tool[aria-expanded="true"] svg { color: var(--tint); }
+html.ios #device #s-live .live-tool.live-stop { color: var(--ink-2); }
+html.ios #device #s-live .live-tool.live-stop svg { color: var(--ink); }
+html.ios #device #s-live .live-tool:active, html.ios #device .live-skip:active, html.ios #device .live-play:active { transform: none; opacity: 0.55; background: none; }
+html.ios #device .live-play { width: 60px; height: 60px; background: var(--yellow); color: #08080A; }
+html.ios #device .live-play:active { background: var(--yellow); }
+html.ios #device .live-skip { color: var(--ink); }
+html.ios #device #s-live .live-nudge span { font: 400 13px/1.2 var(--font); color: var(--ink-2); }
+
+/* the pads: each one is the colour of the light it throws. Straight, even, no tilt. */
+html.ios #device .live-pads { gap: 10px; padding-top: 14px; }
+html.ios #device .pad, html.ios #device .pad:nth-child(n) {
+  --tilt: 0deg; border-radius: 24px; transform: none; font: 700 clamp(18px, 5.4cqw, 22px)/1.1 var(--font); letter-spacing: -0.02em;
+  transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+}
+html.ios #device .pad--8 { --c: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+html.ios #device .pad-hold { left: 14px; bottom: 10px; font: 600 11px/1 var(--font); letter-spacing: 0.02em; opacity: 0.6; }
+html.ios #device .pad.is-down { transform: scale(0.97); background: var(--lit); color: #08080A; }
+html.ios #device .pad.is-held::after { left: 14px; right: 14px; top: 10px; height: 4px; border-radius: 2px; background: #08080A; -webkit-mask: none; mask: none; animation: none; opacity: 0.8; }
+
+/* songs */
+html.ios #device #s-live .live-songs .list-head { min-height: 44px; margin: 14px 14px 6px; background: var(--bg); }
+html.ios #device #s-live .audio-summary { margin: 0; font: 400 15px/1.2 var(--font); color: var(--tint); }
+html.ios #device #s-live .audio-summary::after { content: none; }
+html.ios #device #s-live .live-added { inset: 2px -14px; padding-left: 16px; border-radius: 22px; background: var(--fill); color: var(--ink); box-shadow: none; font: 500 15px/1.2 var(--font); }
+html.ios #device #s-live .live-added button { color: var(--tint); font: 500 15px/1 var(--font); text-decoration: none; }
+html.ios #device .song-list { margin: 0 0 8px; border-radius: 22px; background: var(--panel); overflow: hidden; }
+html.ios #device .song-row { position: relative; min-height: 60px; padding: 6px 10px 6px 14px; border: 0; }
+html.ios #device .song-row + .song-row::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .song-number { font: 600 13px/1 var(--rnd); color: var(--ink-2); }
+html.ios #device .song-title, html.ios #device .song-row.is-on .song-title { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .song-row.is-on .song-title { color: var(--tint); }
+html.ios #device .song-row.no-file .song-title { color: var(--ink); }
+html.ios #device .song-subtitle, html.ios #device #s-live button.song-info .song-subtitle { margin-top: 0; font: 400 15px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device #s-live .song-subtitle :is(.is-offline, .is-missing), html.ios #device .song-row.no-file .song-subtitle { color: var(--ink-2); }
+html.ios #device #s-live .song-subtitle .is-missing { color: var(--ink); font-weight: 600; }
+html.ios #device #s-live button.song-info .song-subtitle::after { color: var(--chev); }
+html.ios #device #s-live button.song-info:active .song-title { color: var(--ink); opacity: 0.6; }
+html.ios #device .song-actions .round { width: 40px; height: 40px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .song-actions .round svg { fill: var(--lit); stroke: none; }
+html.ios #device .song-actions .round--small { width: 36px; height: 44px; background: none; box-shadow: none; }
+html.ios #device .song-actions .round--small svg { fill: none; stroke: var(--ink-2); stroke-width: 2.2; }
+html.ios #device #s-live .live-empty { margin: 0; padding: 18px; border: 0; border-radius: 22px; background: var(--panel); }
+html.ios #device #s-live .live-empty h3, html.ios #device #s-live .audio-source h3, html.ios #device #s-live .audio-source h3[data-saved] { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device #s-live .live-empty p, html.ios #device #s-live .audio-hint { margin: 4px 0 12px; font: 400 15px/1.4 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .live-out { margin: 18px 4px 0; }
+/* the sound settings of a song */
+html.ios #device #s-live .live-audio { margin-top: 12px; margin-bottom: calc(-1 * (var(--tab-room) + 10px)); padding-top: 16px; padding-bottom: calc(var(--tab-room) + 24px); border-top: 1px solid var(--hair); }
+html.ios #device #s-live :is(.audio-library, .audio-source, .live-set) { margin: 14px 0 0; padding: 16px; border: 0; border-radius: 22px; background: var(--panel); }
+html.ios #device #s-live .audio-start, html.ios #device #s-live [data-audio-done] { min-height: 50px; }
+html.ios #device #s-live .audio-actions .btn--small { font-size: 15px; padding-inline: 15px; }
+html.ios #device .live-set-head .h2 { font: 600 17px/1.3 var(--font); }
+html.ios #device .live-step-val { font: 600 20px/1 var(--rnd); }
+html.ios #device input.live-number { width: 92px; text-align: center; }
+
+/* ---------- Games ---------- */
+
+html.ios #device #s-games { padding-top: 0; }
+html.ios #device .g-top { min-height: 44px; padding: 3px 4px 0; }
+html.ios #device .g-h2 { margin: 26px 14px 8px; font: 700 20px/1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .g-dim { margin: 6px 4px 0; font: 400 15px/1.4 var(--font); color: var(--ink-2); }
+html.ios #device .g-lead { margin: 0 4px; font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .g-kicker { font: 600 12px/1.3 var(--font); letter-spacing: 0.04em; color: var(--ink-2); }
+html.ios #device .g-chip { min-height: 38px; padding: 0 14px 0 10px !important; border-radius: 19px; background: var(--glass) !important; box-shadow: inset 0 0 0 1px var(--hair); font: 600 15px/1 var(--font) !important; letter-spacing: -0.01em; color: var(--ink) !important; }
+html.ios #device .g-card, html.ios #device .g-now, html.ios #device .g-diagram { border-radius: 22px; background: var(--panel); box-shadow: none; }
+html.ios #device .g-invite { border-radius: 22px; }
+html.ios #device .g-now b, html.ios #device .g-invite b { font: 700 20px/1.2 var(--font); letter-spacing: -0.02em; }
+html.ios #device .g-nowrow { font: 400 15px/1.3 var(--font); }
+html.ios #device .g-nowrow em { font-weight: 600; }
+html.ios #device .g-join { min-height: 40px; padding: 0 18px !important; border-radius: 20px; font: 600 15px/1 var(--font) !important; }
+html.ios #device .g-note { padding: 12px 16px; border-radius: 18px; background: var(--fill); color: var(--ink); font: 500 15px/1.35 var(--font); }
+html.ios #device .g-link, html.ios #device .g-link--btn { color: var(--tint) !important; font: 400 15px/1.3 var(--font); text-decoration: none; }
+html.ios #device .g-list { gap: 0; margin-top: 14px; border-radius: 26px; background: var(--panel); overflow: hidden; }
+html.ios #device .g-game { position: relative; min-height: 88px; padding: 12px 14px 12px 16px; border-radius: 0; background: none; }
+html.ios #device .g-game + .g-game::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .g-game:active { transform: none; background: var(--press); }
+html.ios #device .g-pic { box-sizing: border-box; height: 60px; padding: 8px 9px; gap: 5px; border-radius: 14px; background: #000; }
+html.ios #device .g-ministick { width: 5px; border-radius: 2.5px; background: #1E1E22; }
+html.ios #device .g-gtext b { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .g-gtext span { font: 400 15px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .g-gtext em { font: 400 13px/1.3 var(--font); color: var(--ink-3); }
+html.ios #device .g-rec i { font: 600 10.5px/1.2 var(--font); letter-spacing: 0.04em; color: var(--ink-3); }
+html.ios #device .g-rec b { font: 600 17px/1.2 var(--rnd); letter-spacing: 0; }
+html.ios #device .g-rec em { font: 400 13px/1.2 var(--font); }
+html.ios #device .g-how { margin: 6px 4px 0; font: 400 17px/1.4 var(--font); color: var(--ink-2); }
+html.ios #device .g-dstick { background: var(--panel-2); }
+html.ios #device .g-dlab { font: 500 12px/1.2 var(--font); }
+html.ios #device .g-dnote, html.ios #device .g-recline { font: 400 13px/1.35 var(--font); }
+html.ios #device .g-seats { gap: 0; border-radius: 22px; background: var(--panel); overflow: hidden; }
+html.ios #device .g-seat, html.ios #device .g-seat--open { position: relative; min-height: 52px; padding: 0 16px; border-radius: 0; background: none; box-shadow: none; }
+html.ios #device .g-seat + .g-seat::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .g-seat b { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .g-seat--open b { font-weight: 400; color: var(--ink-2); }
+html.ios #device .g-seat span { font: 400 15px/1.3 var(--font); }
+/* Tutorial and Start stay in reach, above the tab bar */
+/* sticky measures from the screen's padding, which already clears the tab bar */
+html.ios #device .g-actions { bottom: -16px; gap: 10px; margin: 8px 0 0; padding: 14px 0 12px; background: linear-gradient(transparent, var(--bg) 16px); }
+html.ios #device .g-btn { min-height: 54px; border-radius: 27px; }
+html.ios #device .g-btn--ghost { background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .g-btn b { font: 600 17px/1.2 var(--font); letter-spacing: -0.01em; }
+html.ios #device .g-btn em { font: 400 12px/1.2 var(--font); }
+html.ios #device .g-start, html.ios #device .g-wide { min-height: 54px; border-radius: 27px; font: 600 17px/1.2 var(--font) !important; }
+html.ios #device .g-step { font: 700 22px/1.25 var(--font); letter-spacing: -0.02em; }
+/* the result keeps the tab bar, which floats higher here than the plain page allows for */
+html.ios.g-at-result #device .g-result { padding-bottom: calc(var(--tab-room) + 10px); }
+/* the round's time bar runs under the status bar, not behind it, so the clock stays readable */
+html.ios #device .g-time { height: 8px; margin-top: var(--sat); }
+html.ios #device .g-bars span { height: 4px; border-radius: 2px; background: var(--track); }
+html.ios #device .g-bars span.on { background: var(--tint); }
+html.ios #device .g-labside b { font: 700 40px/1 var(--rnd); letter-spacing: -0.02em; }
+html.ios #device .g-count b { font: 600 20px/1 var(--rnd); }
+html.ios #device .g-pad { border-radius: 30px; font: 700 34px/1 var(--font) !important; letter-spacing: -0.02em; }
+html.ios #device .g-field { font: 400 13px/1.3 var(--font); }
+html.ios #device .g-field input { min-height: 50px; border-radius: 12px; background: rgba(118, 118, 128, 0.24); font: 600 20px/1.2 var(--font); letter-spacing: 0; }
+html.ios #device .g-fieldlab { font: 400 13px/1.3 var(--font); }
+html.ios #device .g-colors button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--ink); }
+html.ios #device .g-wins { gap: 8px; }
+html.ios #device .g-win { border-radius: 18px; background: var(--panel); }
+html.ios #device .g-win span { font: 500 13px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .g-win b { font: 700 28px/1.1 var(--rnd); letter-spacing: -0.02em; }
+html.ios #device .g-win.lead { background: var(--panel); box-shadow: inset 0 0 0 2px var(--tint); color: var(--ink); }
+html.ios #device .g-win.lead em { color: var(--ink-2); }
+html.ios #device .g-pills button { min-height: 36px; padding: 0 15px; border-radius: 18px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair); font: 600 15px/1 var(--font); color: var(--ink); }
+html.ios #device .g-pills button[aria-pressed="true"] { background: var(--sel); color: var(--tint); }
+html.ios #device .g-rows { gap: 0; border-radius: 22px; background: var(--panel); overflow: hidden; }
+html.ios #device .g-row { position: relative; min-height: 50px; padding: 0 16px; border-radius: 0; background: none; }
+html.ios #device .g-row + .g-row::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+html.ios #device .g-row i { font: 600 13px/1 var(--rnd); color: var(--ink-2); }
+html.ios #device .g-row b { font: 600 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .g-row > span:last-child { font: 600 17px/1 var(--rnd); }
+html.ios #device .g-row.me { box-shadow: none; background: var(--press); }
+html.ios #device .g-tag { padding: 3px 6px; border-radius: 6px; background: var(--tag); color: var(--ink); font: 700 10.5px/1.2 var(--font); letter-spacing: 0.04em; }
+html.ios #device .g-ready h1 { font: 700 34px/1.15 var(--font); letter-spacing: -0.025em; }
+html.ios #device .live-now .btn { min-height: 36px; padding: 0 15px; border-radius: 18px; font: 600 15px/1 var(--font); }
+html.ios #device .live-now .btn:not([data-audio-done]) { background: var(--glass); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .page-info { margin: 2px 4px 0; font: 400 15px/1.35 var(--font); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .page-head .btn--small, html.ios #device .page-head .btn--yellow.btn--small { background: var(--glass); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+
+/* ---------- the sheets: Set the order, Help, groups ---------- */
+
+html.ios #device .sheet--full .h1 { margin: 6px 4px 0; }
+html.ios #device .sheet--full .back { margin: 0 0 2px -2px; }
+html.ios #device .lu-sub { margin: 4px 4px 0; text-align: left; font: 400 15px/1.35 var(--font); color: var(--ink-2); }
+html.ios #device .lu-stk .stk-num, html.ios #device .lu-label span { font: 700 11.5px/1 var(--rnd); letter-spacing: 0; color: var(--ink-2); }
+html.ios #device .lu-label b { font: 700 12px/1 var(--rnd); }
+html.ios #device .lu-stk.is-drag .stk-num { background: none; color: var(--tint); }
+html.ios #device .sheet--order .lu-stk[aria-pressed="true"] .lu-label b { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--tint); }
+html.ios #device .lu-hint { text-align: left; margin-inline: 4px; }
+html.ios #device .lu-actions { justify-content: stretch; gap: 10px; margin-top: 18px; }
+html.ios #device .lu-actions .btn { flex: 1 1 auto; }
+html.ios #device .lu-pages { font: 400 15px/1.2 var(--font); color: var(--ink-2); }
+html.ios #device .lu-pages button { width: 40px; height: 40px; padding: 0 0 3px; border: 0; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); font-size: 24px; }
+html.ios #device .lu-jump label { font: 400 13px/1.3 var(--font); color: var(--ink-2); }
+
+html.ios #device .gsheet { margin-top: 18px; }
+html.ios #device .gsheet-tick svg { stroke: var(--tint); stroke-width: 2.6; }
+
+html.ios #device .help-title { margin: 6px 4px 0; font: 700 28px/1.2 var(--font); letter-spacing: -0.025em; }
+html.ios #device .sheet--help .plain { margin: 8px 4px 0; }
+html.ios #device .help-topics, html.ios #device .help-rows { margin: 18px 0 0; padding: 0 16px; border: 0; border-radius: 22px; background: var(--panel); }
+html.ios #device .help-topics li, html.ios #device .help-rows li { border: 0; border-top: 1px solid var(--hair); }
+html.ios #device .help-topics li:first-child, html.ios #device .help-rows li:first-child { border-top: 0; }
+html.ios #device .help-topics button { min-height: 52px; padding: 8px 0; font: 400 17px/1.3 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+html.ios #device .help-topics i { font: 400 15px/1.3 var(--font); color: var(--ink-2); }
+html.ios #device .help-topics i.is-bad { padding: 0; border-radius: 0; background: none; color: var(--tint); font-weight: 600; }
+html.ios #device .help-topics svg { width: 15px; height: 15px; stroke: var(--chev); stroke-width: 2.8; }
+html.ios #device .help-steps { gap: 14px; margin: 18px 4px 0; }
+html.ios #device .help-steps li { padding-left: 38px; font: 400 17px/1.4 var(--font); letter-spacing: -0.01em; color: var(--ink); }
+html.ios #device .help-steps li::before { width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--ink); font: 600 14px/26px var(--rnd); text-align: center; transform: none; }
+html.ios #device .help-rows .mark { width: 24px; height: 24px; background: var(--fill); color: var(--ink); font: 600 13px/1 var(--rnd); }
+html.ios #device .help-rows .is-no .mark { background: var(--yellow); color: #08080A; }
+html.ios #device .help-rows .txt { font: 400 17px/1.3 var(--font); letter-spacing: -0.02em; }
+html.ios #device .help-acts .btn:not(.btn--ghost) { --tilt: 0deg; }
+html.ios #device .help-foot { border-top: 1px solid var(--hair); }
+html.ios #device .help-ips li { font: 400 17px/1.3 var(--font); }
+html.ios #device .help-ips span { width: 26px; height: 26px; background: var(--fill); color: var(--ink); font: 600 13px/1 var(--rnd); }
+html.ios #device .help-ips a { color: var(--tint); }
+html.ios #device .sheet-layer { z-index: 90; }
+html.ios #device .toasts { z-index: 95; }
+html.ios #device .lu-actions .btn { background: var(--glass); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+html.ios #device .sheet--help { padding-bottom: 0; }
+html.ios #device .sheet--help [data-help] { padding-bottom: calc(var(--sab) + 28px); }
+html.ios #device .sheet--help .guide-motion { top: 22px; color: var(--tint); font: 500 15px/1 var(--font); }
+
+/* while you type a search, the sticks and the name let go, so the results have the room */
+html.ios #device #s-effects:has(#fx-search:not([hidden])) :is(.stage--effects, .current-effect) { position: relative; top: auto; }
+html.ios #device #s-effects:has(#fx-search:not([hidden])) .fx-search { top: -1px; }
+html.ios #device .g-rows > .g-dim { margin: 0; padding: 14px 16px; }
+
+/* ---------- iOS 26: the app draws the bar and the tab bar itself, in the system's glass ----------
+   The page's own stay in place, unseen, so nothing moves. See js/ios.js. */
+html.ios.native-chrome .ios-bar > * { visibility: hidden; }
+html.ios.native-chrome #device .tabs { visibility: hidden; pointer-events: none; }
+/* real glass wants something to show through it: the fade under the tab bar steps back */
+html.ios.native-chrome #device .screens::after { height: calc(var(--tab-b) + 26px); opacity: 0.9; }
+
+/* ---------- light mode: the sticks and the pads stand on Day; game pictures do too ---------- */
+
+@media (prefers-color-scheme: light) {
+  /* the glow behind a row is made for the dark and washes Day out, so it steps back to a soft tint */
+  html.ios #device :is(.stage, .one-stick) .light { mix-blend-mode: normal; opacity: 0.5; }
+  /* its canvas ends in a straight edge that Night used to hide */
+  html.ios #device .stage .light {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent), linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent), linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  html.ios #device .stage--effects { top: 4px; margin: 12px 0 0; padding: 14px 10px 10px; }
+  html.ios #device .stage--manage, html.ios #device .is-unreachable .stage--manage { margin: 8px 0 0; padding: 14px 10px 8px; }
+  html.ios #device .stage--lineup { margin-top: 14px; padding: 14px 0 12px; }
+  /* a game's picture of the sticks: dark sticks on a light tile. To put Night back, give .g-pic and .g-diagram
+     background: var(--stage) here and add them to the .on-night rule at the top */
+  html.ios #device .g-pic { background: var(--fill); }
+  html.ios #device .g-ministick, html.ios #device .g-dstick { background: var(--stage); }
+  html.ios #device .g-recline span { box-shadow: 0 0 0 4px var(--stage); border-radius: 2px; margin-inline: 4px 10px; }
+  /* an effect's small picture sits on a light tile */
+  html.ios #device .panel .fx canvas, html.ios #device .panel .fx:not(.fx-day) canvas, html.ios #device .panel .fx-grid .fx-day canvas { border-color: var(--fill); background: var(--fill); }
+  /* the pads stand on Day as well; a white or dark pad needs an edge there */
+  html.ios #device .pad { box-shadow: inset 0 0 0 1px var(--hair); }
+  html.ios #device .pad--7 { --c: #FFFFFF; }
+  html.ios #device .pad--8 { --c: #08080A; color: #F4F4F6; box-shadow: none; }
+}

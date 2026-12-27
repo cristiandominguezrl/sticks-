@@ -1,0 +1,60 @@
+/* Output ownership is shown only away from the player or game. */
+#device .owner {
+  grid-row:2; min-width:0; margin:0 var(--gut) 7px; padding:3px 0;
+  display:flex; align-items:center; gap:6px; border-bottom:1px solid #414148;
+}
+#device .owner[hidden],#device .lu-pages[hidden]{display:none}
+#device .owner button{min-height:44px;color:var(--ink);font:inherit;cursor:pointer;background:none;border:0}
+#device .owner .owner-go{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:0 0 0 1px}
+#device .owner-tag{background:var(--pink,#ff2d95);color:var(--dark,#09090c);font-size:17px;line-height:1;font-weight:900;transform:rotate(-3deg);padding:4px 6px;border-radius:var(--slip-a)}
+#device .owner-copy{display:grid;min-width:0;flex:1;line-height:1.18}
+#device .owner-copy>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#device .owner-copy strong{font-size:16px;font-weight:850;letter-spacing:-.02em}
+#device .owner-copy span{font-size:14px;color:#c3c2cb;font-weight:550}
+#device .owner-go svg{width:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#device .owner .owner-end{color:var(--yellow);padding:0 4px 0 8px;font-size:16px;font-weight:850;white-space:nowrap}
+#device .owner .owner-end:active,.lu-pages button:active{opacity:.65}
+#device .app.show-on [data-panel]{opacity:.63;filter:none}
+/* Consistent tap sized order controls, including on the largest set. */
+#device .sheet--order .stage--lineup{height:clamp(150px,29cqh,282px);overflow:clip;margin:16px 0 8px}
+#device .sheet--order:has(.lu-pages:not([hidden])) .stage--lineup{height:clamp(136px,24cqh,234px);margin-top:3px}
+#device .sheet--order .lu-stk canvas{height:calc(100% - 65px)}
+#device .lu-label{padding:4px 0;gap:6px}
+#device .lu-label span{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#device .sheet--order .lu-stk[aria-pressed=true] .lu-label b{box-shadow:0 0 0 2px #08080a,0 0 0 4px #fff}
+#device .lu-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:16px;font-weight:700}
+#device .lu-pages button{width:46px;height:44px;line-height:1;padding:0 0 4px;background:none;border:1px solid #58585f;border-radius:var(--slip-a);font-size:28px;color:var(--yellow)}
+#device .lu-pages button:disabled{opacity:.4}
+#device .lu-jump{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin:14px 0}
+#device .lu-jump label{display:grid;min-width:0;gap:6px;color:#cdccd4;font-size:15px;font-weight:700}
+#device .lu-jump select{min-height:46px;width:100%;min-width:0;background:#1a1a20;color:var(--ink);padding:0 8px;font:inherit;font-size:17px;border:1px solid #63636e;border-radius:8px;text-overflow:ellipsis}
+#device .sheet--order .lu-actions{margin-top:14px}
+#device .sheet--order .lu-hint{min-height:22px}
+@container (max-height:760px){
+  #device .sheet--order .lu-jump{margin:8px 0}
+  #device .sheet--order .lu-actions{margin-top:10px;gap:8px}
+  #device .sheet--order .stage--lineup{height:clamp(128px,22cqh,166px)}
+}
+
+/* Games control the output while a round is running. Don't label a background effect as its output. */
+#device .game-pause {display:none}
+#device [data-driver="Games"] #s-effects :is(.target, .stage--effects) {display:none}
+#device [data-driver="Games"] #s-effects .game-pause {
+  display:block; color:var(--ink-2); font-size:16px; line-height:1.3; font-weight:600;
+  margin:12px 0 8px; text-wrap:balance;
+}
+
+/* Row 2 belongs to active playback first and firmware offers second. */
+#device .fw-offer {
+  grid-row:2; min-width:0; display:flex; align-items:center; gap:4px;
+  margin:0 var(--gut) 6px; padding:6px 7px 6px 12px;
+  background:var(--yellow); color:var(--dark,#09090c); border-radius:var(--slip-a);
+  text-align:left; line-height:1.12;
+}
+.fw-offer div { flex:1; min-width:0; display:grid; gap:3px }
+.fw-offer strong {font-size:clamp(15px,4.6cqw,19px);font-weight:900;letter-spacing:-.035em}
+.fw-offer span {font-size:14px; font-weight:700; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.fw-offer button {min-height:44px;cursor:pointer;border:0;padding:0 9px;font:inherit;font-size:15px;font-weight:750;letter-spacing:-.02em;color:inherit;background:transparent}
+.fw-offer [data-fw-install] {background:#0b0a0c;color:#fff;padding-inline:14px;font-size:17px;font-weight:900;border-radius:8px}
+.fw-offer button:focus-visible {outline:2px solid #16131e;outline-offset:2px}
+.fw-offer button:active,.fw-offer button:disabled {opacity:.7}

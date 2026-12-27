@@ -1,0 +1,593 @@
+{
+  "$schema": "https://raw.githubusercontent.com/OpenLightingProject/open-fixture-library/master/schemas/fixture.json",
+  "name": "Stick",
+  "categories": [
+    "Pixel Bar",
+    "Effect"
+  ],
+  "meta": {
+    "authors": [
+      "Sticks!"
+    ],
+    "createDate": "2026-11-29",
+    "lastModifyDate": "2026-11-29"
+  },
+  "comment": "An LED stick that plays its own effects, controlled over Wi-Fi by Art-Net or sACN; there is no DMX connector. Set the stick to Desk mode in the Sticks! app: it is then dark until the desk sends and holds the last look if the signal is lost (the strobe stops). Effect values never change; unassigned values play Solid.",
+  "links": {
+    "manual": [
+      "https://github.com/cristiandominguezrl/sticks-/blob/main/docs/interface.md#lighting-desks"
+    ],
+    "productPage": [
+      "https://sticks.party"
+    ]
+  },
+  "physical": {
+    "bulb": {
+      "type": "LED"
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "defaultValue": 0,
+      "fineChannelAliases": [
+        "Dimmer fine"
+      ],
+      "capability": {
+        "type": "Intensity"
+      }
+    },
+    "Red": {
+      "fineChannelAliases": [
+        "Red fine"
+      ],
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Red"
+      }
+    },
+    "Green": {
+      "fineChannelAliases": [
+        "Green fine"
+      ],
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Green"
+      }
+    },
+    "Blue": {
+      "fineChannelAliases": [
+        "Blue fine"
+      ],
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Blue"
+      }
+    },
+    "Strobe": {
+      "capabilities": [
+        {
+          "dmxRange": [
+            0,
+            7
+          ],
+          "type": "ShutterStrobe",
+          "shutterEffect": "Open"
+        },
+        {
+          "dmxRange": [
+            8,
+            255
+          ],
+          "type": "ShutterStrobe",
+          "shutterEffect": "Strobe",
+          "speedStart": "1Hz",
+          "speedEnd": "10Hz"
+        }
+      ]
+    },
+    "Effect": {
+      "capabilities": [
+        {
+          "dmxRange": [
+            0,
+            0
+          ],
+          "type": "Effect",
+          "effectName": "Solid",
+          "comment": "Plain colour from red, green and blue"
+        },
+        {
+          "dmxRange": [
+            1,
+            1
+          ],
+          "type": "Effect",
+          "effectName": "Rainbow",
+          "comment": "red, green and blue; loops every 54.53 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            2,
+            2
+          ],
+          "type": "Effect",
+          "effectName": "Comet",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            3,
+            3
+          ],
+          "type": "Effect",
+          "effectName": "Sparkle",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            4,
+            4
+          ],
+          "type": "Effect",
+          "effectName": "Breathe",
+          "comment": "red, green and blue; loops every 5 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            5,
+            5
+          ],
+          "type": "Effect",
+          "effectName": "Color Wipe",
+          "comment": "red, green and blue; loops every 26.67 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            6,
+            6
+          ],
+          "type": "Effect",
+          "effectName": "Fire",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            7,
+            7
+          ],
+          "type": "Effect",
+          "effectName": "Pulse",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            8,
+            8
+          ],
+          "type": "Effect",
+          "effectName": "Chase",
+          "comment": "red, green and blue; loops every 0.6 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            9,
+            9
+          ],
+          "type": "Effect",
+          "effectName": "Wave",
+          "comment": "red, green and blue; loops every 325 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            10,
+            10
+          ],
+          "type": "Effect",
+          "effectName": "Scanner",
+          "comment": "red, green and blue; loops every 5.03 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            11,
+            11
+          ],
+          "type": "Effect",
+          "effectName": "Plasma",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            12,
+            12
+          ],
+          "type": "Effect",
+          "effectName": "Confetti",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            13,
+            13
+          ],
+          "type": "Effect",
+          "effectName": "Relay",
+          "comment": "red, green and blue; loops every 2.5 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            14,
+            14
+          ],
+          "type": "Effect",
+          "effectName": "Snake",
+          "comment": "red, green and blue; loops every 10 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            15,
+            15
+          ],
+          "type": "Effect",
+          "effectName": "Ping Pong",
+          "comment": "red, green and blue; loops every 3 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            16,
+            16
+          ],
+          "type": "Effect",
+          "effectName": "Ripple",
+          "comment": "red, green and blue; loops every 6.67 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            17,
+            17
+          ],
+          "type": "Effect",
+          "effectName": "Rain",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            18,
+            18
+          ],
+          "type": "Effect",
+          "effectName": "Aurora",
+          "comment": "red, green and blue; never repeats"
+        },
+        {
+          "dmxRange": [
+            19,
+            19
+          ],
+          "type": "Effect",
+          "effectName": "Stack",
+          "comment": "red, green and blue; loops every 8.33 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            20,
+            20
+          ],
+          "type": "Effect",
+          "effectName": "Stripes",
+          "comment": "red, green and blue; loops every 2 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            21,
+            21
+          ],
+          "type": "Effect",
+          "effectName": "Thanksgiving",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            22,
+            22
+          ],
+          "type": "Effect",
+          "effectName": "Candlelight",
+          "comment": "its own colours; loops every 38.03 s at rate 128"
+        },
+        {
+          "dmxRange": [
+            23,
+            23
+          ],
+          "type": "Effect",
+          "effectName": "Halloween",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            24,
+            24
+          ],
+          "type": "Effect",
+          "effectName": "Christmas",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            25,
+            25
+          ],
+          "type": "Effect",
+          "effectName": "Snowfall",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            26,
+            26
+          ],
+          "type": "Effect",
+          "effectName": "Valentine",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            27,
+            27
+          ],
+          "type": "Effect",
+          "effectName": "New Year",
+          "comment": "its own colours; never repeats"
+        },
+        {
+          "dmxRange": [
+            28,
+            28
+          ],
+          "type": "Effect",
+          "effectName": "Thump",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            29,
+            29
+          ],
+          "type": "Effect",
+          "effectName": "Meter",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            30,
+            30
+          ],
+          "type": "Effect",
+          "effectName": "Sparks",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            31,
+            31
+          ],
+          "type": "Effect",
+          "effectName": "Hop",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            32,
+            32
+          ],
+          "type": "Effect",
+          "effectName": "Beat Relay",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            33,
+            33
+          ],
+          "type": "Effect",
+          "effectName": "Beat Ripple",
+          "comment": "red, green and blue; follows the music: needs audio reactive on in the app"
+        },
+        {
+          "dmxRange": [
+            34,
+            255
+          ],
+          "type": "Effect",
+          "effectName": "Solid",
+          "comment": "kept for future effects; plays Solid until then"
+        }
+      ]
+    },
+    "Effect rate": {
+      "capabilities": [
+        {
+          "dmxRange": [
+            0,
+            0
+          ],
+          "type": "EffectSpeed",
+          "speed": "stop"
+        },
+        {
+          "dmxRange": [
+            1,
+            128
+          ],
+          "type": "EffectSpeed",
+          "speedStart": "4%",
+          "speedEnd": "40%",
+          "comment": "A tenth of normal speed to normal speed"
+        },
+        {
+          "dmxRange": [
+            129,
+            255
+          ],
+          "type": "EffectSpeed",
+          "speedStart": "40%",
+          "speedEnd": "100%",
+          "comment": "Normal speed to two and a half times"
+        }
+      ]
+    },
+    "Palette": {
+      "capabilities": [
+        {
+          "dmxRange": [
+            0,
+            15
+          ],
+          "type": "Generic",
+          "comment": "Red, green and blue"
+        },
+        {
+          "dmxRange": [
+            16,
+            31
+          ],
+          "type": "ColorPreset",
+          "comment": "Pink",
+          "colors": [
+            "#ff1480"
+          ]
+        },
+        {
+          "dmxRange": [
+            32,
+            47
+          ],
+          "type": "ColorPreset",
+          "comment": "Yellow",
+          "colors": [
+            "#ffc705"
+          ]
+        },
+        {
+          "dmxRange": [
+            48,
+            63
+          ],
+          "type": "ColorPreset",
+          "comment": "Cyan",
+          "colors": [
+            "#00bfff"
+          ]
+        },
+        {
+          "dmxRange": [
+            64,
+            79
+          ],
+          "type": "ColorPreset",
+          "comment": "Lime",
+          "colors": [
+            "#73ff0f"
+          ]
+        },
+        {
+          "dmxRange": [
+            80,
+            95
+          ],
+          "type": "ColorPreset",
+          "comment": "Orange",
+          "colors": [
+            "#ff6100"
+          ]
+        },
+        {
+          "dmxRange": [
+            96,
+            111
+          ],
+          "type": "ColorPreset",
+          "comment": "Violet",
+          "colors": [
+            "#8c2eff"
+          ]
+        },
+        {
+          "dmxRange": [
+            112,
+            127
+          ],
+          "type": "Effect",
+          "effectName": "Colour cycle",
+          "comment": "Auto: the party colours in turn"
+        },
+        {
+          "dmxRange": [
+            128,
+            255
+          ],
+          "type": "Generic",
+          "comment": "Red, green and blue (kept for later)"
+        }
+      ]
+    },
+    "Clock": {
+      "capabilities": [
+        {
+          "dmxRange": [
+            0,
+            127
+          ],
+          "type": "Generic",
+          "comment": "Shared: in step with the other sticks"
+        },
+        {
+          "dmxRange": [
+            128,
+            255
+          ],
+          "type": "Generic",
+          "comment": "Own: this stick runs on its own time"
+        }
+      ]
+    }
+  },
+  "modes": [
+    {
+      "name": "Standard v1",
+      "shortName": "11ch",
+      "channels": [
+        "Dimmer",
+        "Dimmer fine",
+        "Red",
+        "Red fine",
+        "Green",
+        "Green fine",
+        "Blue",
+        "Blue fine",
+        "Strobe",
+        "Effect",
+        "Effect rate"
+      ]
+    },
+    {
+      "name": "Extended v1",
+      "shortName": "13ch",
+      "channels": [
+        "Dimmer",
+        "Dimmer fine",
+        "Red",
+        "Red fine",
+        "Green",
+        "Green fine",
+        "Blue",
+        "Blue fine",
+        "Strobe",
+        "Effect",
+        "Effect rate",
+        "Palette",
+        "Clock"
+      ]
+    }
+  ]
+}

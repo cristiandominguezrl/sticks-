@@ -1,0 +1,85 @@
+/* One job per screen. Loaded last: it takes controls away and gives the rest room.
+   The preview is the point of Effects, so it has no switch to hide it and no second size. */
+#device .preview-toggle, #device .zoom-stick {display:none}
+
+/* Effects is one list of every effect. Brightness sits under it, always in reach, and speed and
+   color open from the same bar, so no control is ever a scroll away from the effect it changes. */
+#device .panel .fx-tools {display:none}
+#device .tune {display:grid;gap:4px;padding:6px 12px 2px;border-radius:18px;background:#131317}
+#device .tune .block {margin:0}
+#device .tune:not(.is-open) .tune-more {display:none}
+#device .tune-toggle {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;width:100%;
+  border:0;background:none;color:var(--ink-2);font:inherit;font-size:15px;font-weight:750;
+}
+#device .tune-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+#device .tune-foot .tune-toggle {width:auto;justify-content:flex-start}
+#device .tune-beat {display:flex;align-items:center;gap:9px;color:var(--ink-2);font-size:15px;font-weight:750}
+#device .tune-beat:has(.switch[aria-checked=true]) {color:var(--ink)}
+#device .tune-beat .switch {padding:0}
+#device .tune-beat .switch-track {width:54px;height:32px;border-radius:16px}
+#device .tune-beat .switch-thumb {width:24px;height:24px}
+#device .tune-beat .switch[aria-checked=true] .switch-thumb {transform:translateX(22px)}
+#device .tune-toggle svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--spring)}
+#device .tune.is-open .tune-toggle svg {transform:rotate(180deg)}
+.fx-head[data-family=hero] b, .fx-jump [data-family=hero][aria-current=true] {background:var(--yellow)}
+.fx-head[data-family=music] b, .fx-jump [data-family=music][aria-current=true] {background:var(--violet)}
+.fx-head[data-family=home] b, .fx-jump [data-family=home][aria-current=true] {background:var(--cyan)}
+#device .panel .fx-grid[data-family=home] .fx-day canvas {height:74px}
+/* The name of what is playing stays on screen above the list. */
+#device #s-effects.is-listing .current-effect {display:block}
+#device #s-effects.is-listing .current-effect .fx-now {margin:0}
+
+/* Sticks: the sticks, then what belongs to the group. Settings is not a separate place.
+   Sync and the listening stick are rows of the group's card, like Network and Firmware. */
+#device .group-settings {margin-top:30px}
+#device .group-settings-title {margin-bottom:10px}
+#s-settings .settings-tools .tool {
+  display:flex;align-items:center;gap:16px;min-height:80px;padding:13px 2px;
+  font-size:21px;line-height:1.12;letter-spacing:-.035em;font-weight:800;color:var(--ink);
+  border-top:1px solid var(--line);
+}
+#s-settings .settings-tools .tool + button, #s-settings .settings-tools button + .tool {border-top:1px solid var(--line)}
+#device #s-settings .settings-tools {grid-template-columns:minmax(0,1fr)}
+#s-settings .settings-tools .switch::after {content:none}
+#s-settings .settings-tools .tool > span {flex:1;min-width:0}
+#s-settings .settings-tools .tool .switch {margin-right:-2px}
+#s-settings .settings-tools .tool .switch-track {width:62px;height:36px;border-radius:18px}
+#s-settings .settings-tools .tool .switch-thumb {width:28px;height:28px}
+#s-settings .settings-tools .tool .switch[aria-checked=true] .switch-thumb {transform:translateX(26px)}
+#device #s-settings .settings-tools button[data-tool=network] svg {background:var(--pink);border-radius:var(--slip-a);transform:rotate(-3deg)}
+#device #s-settings .settings-tools button[data-tool=firmware] svg {background:var(--yellow);border-radius:var(--slip-b);transform:rotate(2.5deg)}
+#device #s-settings .settings-tools [data-tool=sync] svg {background:var(--lime);border-radius:var(--slip-a);transform:rotate(-2deg);flex:none}
+#device #s-settings .settings-tools button[data-tool=listen] svg {background:var(--violet);border-radius:var(--slip-b);transform:rotate(3deg)}
+#device #s-settings .settings-tools button[data-tool=help] svg {background:var(--cyan);border-radius:var(--slip-a);transform:rotate(-2.5deg)}
+#s-settings .settings-tools button:disabled {color:var(--ink);opacity:1}
+#s-settings .settings-tools button:disabled::after {visibility:hidden}
+#s-settings .scope-label {margin:10px 4px 0}
+#s-settings .group-acts {display:flex;gap:10px;margin-top:22px}
+#s-settings .group-acts .btn {flex:1;min-height:50px;white-space:normal;padding-block:8px;overflow-wrap:anywhere}
+#s-settings .group-acts-note {margin:12px 4px 0;font-size:14px;line-height:1.35;font-weight:600;color:var(--ink-3)}
+
+@media (prefers-reduced-motion:reduce) {
+  .live-pads .pad {transition:none}
+  .live-pads .pad.is-down {transform:rotate(var(--tilt,-1.1deg))}
+  .live-pads .pad.is-held::after {animation:none}
+}
+
+/* ---------- The stick page: what you do often on top, the setup folded into rows ---------- */
+#s-stick .one-actions--fx {margin-top:12px}
+#s-stick .folds {margin-top:30px;border-radius:var(--slab);background:var(--surface);overflow:hidden}
+#s-stick .fold + .fold {border-top:1px solid var(--line)}
+#s-stick .fold > summary {display:flex;align-items:center;gap:13px;min-height:72px;padding:10px 14px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+#s-stick .fold > summary::-webkit-details-marker {display:none}
+#s-stick .fold > summary > svg {flex:none;width:34px;height:34px;padding:6px;fill:none;stroke:var(--bg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#s-stick .fold > summary > span {flex:1;min-width:0;font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+#s-stick .fold > summary small {display:block;margin-top:3px;font-size:14px;font-weight:650;letter-spacing:0;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#s-stick .fold > summary::after {content:"";flex:none;width:9px;height:9px;margin-right:4px;border-right:2.5px solid var(--ink-3);border-bottom:2.5px solid var(--ink-3);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+#s-stick .fold[open] > summary::after {transform:rotate(-135deg) translate(-2px,-2px)}
+#s-stick .fold-body {padding:6px 14px 20px}
+#s-stick .fold[data-fold=group] > summary > svg {background:var(--orange);border-radius:var(--slip-a);transform:rotate(-2deg)}
+#s-stick .fold[data-fold=place] > summary > svg {background:var(--pink);border-radius:var(--slip-a);transform:rotate(-3deg)}
+#s-stick .fold[data-fold=strip] > summary > svg {background:var(--lime);border-radius:var(--slip-b);transform:rotate(2.5deg)}
+#s-stick .fold[data-fold=desk] > summary > svg {background:var(--violet);border-radius:var(--slip-a);transform:rotate(-2deg)}
+#s-stick .fold[data-fold=reset] > summary > svg {background:var(--cyan);border-radius:var(--slip-b);transform:rotate(3deg)}
+@media (prefers-reduced-motion: reduce) { #s-stick .fold > summary::after {transition:none} }

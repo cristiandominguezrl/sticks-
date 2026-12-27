@@ -1,0 +1,123 @@
+{
+  "releases": [
+    {
+      "version": "0.9.44",
+      "date": "2026-12-25",
+      "notes": [
+        "A stick now answers only its own app, the iPhone app and devices on the same network.",
+        "A web page from anywhere else can no longer read or change your sticks."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.44"
+    },
+    {
+      "version": "0.9.43",
+      "date": "2026-12-25",
+      "notes": [
+        "In a browser, the app has the iPhone app's look, in light and dark.",
+        "The fourth tab is Sticks: your sticks, their order and their group in one place.",
+        "To the beat on Effects lets any effect move with the music.",
+        "Stick numbers have two digits everywhere."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0943"
+    },
+    {
+      "version": "0.9.42",
+      "date": "2026-12-23",
+      "notes": [
+        "Live pads play the original Charge, Fireworks, Storm and Comet again.",
+        "Three more games run on the sticks: Up and Over, Baton and Bonfire.",
+        "All shows every effect in one list, grouped by family. Favorites and Scenes are gone.",
+        "The tab bar is fully visible when the app opens from the Home Screen.",
+        "A second phone keeps control of the lights while another phone plays a song or a game.",
+        "A stick hosting its own Wi-Fi finds the home router again on any channel."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0942"
+    },
+    {
+      "version": "0.9.41",
+      "date": "2026-12-23",
+      "notes": [
+        "The app opens straight to Effects, with no splash screen or page fades.",
+        "The app downloads fewer files and reuses them on repeat visits.",
+        "Navigation stays available while sticks connect. Lighting controls show the actual settings once the stick replies."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0941"
+    },
+    {
+      "version": "0.9.40",
+      "date": "2026-12-23",
+      "notes": [
+        "The app shows Update when a stick needs new firmware, including when a missing stick rejoins.",
+        "Effects puts brightness, speed and color below the grid, with Favorites, Scenes and individual stick controls.",
+        "Live has six customizable pads, a slower Comet, new Fireworks and Storm, and access to your stored scores.",
+        "Settings adds clearer stick ordering, light signals and troubleshooting. Games keeps names, tutorials and scores."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0940"
+    },
+    {
+      "version": "0.9.37",
+      "date": "2026-12-15",
+      "notes": [
+        "Added: over-the-air updates from the app, one tap for every stick in every group",
+        "Added: signed releases, a stick only installs firmware signed by the project",
+        "Added: automatic rollback when a new version fails to start",
+        "Added: songs stored on the stick, kept across updates"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0937"
+    },
+    {
+      "version": "0.9.28",
+      "date": "2026-12-14",
+      "notes": [
+        "Added: Games tab with Puff and Stick the Landing, running on the sticks with no computer",
+        "Added: one and two player modes (Solo, Versus, Together)",
+        "Added: tutorials, scores and saved high scores"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0928-test"
+    },
+    {
+      "version": "0.9.21",
+      "date": "2026-12-13",
+      "notes": [
+        "Added: Live tab with eight performance pads",
+        "Added: audio-reactive shows from the microphone",
+        "Added: song playback on the sticks",
+        "Added: Living Day and Celebrate effects",
+        "Changed: sticks.local works with and without a router"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0921-test"
+    },
+    {
+      "version": "0.9.14",
+      "date": "2026-12-01",
+      "notes": [
+        "Added: groups, each with its own look",
+        "Added: DMX control over Art-Net and sACN",
+        "Added: no-router mode, one stick hosts the Wi-Fi",
+        "Added: frame streaming from a computer",
+        "Changed: up to 32 sticks per network"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0914-test"
+    },
+    {
+      "version": "0.9.13",
+      "date": "2026-11-29",
+      "notes": [
+        "Added: one firmware for short and long sticks",
+        "Added: speed 0 freezes any effect",
+        "Changed: higher current limits, brighter output"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#0913-test"
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-11-24",
+      "notes": [
+        "Added: first firmware for the Adafruit Sparkle Motion Mini",
+        "Added: one-tap Wi-Fi setup for new sticks",
+        "Added: beat-synced audio mode"
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/blob/main/CHANGELOG.md#030-and-020-test"
+    }
+  ]
+}

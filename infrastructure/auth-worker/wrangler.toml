@@ -1,0 +1,17 @@
+name = "sticks-auth"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+# Served only at auth.sticks.party, attached as a custom domain below.
+# Google redirects to that host alone, so no workers.dev or preview URL.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "auth.sticks.party", custom_domain = true }]
+
+[vars]
+ALLOWED_ORIGINS = "https://sticks.party,https://www.sticks.party,http://localhost:8788"
+# The Services ID at Apple. Not a secret; without it the /apple routes answer 404.
+APPLE_CLIENT_ID = "party.sticks.web"
+
+# Secrets, set with `wrangler secret put` and never committed:
+#   GOOGLE_CLIENT_ID      the "Sticks! website" web client in Google Cloud project sticks-518920
+#   GOOGLE_CLIENT_SECRET  that client's secret

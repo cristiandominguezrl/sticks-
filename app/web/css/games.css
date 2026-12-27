@@ -1,0 +1,19 @@
+/* The Games tab: what the five games on the sticks need on top of app.css. */
+
+/* While a player gets ready and plays, their eyes are on the sticks and their thumb taps anywhere:
+   the app's tabs are put away, so a tap near the bottom cannot leave the round. The result brings
+   them back. */
+html.g-in-round:not(.g-at-result) #device .tabs { display: none; }
+html.g-in-round:not(.g-at-result) #device .g-over { grid-row: 1 / -1; }
+
+/* get ready, on a long row of sticks */
+.g-rsticks--many { gap: 8px; }
+.g-rsticks--many .g-rcol { width: 20px; }
+.g-rsticks--many .g-rstick { width: 10px; }
+
+/* a game's page: Tutorial and Start stay in reach at the foot of the screen, however long the page is */
+.g-actions { position: sticky; bottom: -12px; z-index: 3; padding: 16px 0 22px; margin: 2px 0 -12px; background: linear-gradient(transparent, var(--bg) 14px); }
+/* a game on the whole row has no words under each stick; many sticks are drawn shorter */
+.g-diagram--row .g-dlab { display: none; }
+.g-diagram--many .g-dstick { height: 104px; }
+.g-diagram--many .g-dname { font-size: 10.5px; line-height: 1.1; text-align: center; }

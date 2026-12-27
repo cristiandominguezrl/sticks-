@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" role="img" aria-labelledby="title">
+  <title id="title">A gold pearl rises on a blue and turquoise trail. A mint sweep returns to the base and fades for restart.</title>
+  <defs>
+    <clipPath id="leds">
+      <circle cx="21" cy="28" r="6.4"/>
+      <circle cx="39" cy="28" r="6.4"/>
+      <circle cx="57" cy="28" r="6.4"/>
+      <circle cx="75" cy="28" r="6.4"/>
+      <circle cx="93" cy="28" r="6.4"/>
+      <circle cx="111" cy="28" r="6.4"/>
+      <circle cx="129" cy="28" r="6.4"/>
+      <circle cx="147" cy="28" r="6.4"/>
+      <circle cx="165" cy="28" r="6.4"/>
+      <circle cx="183" cy="28" r="6.4"/>
+      <circle cx="201" cy="28" r="6.4"/>
+      <circle cx="219" cy="28" r="6.4"/>
+    </clipPath>
+    <linearGradient id="pearl">
+      <stop stop-color="#16499b"/>
+      <stop offset=".32" stop-color="#156599"/>
+      <stop offset=".46" stop-color="#21c8c0"/>
+      <stop offset=".49" stop-color="#ffb149"/>
+      <stop offset=".5" stop-color="#fff1be"/>
+      <stop offset=".51" stop-color="#ffc260"/>
+      <stop offset=".54" stop-color="#ffc260" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mint">
+      <stop stop-color="#16499b"/>
+      <stop offset=".38" stop-color="#18789a"/>
+      <stop offset=".46" stop-color="#4ad8be"/>
+      <stop offset=".5" stop-color="#c2ffdd"/>
+      <stop offset=".56" stop-color="#c2ffdd" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .rise { transform: translateX(147px); animation: rise 6s ease-in-out infinite; }
+    .return { opacity: 0; animation: sweep 6s ease-in-out infinite; }
+    @keyframes rise {
+      0% { transform: translateX(21px); opacity: 0; }
+      5% { opacity: 1; }
+      38%, 46% { transform: translateX(147px); }
+      72% { transform: translateX(219px); opacity: 1; }
+      76%, 100% { transform: translateX(219px); opacity: 0; }
+    }
+    @keyframes sweep {
+      0%, 72% { transform: translateX(219px); opacity: 0; }
+      76% { transform: translateX(219px); opacity: 1; }
+      91%, 100% { transform: translateX(-12px); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .rise, .return { animation: none; } }
+  </style>
+  <rect x="1" y="1" width="238" height="54" rx="16" fill="#08080a" stroke="#2a2a31" stroke-width="2"/>
+  <g clip-path="url(#leds)">
+    <rect width="240" height="56" fill="#161c29"/>
+    <rect class="rise" x="-240" width="480" height="56" fill="url(#pearl)"/>
+    <rect class="return" x="-240" width="480" height="56" fill="url(#mint)"/>
+  </g>
+</svg>

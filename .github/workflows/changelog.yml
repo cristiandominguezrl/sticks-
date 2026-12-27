@@ -1,0 +1,63 @@
+# Publishes the wording of the changelog on sticks.party/firmware/ (AIL-345).
+#
+# The Release workflow adds each new release to the list on the site by itself. This one is for
+# rewording: edit firmware/changelog.json, merge, then run "Changelog" from the Actions tab.
+#
+#   releases.json             becomes the rows of firmware/changelog.json, newest first. A row that
+#                             names a published build gets that build's file, size and signature
+#                             from the live list. Releases newer than the file's first row stay on
+#                             top, so a release the file has not caught up with is never dropped.
+#   stable.json / beta.json   only the notes change, and only when the file has that version.
+#
+# No build is made, signed or replaced. The files as they were before the run are kept as an
+# artifact of the run, so it can be undone.
+#
+# Secrets: CLOUDFLARE_API_TOKEN (R2 write on the sticks-firmware bucket only) and
+# CLOUDFLARE_ACCOUNT_ID, the same two the Release workflow uses.
+name: Changelog
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# never at the same time as a release, which writes the same files
+concurrency: release
+
+jobs:
+  publish:
+    name: Publish the changelog wording
+    runs-on: ubuntu-latest
+    env:
+      BUCKET: sticks-firmware
+      SITE: https://sticks.party/firmware
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch what is live
+        run: |
+          mkdir before after
+          for f in releases stable beta; do curl -fsS "$SITE/$f.json" -o "before/$f.json"; done
+
+      - name: Write the new files
+        run: node firmware/tools/changelog_publish.mjs firmware/changelog.json before after
+
+      - name: Keep the files as they were
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-before
+          path: before
+
+      - name: Put it on sticks.party
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for f in after/*.json; do
+            npx --yes wrangler@4 r2 object put "$BUCKET/$(basename "$f")" --file "$f" --content-type application/json --remote
+          done

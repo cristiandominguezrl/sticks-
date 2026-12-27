@@ -1,0 +1,12 @@
+{
+  "name": "sticks-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node mock/server.mjs",
+    "start:lan": "node mock/server.mjs --lan"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  }
+}

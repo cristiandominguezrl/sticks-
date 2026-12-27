@@ -1,0 +1,110 @@
+/* Settings is a directory. Keep the connected group and version visible
+   without exposing Wi-Fi controls or repeat firmware actions on this page. */
+#s-settings .settings-tools button {
+  min-height:80px;
+  padding:13px 2px;
+  text-align:left;
+  gap:16px;
+  font-size:21px;
+  line-height:1.12;
+}
+#s-settings .settings-tools svg {width:25px;height:25px;flex:none;color:var(--ink)}
+#s-settings .settings-tools button::after {flex:none}
+#s-settings .settings-tools span {min-width:0}
+#s-settings .settings-tools small {
+  display:block;
+  margin-top:5px;
+  font-size:15px;
+  line-height:1.25;
+  letter-spacing:-.02em;
+  font-weight:650;
+  color:var(--ink-2);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+#s-settings small.available {color:var(--yellow)}
+#s-settings [data-settings-notes]:not(:empty) {margin:20px 0}
+#s-settings .note {margin-top:12px}
+#s-settings .restart-row {margin-top:26px;text-align:center}
+#s-settings .restart-row button {width:100%;min-height:50px}
+#s-settings .restart-row p {font-size:15px;font-weight:600;color:var(--ink-2);margin-top:10px}
+#device #s-network .h1 {text-align:left;margin:6px 0}
+#s-network .facts, .fw-versions .facts {padding:2px 14px;border-radius:var(--slab);background:var(--surface)}
+#s-network .facts dt, .fw-versions .facts dt {color:var(--ink-2)}
+#s-network .facts div, .fw-versions .facts div {padding:13px 0}
+#s-network .facts div:last-child,.fw-versions .facts div:last-child {border:0}
+#s-network .away-intro {margin:0 0 12px}
+#s-network [data-act=wifi-add] {width:100%;min-height:48px}
+#s-network .stack:has([data-act=wifi-add]) {margin-top:16px}
+#device #s-network .sig-name {font-size:17px}
+#s-network .sig-db {color:var(--ink-2)}
+.fw-versions:not(:empty) {margin-top:24px}
+.fw-versions h2 {margin-bottom:10px}
+.fw-versions dt {max-width:52%;overflow-wrap:anywhere}
+
+/* Help keeps the stick upright, matching Effects and Set the order. */
+#device .guide-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+#device .guide-head .help-title {margin:0;text-align:left;text-wrap:balance;font-size:32px;outline:0}
+.guide-motion {
+  flex:none;display:flex;align-items:center;min-height:44px;gap:5px;
+  border:0;background:none;color:var(--yellow);padding:0 1px 0 5px;
+  font-size:16px;font-weight:800;letter-spacing:-.02em;
+}
+.guide-motion svg {width:17px;height:17px;fill:currentColor}
+.help-switch.seg2 {display:grid;grid-template-columns:1fr 1fr;margin-bottom:16px}
+.help-switch.seg2 button {font-size:17px;padding:0 4px;letter-spacing:-.025em}
+.signal-group {margin-top:22px}
+.signal-group h3 {font-size:22px;line-height:1.12;font-weight:900;letter-spacing:-.035em;margin:0 0 10px}
+.signal-group ul {margin:0;padding:0 14px 0 9px;list-style:none;background:var(--surface);border-radius:var(--slab)}
+.signal-group li+li {border-top:1px solid var(--line)}
+.signal-link {
+  width:100%;display:grid;align-items:center;grid-template-columns:49px minmax(0,1fr) 11px;
+  padding:10px 0;gap:12px;background:none;border:0;color:var(--ink);text-align:left;
+}
+.signal-link::after {
+  content:"";width:8px;height:8px;transform:rotate(45deg);
+  border:solid var(--ink-2);border-width:2px 2px 0 0;
+}
+.signal-link b {display:block;font-weight:850;font-size:19px;line-height:1.14;letter-spacing:-.035em}
+.signal-link:active b {color:var(--yellow)}
+.signal-link span span {display:block;margin-top:5px;font-weight:550;font-size:16px;letter-spacing:-.012em;line-height:1.28;color:var(--ink-2)}
+.signal-stick {display:block;width:100%;height:100px;pointer-events:none}
+.signal-detail {
+  display:grid;grid-template-columns:clamp(72px,22cqw,95px) minmax(0,1fr);
+  gap:12px;align-items:center;padding:20px 17px 20px 4px;
+  background:var(--surface);border-radius:var(--slab);
+}
+.signal-detail .signal-stick {height:clamp(235px,34cqh,310px)}
+#device .signal-detail p {font-size:17px;line-height:1.35;letter-spacing:-.02em;font-weight:550;color:var(--ink-2)}
+#device .signal-detail .signal-meaning {font-size:19px;line-height:1.2;font-weight:800;color:var(--ink);margin-bottom:14px}
+#device .sheet--help .help-acts .help-pick {grid-template-columns:50px minmax(0,1fr);padding:6px 14px;gap:10px;justify-content:start}
+.help-pick .signal-stick {height:76px}
+.sheet--help .help-pic .signal-stick {height:145px}
+.sheet--help .help-topics button {min-height:58px}
+.sheet--help .help-acts .btn {min-height:50px}
+@container (max-width:360px) {
+  #device .guide-head .help-title {font-size:27px}
+  .help-switch.seg2 button {font-size:15px}
+  .signal-link {grid-template-columns:36px minmax(0,1fr) 10px;gap:9px}
+  .signal-link b {font-size:18px}
+  .signal-link span span {font-size:15px}
+  #device .signal-detail p {font-size:16px}
+  #device .signal-detail .signal-meaning {font-size:18px}
+  .signal-detail {gap:5px;grid-template-columns:63px minmax(0,1fr)}
+}
+
+/* Keep Back and Pause available while comparing examples down the list.
+   Constrain scrolling to the space between the two navigation bars. */
+#device .sheet--help {display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.sheet--help .sheet-back {flex:none}
+.sheet--help [data-help] {
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  padding:0 3px 26px;margin:0 -3px;
+}
+#device .sheet--help .guide-motion {position:absolute;right:var(--gut);top:calc(var(--sat) + 10px)}
+#device .sheet--help .guide-motion[hidden] {display:none}
+.signal-stick {filter:drop-shadow(0 0 1px #c8c8de5e)}
+#device #s-network .back {
+  position:sticky;top:0;background:var(--dark);width:calc(100% + 6px);z-index:2;
+}

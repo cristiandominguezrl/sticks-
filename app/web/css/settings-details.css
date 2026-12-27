@@ -1,0 +1,29 @@
+/* The affected devices stay visible before any group-wide change. */
+#device .sheet--review .h1 { margin:6px 0 14px; text-align:left; overflow-wrap:anywhere; }
+#device .sheet--review .plain { margin:0; line-height:1.35; text-wrap:pretty; }
+#device .sheet--review .review-count {
+  margin:24px 0 10px;
+  color:var(--yellow);
+  font-size:20px;
+  font-weight:850;
+  letter-spacing:-.03em;
+}
+.review-groups { margin:0; padding:0 14px; background:var(--surface); list-style:none; border-radius:var(--slab); }
+.review-groups li { padding:13px 0; display:grid; gap:4px; line-height:1.25; overflow-wrap:anywhere; }
+.review-groups li+li { border-top:1px solid var(--line); }
+.review-groups b { font-size:18px; font-weight:850; letter-spacing:-.02em; }
+.review-groups span, #device .review-off, #device .review-error {
+  color:var(--ink-2);
+  font-size:16px;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+#device .review-off, #device .review-error { margin:14px 0 0; line-height:1.3; }
+#device .review-error { color:var(--yellow); }
+.sheet--review .setup-actions, .sheet--wifi .setup-actions { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+.sheet--review .btn, .sheet--wifi .setup-actions .btn { width:100%; min-height:49px; }
+#device #s-settings .restart-row button { white-space:normal; padding-block:8px; overflow-wrap:anywhere; }
+#device #s-firmware .ota-name, #device #s-network .h2, #device .upd-line { overflow-wrap:anywhere; }
+#device #s-firmware .upd-ver { max-width:100%; overflow-wrap:anywhere; }
+#device #s-firmware .upd-ver .marker { max-width:100%; white-space:normal; }
+#device .app.is-lost:is([data-screen=settings],[data-screen=network],[data-screen=firmware]) .screens { filter:none; }

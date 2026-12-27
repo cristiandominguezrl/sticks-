@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticks! effects simulator</title>
+<meta name="claude:search" content="A live simulator of LED light-stick effects: rows of spiral-wound LED poles glowing in the dark, the current version of each effect next to its V2 redraw. Step through the effects with Previous and Next, give each a verdict and write notes on it, saved with the page; pick the stick type, how many sticks, a color and the speed; a meter shows how much current each look asks of the stick's supply. Like a pixel-mapping preview or a lighting previsualizer with a review sheet.">
+<style>
+:root{color-scheme:dark;--bg:#08080a;--stage:#040405;--panel:#0e0e12;--ink:#f4f4f6;--dim:#a6a6ae;--line:#26262c;--acc:#ff2d95;--good:#35d07f;--tweak:#ffb020;--bad:#ff4d4d;--v1:#8fa2ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+header,main>section{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:600}
+header p{margin:0;color:var(--dim);max-width:62ch}
+.top{border-block:1px solid var(--line);background:var(--stage)}
+.top>div{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.top>div{grid-template-columns:minmax(0,1fr) 380px}.review{border-left:1px solid var(--line)}}
+.stage{position:relative}
+canvas{display:block;width:100%;height:min(68vh,760px);min-height:420px}
+.labels{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}
+.labels div{padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.labels b{font-weight:600;font-size:15px}
+.labels span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.solo .labels{grid-template-columns:1fr}
+.solo .labels div+div{display:none}
+.review{background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px}
+.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.cur{text-align:center}
+.cur b{display:block;font-size:24px;line-height:1.15;font-weight:600}
+.cur span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.keys{margin:-6px 0 0;color:var(--dim);font-size:13px;text-align:center}
+@media(hover:none){.keys{display:none}}
+.verdict{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.verdict button{font-size:14px}
+.verdict button[aria-pressed=true][data-v=good]{background:var(--good);border-color:var(--good)}
+.verdict button[aria-pressed=true][data-v=tweak]{background:var(--tweak);border-color:var(--tweak)}
+.verdict button[aria-pressed=true][data-v=bad]{background:var(--bad);border-color:var(--bad)}
+.verdict button[aria-pressed=true][data-v=v1]{background:var(--v1);border-color:var(--v1)}
+.review label{font-size:13px;color:var(--dim);display:flex;flex-direction:column;gap:6px}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:#08080a;border:1px solid var(--line);border-radius:0;padding:10px;min-height:150px;resize:vertical;width:100%}
+textarea:disabled{opacity:.55}
+.state{font-size:13px;color:var(--dim);min-height:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.state.err{color:var(--bad)}
+.state button{min-height:32px;padding:2px 10px;font-size:13px}
+details{font-size:14px;color:var(--dim)}
+summary{cursor:pointer;color:var(--ink);min-height:32px;display:list-item}
+details p{margin:6px 0 0}
+.progress{margin:0;font-size:13px;color:var(--dim)}
+.progress button{min-height:32px;padding:2px 10px;font-size:13px;margin-left:8px}
+h2{font-size:15px;font-weight:600;margin:20px 0 8px;color:var(--dim)}
+.fx{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:15px;color:var(--ink);background:#141418;border:1px solid var(--line);border-radius:0;min-height:44px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:#55555f}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#08080a;border-color:var(--ink)}
+button .v2{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--acc)}
+button[aria-pressed=true] .v2{color:#b0005f}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:8px;border:1px solid #4a4a52;vertical-align:1px}
+.dot[data-v=note]{background:#9a9aa5;border-color:#9a9aa5}
+.dot[data-v=good]{background:var(--good);border-color:var(--good)}
+.dot[data-v=tweak]{background:var(--tweak);border-color:var(--tweak)}
+.dot[data-v=bad]{background:var(--bad);border-color:var(--bad)}
+.dot[data-v=v1]{background:var(--v1);border-color:var(--v1)}
+.row{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:flex-end;margin-top:8px}
+.row label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.seg{display:flex}
+.seg button+button{margin-left:-1px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:44px;padding:0;font-size:12px}
+.sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;color:inherit}
+input[type=range]{width:180px;height:44px;accent-color:var(--acc)}
+input[type=time]{height:40px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#333);border-radius:8px;padding:0 8px;color-scheme:dark}
+#cel .dot{margin:0 8px 0 0}
+.celRow{margin-bottom:28px}
+.celState{margin:0;align-self:flex-end;min-height:44px;display:flex;align-items:center;color:var(--dim,#aaa)}
+.all{padding-bottom:8px}
+.all .head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.all .head h2{margin:0}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:10px}
+.list article{background:var(--panel);border:1px solid var(--line);padding:12px}
+.list h3{margin:0;font-size:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.list h3 button{min-height:36px;padding:4px 10px}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;color:#08080a;background:#9a9aa5}
+.chip[data-v=good]{background:var(--good)}.chip[data-v=tweak]{background:var(--tweak)}.chip[data-v=bad]{background:var(--bad)}.chip[data-v=v1]{background:var(--v1)}
+.list .txt{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.list .when{margin:8px 0 0;font-size:13px;color:var(--dim)}
+.empty{color:var(--dim);font-size:15px}
+.notes{color:var(--dim);font-size:15px;padding-bottom:40px}
+.notes p{margin:8px 0;max-width:70ch}
+.notes b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sticks! effects simulator</h1>
+  <p>Each effect as the sticks would show it: the firmware's own colors, current limit and 8-bit output, on the spiral-wound strip, seen from the front.</p>
+</header>
+<div class="top">
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Simulated sticks"></canvas>
+      <div class="labels">
+        <div><b id="l1">Now</b><span id="p1"></span></div>
+        <div><b id="l2">V2</b><span id="p2"></span></div>
+      </div>
+    </div>
+    <aside class="review" aria-label="Your notes">
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Previous effect">‹ Prev</button>
+        <div class="cur"><b id="curName">Rainbow</b><span id="curPos"></span></div>
+        <button type="button" id="next" aria-label="Next effect">Next ›</button>
+      </div>
+      <p class="keys">The left and right arrow keys change effect too.</p>
+      <div class="verdict" id="verdict" role="group" aria-label="Verdict"></div>
+      <label for="note"><span>Notes on <span id="noteFor">Rainbow</span></span>
+        <textarea id="note" maxlength="4000" disabled placeholder="Loading your notes…"></textarea>
+      </label>
+      <div class="state" id="saveState" role="status"></div>
+      <details><summary>What to watch for</summary><p id="intent"></p></details>
+      <p class="progress"><span id="progress"></span><button type="button" id="toAll">See all notes</button></p>
+    </aside>
+  </div>
+</div>
+<main>
+  <section>
+    <h2>Effect</h2>
+    <div class="fx" id="fxMain"></div>
+    <h2>Holidays</h2>
+    <div class="fx" id="fxHoliday"></div>
+    <h2>Music <small>(a steady beat at the tempo below)</small></h2>
+    <div class="fx" id="fxAudio"></div>
+    <h2>Kinetic <small>(new effects, shown on their own)</small></h2>
+    <div class="fx" id="fxKinetic"></div>
+    <div class="row">
+      <label>Stick<div class="seg" id="stick"></div></label>
+      <label>Sticks in the line<div class="seg" id="count"></div></label>
+      <label>Show<div class="seg" id="view"></div></label>
+    </div>
+    <div class="row">
+      <label>Color<div class="sw" id="color"></div></label>
+    </div>
+    <div class="row">
+      <label for="speed">Speed <span id="speedV"></span><input type="range" id="speed" min="0.25" max="2.5" step="0.05" value="1"></label>
+      <label for="bpm">Tempo <span id="bpmV"></span><input type="range" id="bpm" min="70" max="170" step="1" value="122"></label>
+      <label>&nbsp;<div class="seg" id="play"></div></label>
+      <label>Clock <span id="clockV"></span><div class="seg" id="clock"></div></label>
+    </div>
+    <h2>Living Day <small>(follows the time of day; the clock above sets it)</small></h2>
+    <div class="row">
+      <label for="tod">Time of day <span id="todV"></span><input type="range" id="tod" min="0" max="1435" step="5" value="720"></label>
+      <label for="wake">Wake time<input type="time" id="wake" value="07:00" step="300"></label>
+      <label for="bed">Bedtime<input type="time" id="bed" value="22:30" step="300"></label>
+    </div>
+    <div class="row celRow">
+      <label>A goal is reached<div class="seg" id="cel"></div></label>
+      <p class="celState" id="celState" role="status"></p>
+    </div>
+  </section>
+  <section class="all" id="all">
+    <div class="head">
+      <h2 id="allTitle">Your notes</h2>
+      <div class="state" id="copyState"><button type="button" id="copyAll">Copy all notes</button></div>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+  <section class="notes">
+    <h2>How to read it</h2>
+    <p>Effects marked <b>V2</b> are redrawn. Ripple, New Year, Thump and Meter stay as they are in V1, so they show the same effect on both sides. A dot after an effect's name shows your verdict on it.</p>
+    <p>Under each side: the current the look asks of one stick, and how far the stick turns it down when that is more than its supply (2.6 A for a stick of up to 5 ft, 3 A for a 6 ft one). The simulation runs the same steps as the firmware: the effect's colors, squared, limited to the supply, rounded to 8 bits (dithered on 6 ft sticks), on 5.21 LEDs a turn for a 5 ft stick, 4.35 for a 4 ft one and 6.12 for a 6 ft stick. Screens cannot show LED brightness or the LEDs' deeper greens and blues, so compare the two sides rather than judging absolute color.</p>
+    <p>Clock sets the time of day the sticks are given, as a stick knows it once it has its time zone. Only Living Day follows it: pick a time on the Time of day slider (the clock then runs on from it) or press Play the day to watch a whole day in 96 seconds. Living Day V1 on the left shows its old day; V2 on the right follows your wake time and bedtime. The goal buttons play a goal reached at that hour, as Home Assistant will send it: press one twice for the same goal again; one pressed at night waits for the morning (Play the day gets you there).</p>
+    <p>Your notes are saved with this page as you type, one note per effect, with the stick, color and speed you were looking at.</p>
+  </section>
+</main>
+<script type="module" src="sim.js"></script>
+</body>
+</html>

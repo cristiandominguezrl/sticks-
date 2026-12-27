@@ -1,0 +1,304 @@
+/* The four top-level screens share their header, action hierarchy and rhythm.
+   Keep game/track colors and effect output independent of the navigation. */
+/* Keep plain copy consistent across views and sheets. */
+:where(#device) p {color:inherit}
+#device {
+  --section-gap:16px;
+  --control-gap:8px;
+  --paper-gap:12px;
+  --touch:44px;
+  --heading:34px;
+  --item-title:23px;
+  --action:17px;
+  --annotation:14px;
+  --surface:#19191f;
+  --slab:15px 12px 16px 11px;
+  --outline:inset 0 0 0 1.7px #6f6e77;
+}
+#device .btn:not(.btn--ghost,.btn--dark,.btn--paper) {background:var(--yellow)}
+#device .btn--ghost,#device .power,#device .pad-count {
+  border:0;
+  box-shadow:var(--outline);
+  border-radius:var(--slip-a);
+}
+#device .power[aria-pressed=true],#device .pad-count[aria-expanded=true]{box-shadow:none}
+#device .btn--small,#device .power,#device .pad-count {
+  min-height:var(--touch);
+  padding-inline:12px;
+  font-size:var(--action);
+  font-weight:850;
+  letter-spacing:-.03em;
+}
+#device :is(.seg2,.g-seg) button[aria-pressed=true] {
+  color:var(--dark);
+  background:var(--yellow);
+}
+#device .song-row.is-on .song-title{color:var(--yellow)}
+#device .g-back,#device .back{color:var(--yellow);font-size:18px;font-weight:800}
+#device .back svg{stroke:currentColor}
+#device .g-how{color:var(--lit);font-weight:500;line-height:1.4}
+#device .g-h1,#device .g-title,#device .h1 {font-size:36px;line-height:1.04;letter-spacing:-.05em;font-weight:900}
+#device .g-who,#device .h2:not(.slider .h2,legend,.switch-label .h2) {font-size:25px;letter-spacing:-.04em}
+#device .page-head {
+  position:relative;
+  z-index:2;
+  min-height:60px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--control-gap);
+  padding:8px 0;
+}
+#device .page-title {
+  position:relative;
+  flex:none;
+  margin:0;
+  padding:.1em .34em .14em;
+  font:900 var(--heading)/1 var(--font);
+  color:var(--dark);
+  letter-spacing:-.055em;
+  transform:rotate(-2.5deg);
+  white-space:nowrap;
+}
+#device .page-head .btn {
+  flex:none;
+  display:inline-flex;
+  align-items:center;justify-content:center;
+  padding:0 13px;
+  white-space:nowrap;
+  font-weight:900;
+}
+.page-head .groupbar {
+  margin:0;
+  flex:1;
+  min-width:0;
+  display:flex;
+  justify-content:center;
+}
+.page-head .gswitch {
+  display:grid;
+  width:auto;
+  min-width:0;max-width:100%;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  column-gap:3px;row-gap:1px;
+  justify-content:center;
+  align-content:center;
+  min-height:var(--touch);
+  background:transparent;
+  padding:0 2px;
+  line-height:1.08;
+}
+.page-head .gswitch-name {font-size:18px;font-weight:900}
+.page-head .long-group {font-size:14px}
+.page-head .gswitch:has(.long-group) .gswitch-name {white-space:normal;line-height:1;max-height:2em;overflow-wrap:anywhere}
+/* Give longer names both columns. Let the count share its line with the chevron. */
+.page-head .gswitch:has(.long-group) .gswitch-name {grid-column:1 / -1}
+.page-head .gswitch:has(.long-group) .gswitch-all {grid-row:2}
+.page-head .gswitch:has(.long-group) .gswitch-n {grid-column:1;grid-row:2}
+#device .page-head .manage {font-size:16px;padding:0 10px}
+.page-head .gswitch-all {grid-column:2;grid-row:1;font-size:0;gap:0;color:var(--lit)}
+.page-head .gswitch-all svg {width:16px;height:16px}
+.page-head .gswitch-n {grid-column:1 / -1;font-size:12px;color:var(--ink-2);font-weight:700}
+.page-head .btn:last-child {margin-left:auto}
+#device .page-info {margin:4px 0 16px;color:var(--ink-2);font-size:var(--annotation);line-height:1.35;font-weight:650}
+#device .deck {padding-top:0}
+#device .live-head > .page-head {margin-bottom:8px}
+#device .live-title {font-size:var(--item-title);font-weight:900;letter-spacing:-.04em}
+#device .live-sub {font:650 var(--annotation)/1.3 var(--font)}
+/* Live has one player. Only the section beneath it switches.
+   Reserve both action slots even when the label is shorter or reads Done. */
+#device #s-live:not([hidden]) {display:flex;flex-direction:column;overflow:hidden}
+#device #s-live .live-player {
+  flex:none;position:relative;
+  min-height:0;padding:0;margin:0;border:0;background:none;
+}
+#device #s-live[data-view=pads] .live-player {height:100%;min-height:0}
+#device #s-live .live-head {flex:none}
+#device #s-live [data-live-view] {width:80px;padding:0 5px}
+#device #s-live .live-now {grid-template-columns:minmax(0,1fr) 99px;gap:10px}
+#device #s-live .pad-count {font-size:16px;width:100%;padding:0 4px}
+#device #s-live[data-view=pads] [data-live-edit] {display:none}
+#device #s-live[data-view=pads]:not([data-sound]) .live-now {grid-template-columns:minmax(0,1fr)}
+#device #s-live .live-now {min-height:48px}
+#device #s-live .pad-count[aria-pressed=true] {
+  background:var(--yellow);color:var(--dark);box-shadow:none
+}
+#device #s-live .live-songs {
+  flex:1 1 auto;min-height:0;margin:10px calc(-1 * var(--gut)) -14px;
+  padding:0 var(--gut) 24px;
+  border-top:1px solid var(--line);overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:none;
+}
+#device #s-live .live-songs .list-head {min-height:0;margin:14px 0 8px}
+#device #s-live .live-songs::-webkit-scrollbar {display:none}
+@container (max-height:650px) {
+  #device #s-live .live-transport {margin-top:1px}
+  #device #s-live .live-head > .page-head {margin-bottom:3px}
+  #device #s-live .live-pads {min-height:0;gap:8px;padding-top:10px;grid-template-rows:repeat(var(--rows),minmax(0,1fr))}
+  #device #s-live .pad-name {font-size:20px}
+}
+@container (max-width:365px) {
+  #device #s-live .live-title {font-size:19px}
+  #device #s-live .live-now {grid-template-columns:minmax(0,1fr) 90px}
+  #device #s-live .pad-count {font-size:15px}
+}
+
+/* Keep targeting and power within reach, even with the LED canvas folded. */
+#device :is(.stage--effects,.stage--manage) {--stk-h:clamp(124px,17.8cqh,168px);margin-top:6px}
+/* Leave room for the two rows of effects, both sliders and the tabs.
+   Keep a readable preview on smaller phones and let the controls scroll. */
+#device .stage--effects {--stk-h:clamp(122px,calc(100cqh - var(--sat) - var(--sab) - 628px),168px)}
+#device .roster-head {display:flex;align-items:center;gap:var(--paper-gap);min-height:60px}
+#device .roster-head .groupbar {flex:1;margin:0;min-width:0}
+#device .roster-head .gswitch {min-height:44px;padding:0 10px;gap:6px}
+#device .roster-head .gswitch-all {font-size:0;gap:0}
+#device .roster-head .gswitch-n {font-size:12px}
+#device .deck.is-zoom .stage--effects {--stk-h:min(428px,45cqh)}
+#device :is(.deck,#s-manage) .target {
+  margin:0;
+  min-height:var(--touch);
+  gap:4px;
+  padding:2px 0;
+}
+#device :is(.deck,#s-manage) .target-line {
+  flex:1 1 0;
+  font-size:18px;
+  letter-spacing:-.035em;
+  color:var(--ink);
+}
+#device :is(.deck,#s-manage) .target-line .link {font-size:inherit}
+#device :is(.deck,#s-manage) .target:not(.is-some) .target-acts {margin-left:4px}
+#device :is(.deck,#s-manage) .target.is-some .target-acts {padding:2px 0}
+#device .preview-toggle {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--touch);
+  font-size:15px;font-weight:750;
+  letter-spacing:-.025em;
+  white-space:nowrap;
+  padding:0 4px;gap:6px;
+  background:transparent;border:0;color:var(--ink-2);
+}
+.preview-toggle svg,.settings-tools svg {
+  width:20px;height:20px;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;
+}
+.preview-toggle[aria-expanded=true] .eye-slash{display:none}
+#device .preview-toggle[aria-expanded=false]{color:var(--yellow)}
+#device .deck .zoom-stick {color:var(--ink-2)}
+#device .deck:has(.preview-toggle[aria-expanded=false]) {
+  border-bottom:1px solid var(--line);
+  padding-bottom:6px;
+}
+#device .current-effect {padding:4px 0}
+#device .fx-name {color:var(--ink);letter-spacing:-.045em}
+#device .fx-name span{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#device .panel .block--switches {margin-top:var(--section-gap)}
+#device .panel .switch-label .h2 {font-size:var(--item-title)}
+#device .panel .swatch:has(input:checked) {z-index:1}
+@media(prefers-reduced-motion:no-preference){
+  .fx-name .swipe{animation:rename .18s var(--ease)}
+  @keyframes rename {from {opacity:.3;transform:translateY(3px)}}
+}
+
+/* List navigation in Games and Settings shares the same surface and chevrons. */
+#device .settings-tools {
+  display:grid;
+  background:var(--surface);
+  border-radius:var(--slab);
+  padding:0 14px;
+}
+.settings-tools button {
+  display:flex;align-items:center;
+  gap:var(--paper-gap);min-height:54px;
+  font-size:19px;letter-spacing:-.035em;font-weight:800;
+  border:0;background:transparent;color:var(--ink);padding:0;
+}
+.settings-tools button + button {border-top:1px solid var(--line)}
+.settings-tools button:active {color:var(--yellow)}
+.settings-tools svg {width:22px;height:22px;color:var(--ink-2)}
+.settings-tools button::after, .g-rec:empty::after {
+  content:"";width:8px;height:8px;
+  margin-left:auto;margin-right:3px;
+  border:solid var(--ink-2);border-width:2px 2px 0 0;
+  transform:rotate(45deg);
+}
+#device #s-network .h2{margin-top:24px}
+#device .page-head .player-name{
+  color:var(--ink);
+  margin-left:auto;
+  min-width:0;
+  flex:0 1 auto;
+  padding-inline:10px;
+  font-size:16px;
+}
+#device .player-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#device .player-name + .btn {margin-left:0}
+#device .g-list{gap:var(--control-gap);margin:0}
+#device .g-game{
+  background:var(--surface);
+  border-radius:var(--slab);
+  gap:var(--paper-gap);
+  padding:12px 14px;
+  min-height:92px;
+}
+#device .g-gtext b {color:var(--ink);font-size:var(--item-title)}
+#device .g-gtext span{font-size:var(--annotation);font-weight:500}
+#device .g-gtext em{font-weight:650}
+#device .g-rec {align-content:center}
+#device .g-btn--ghost{border-radius:var(--slip-b);box-shadow:var(--outline)}
+#device .g-ministick {background:#303039}
+#device .g-ministick i {box-shadow:0 0 5px currentColor}
+#device .g-seg {border-radius:var(--slab)}
+#device .g-pills button {border-radius:var(--slab)}
+#device .g-pills button[aria-pressed=true] {background:var(--yellow)}
+@container (max-width:380px) {
+  #device .page-head {gap:6px}
+  #device .page-head .page-title {font-size:30px}
+  #device .page-head .btn {padding-inline:9px;font-size:16px}
+  #device :is(.deck,#s-manage) .target-line {font-size:16px}
+  #device .preview-toggle {gap:4px;font-size:14px}
+  #device .target-acts .btn {padding-inline:8px;font-size:16px}
+}
+@container (max-width:350px) {
+  #device .page-head .page-title {font-size:27px}
+  #device .page-head .btn {font-size:14px;padding-inline:8px}
+  #device .page-head .gswitch-all {display:none}
+  #device .page-head .gswitch-name{font-size:16px}
+  #device .page-head .gswitch-n{font-size:11px}
+  #device .page-head .gswitch .long-group{font-size:12px}
+  #device .page-head .manage{padding-inline:6px;font-size:14px}
+  #device .preview-toggle svg {display:none}
+  #device .power {font-size:15px;padding-inline:9px}
+}
+
+/* Matching a stick by color, by its dark bands, or by a single tap. */
+.sheet--order .lu-head {display:flex;align-items:center;justify-content:space-between;gap:var(--control-gap)}
+#device .sheet--order .h1 {text-align:left;margin:0;font-size:32px}
+#device .sheet--order .lu-sub {margin:12px 0 0;text-align:left;font-size:17px;line-height:1.3;font-weight:600}
+.sheet--order .stage--lineup {height:clamp(210px,39cqh,378px);margin:20px 0 16px}
+.sheet--order .lu-stk {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sheet--order .lu-stk canvas {height:calc(100% - 68px);pointer-events:none}
+.lu-label {position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:5px;pointer-events:none}
+.lu-label b {
+  display:grid;place-items:center;font-size:19px;line-height:1;font-weight:900;
+  color:var(--dark);background:var(--id-color);min-width:36px;min-height:30px;
+  padding:0 5px;border-radius:var(--slip-a);transform:rotate(-2deg)
+}
+.lu-label span {font-size:15px;font-weight:800;letter-spacing:-.025em;line-height:1.15;color:var(--ink)}
+.lu-stk.is-off .lu-label span {color:var(--ink-2)}
+.lu-stk:is(.is-drag,.is-blinking) .lu-label b {box-shadow:0 0 0 3px var(--dark),0 0 0 5px white}
+.lu-row.is-narrow .lu-label span {display:none}
+.lu-row.is-narrow .lu-label b {font-size:14px;min-width:0;width:min(28px,88%);min-height:26px;padding:0}
+.lu-row.is-narrow .is-off .lu-label b {text-decoration:line-through}
+.lu-row.is-dense .lu-label b {min-width:19px;font-size:12px;min-height:21px}
+.lu-row.is-dense .is-low .lu-label {bottom:25px}
+.lu-row.is-dense .lu-stk:not(.is-drag) .lu-label b {box-shadow:none}
+#device .sheet--order .lu-hint {font-size:16px;line-height:1.35;margin:0}
+.sheet--order .lu-actions {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+#device .sheet--order .lu-actions .btn {min-height:48px;padding:6px 5px}
+.sheet--order [data-act=lu-number] {grid-column:1/-1}
+@container (max-height:740px) {
+  .sheet--order .stage--lineup {height:32cqh;margin:14px 0}
+  .sheet--order .lu-actions {margin-top:12px}
+}

@@ -1,0 +1,128 @@
+/* Additions to the app's own styles. Use its native type, marker, slip, buttons
+   and a common light renderer on each lighting surface. */
+a.btn,a.back{text-decoration:none}
+.stage--effects .light,.stage--manage .light{pointer-events:none}
+.stage--effects .stk-tag{font-size:11px}
+.panel{padding-top:8px;gap:16px}
+.deck{padding-bottom:4px}
+.panel .fx-now{margin:4px 0}
+.current-effect .fx-name{font-size:32px}
+.current-effect .fx-name.is-long,.current-effect .fx-name:has([data-wide]){font-size:clamp(18px,5.7cqw,24px)}
+.panel .slider{display:grid;grid-template-columns:108px minmax(40px,1fr) 52px;align-items:center;gap:8px}
+.panel .slider+.slider{margin-top:2px}
+.panel .slider .h2{font-size:21px}
+.panel .slider .range{grid-column:2;grid-row:1}
+.panel .slider .h2-val{grid-column:3;grid-row:1;margin:0;text-align:right;font-size:18px;color:var(--ink)}
+.range input{cursor:pointer}
+.panel .swatches{grid-template-columns:repeat(9,1fr);gap:4px;margin:8px 1px 0}
+.panel .swatch{height:42px}
+.panel .swatch span{width:100%;height:auto;aspect-ratio:1}
+.panel .swatch input:checked+span,.panel .swatch--custom.is-on span{transform:scale(.84);box-shadow:0 0 0 3px var(--bg),0 0 0 6px white}
+.panel legend.h2{font-size:21px}
+.panel legend .h2-val{font-size:16px}
+.panel .block-head{min-height:34px;margin-bottom:8px}
+.fx-library button[aria-pressed=true]{background:var(--yellow);color:var(--dark)}
+.fx[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--yellow)}
+.panel .own-note{margin:4px 0}
+.panel .block--switches{margin-top:6px}
+#s-manage .back{display:inline-flex;margin-top:0;font-size:19px;color:var(--yellow)}
+#s-manage .roll-sub{white-space:normal}
+#s-network .h2{margin-top:26px}
+/* Live is a player and a momentary performance surface. */
+#s-live{padding-bottom:14px}
+.live-now{margin-top:4px}
+.live-title{font-size:23px}
+.live-sub{color:var(--ink-2);margin-top:3px}
+.pad-count{background:none;border:1.5px solid #888;border-radius:var(--slip-a);padding:0 9px;font-size:15px;font-weight:800;min-height:39px}
+.live-play{background:var(--yellow)}
+.live-transport{gap:37px}
+.live-play,.live-skip{height:50px;width:50px}
+.live-pads{max-height:none;gap:10px;padding-top:13px}
+
+.song-list .song-number{color:var(--yellow)}
+.deck::after{height:5px}
+.panel .range input::-webkit-slider-thumb{width:28px;height:28px;margin-top:9px}
+.panel .range input::-moz-range-thumb{width:28px;height:28px}
+.song-list .song-title{white-space:normal;overflow-wrap:anywhere;color:var(--ink);line-height:1.12}
+.song-list .song-subtitle{color:var(--ink-2)}
+.song-actions .btn--small{color:var(--yellow);font-size:15px}
+#device .g-over{position:absolute}
+.fx-search{display:flex;align-items:center;margin:8px 0 12px;gap:10px}
+.fx-search input{min-width:0;flex:1;border-radius:var(--slip-a);border:1px solid var(--ink-2);background:inherit;color:var(--ink);font:inherit;font-weight:700;padding:10px 12px;height:46px}
+
+/* Use the real device viewport and safe areas for the persistent tabs. */
+html,body { overflow:hidden }
+#device { container-type:size; color-scheme:dark }
+.app,.screens{overflow:clip}
+#device .top{height:calc(var(--sat) + 4px)}
+#device .tabs{background:#08080a;z-index:75}
+#device .tabs a{height:54px;color:#9999a2}
+#device .tabs a[aria-current=page]{color:var(--ink)}
+#device .sheet-layer,#device .g-over{
+  position:absolute;grid-column:1;grid-row:1 / 4;inset:0;min-height:0;overflow:clip
+}
+#device .sheet--full{padding:calc(var(--sat) + 10px) var(--gut) 22px;scrollbar-width:none}
+#device .sheet--note{max-height:calc(100% - var(--sat) - 16px);margin-top:var(--sat);overflow:auto;scrollbar-width:none}
+#device .g-full{padding-bottom:14px}
+#device .g-result{padding-bottom:28px}
+#device .panel{gap:9px;padding-top:6px}
+#device .panel .fx-now{margin:0}
+#device .panel .swatches{margin-top:4px}
+#device .panel .fx-library{margin:0 3px;flex:1;gap:1px}
+.fx-tools{display:flex;align-items:center;margin:6px 0 8px}
+.search-fx[aria-expanded=false] svg>path,.search-fx[aria-expanded=true] g{display:none}
+#device .panel .fx:not(.fx-day){padding-top:7px;gap:4px}
+#device .panel .fx:not(.fx-day) canvas{height:39px}
+#device .live-pads{gap:12px;padding-top:16px}
+#device .pad-count{min-height:44px}
+#device .live-title{font-size:23px}
+#device .live-player{padding-top:0}
+#device .live-now{margin:0}
+#device .live-transport{margin-top:3px}
+#device .live-play,#device .live-skip{height:52px;width:52px}
+#device .live-songs{padding-bottom:18px}
+#device .sticker,#device img{user-select:none;-webkit-user-drag:none}
+#device .panel .block-head{min-height:34px}
+#device .toasts{grid-row:1 / 4;grid-column:1;bottom:14px}
+#device .screen--games{padding:0 var(--gut) 12px}
+#device .g-list{gap:8px;margin-top:14px}
+#device .g-game{min-height:88px;padding-block:9px}
+#device .g-live,#device .g-track{height:26cqh}
+#device .g-lab .g-live{min-height:170px}
+#device .g-pad:not(.g-pad--done){height:19cqh}
+#device .g-rstick{height:23cqh}
+#device .g-ring{width:min(55cqw,26cqh)}
+@media(max-width:899px){#device .g-ring{width:142px}}
+#device .g-ready{padding-top:calc(var(--sat) + 12px)}
+#device .g-link{margin-top:6px}
+@container(max-height:600px){
+ #device .deck{position:relative}
+ #device .screen{scroll-padding-block:10px 45px}
+ #device .sheet--full{scroll-padding-bottom:40px}
+ #device .screen .live-player{position:relative}
+}
+#s-effects{overflow-anchor:none}
+#device .panel .fx-library button{font-size:15px;letter-spacing:-.035em;padding-inline:1px;white-space:nowrap}
+#device .zoom-stick{display:grid;place-items:center;height:44px;width:44px;flex:none;padding:0;border:0;background:transparent;color:var(--ink)}
+#device .zoom-stick svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}
+.zoom-stick[aria-expanded=false] path+path,.zoom-stick[aria-expanded=true] path:first-child{display:none}
+:is(.stage--effects,.stage--manage) .stk:not(.is-picked,.is-off,.in-show) .stk-num{color:var(--ink);font-size:15px}
+@container(max-width:365px){
+ #device .panel .fx-library button{font-size:clamp(12px,3.9cqw,14px)}
+ #device .target-line{font-size:18px}
+}
+
+/* Use the final page layout and never display an invented device state.
+   Keep dimensions available for canvas sizing while the handshake is pending. */
+#app[data-awaiting-state] #s-effects :is(.panel,.stage--effects) {
+  visibility:hidden;
+}
+#app[data-awaiting-state] #s-effects .target-line {flex-basis:100%;color:var(--ink-2)}
+#app[data-awaiting-state] #s-effects .target > :is(button,.target-acts) {display:none}
+#app[data-awaiting-state] #s-effects .target {flex-wrap:nowrap}
+#app .load-retry {display:none}
+#app[data-awaiting-state] .load-retry {
+  display:block;visibility:hidden;font-weight:750;font-size:16px;color:var(--yellow);padding:10px;
+  animation:show-retry 0s 6s forwards
+}
+@keyframes show-retry {to{visibility:visible}}

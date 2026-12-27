@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<GDTF DataVersion="1.2">
+  <FixtureType Name="Stick" ShortName="Stick" LongName="Sticks! Stick" Manufacturer="Sticks!" Description="An LED stick that plays its own effects, controlled over Wi-Fi by Art-Net or sACN. Put the stick in Desk mode in the Sticks! app. It is dark until the desk sends and holds the last look if the signal is lost; the strobe stops. Effect values never change; unassigned values play Solid." FixtureTypeID="6B3F1D52-0C8E-4F0E-9A51-5D1F2C7A9E10" Thumbnail="" RefFT="" CanHaveChildren="No">
+    <AttributeDefinitions>
+      <ActivationGroups/>
+      <FeatureGroups>
+        <FeatureGroup Name="Beam" Pretty="Beam">
+          <Feature Name="Beam"/>
+          <Feature Name="Effects"/>
+        </FeatureGroup>
+        <FeatureGroup Name="Color" Pretty="Color">
+          <Feature Name="Color"/>
+          <Feature Name="RGB"/>
+        </FeatureGroup>
+        <FeatureGroup Name="Control" Pretty="Control">
+          <Feature Name="Control"/>
+        </FeatureGroup>
+        <FeatureGroup Name="Dimmer" Pretty="Dimmer">
+          <Feature Name="Dimmer"/>
+        </FeatureGroup>
+      </FeatureGroups>
+      <Attributes>
+        <Attribute Name="Dimmer" Pretty="Dim" Feature="Dimmer.Dimmer" PhysicalUnit="LuminousIntensity"/>
+        <Attribute Name="ColorAdd_R" Pretty="R" Feature="Color.RGB" PhysicalUnit="ColorComponent"/>
+        <Attribute Name="ColorAdd_G" Pretty="G" Feature="Color.RGB" PhysicalUnit="ColorComponent"/>
+        <Attribute Name="ColorAdd_B" Pretty="B" Feature="Color.RGB" PhysicalUnit="ColorComponent"/>
+        <Attribute Name="Shutter1" Pretty="Sh1" Feature="Beam.Beam" PhysicalUnit="None"/>
+        <Attribute Name="Effects1" Pretty="Effects1" Feature="Beam.Effects" PhysicalUnit="None"/>
+        <Attribute Name="Effects1Rate" Pretty="Effects1 rate" Feature="Beam.Effects" PhysicalUnit="None"/>
+        <Attribute Name="ColorMacro1" Pretty="Color macro1" Feature="Color.Color" PhysicalUnit="None"/>
+        <Attribute Name="Function" Pretty="Function" Feature="Control.Control" PhysicalUnit="None"/>
+        <Attribute Name="Shutter1Strobe" Pretty="Strobe1" MainAttribute="Shutter1" Feature="Beam.Beam" PhysicalUnit="Frequency"/>
+      </Attributes>
+    </AttributeDefinitions>
+    <Wheels/>
+    <PhysicalDescriptions/>
+    <Models>
+      <Model Name="Body" Length="0.03" Width="0.03" Height="1.22" PrimitiveType="Cylinder"/>
+    </Models>
+    <Geometries>
+      <Beam Name="Body" Model="Body" Position="{1,0,0,0}{0,1,0,0}{0,0,1,0}{0,0,0,1}" LampType="LED" PowerConsumption="15" LuminousFlux="0" ColorTemperature="6000" BeamAngle="160" FieldAngle="160" BeamRadius="0.015" BeamType="Wash" ColorRenderingIndex="100"/>
+    </Geometries>
+    <DMXModes>
+      <DMXMode Name="Standard v1" Geometry="Body">
+        <DMXChannels>
+          <DMXChannel DMXBreak="1" Offset="1,2" InitialFunction="Body_Dimmer.Dimmer.Dimmer" Highlight="65535/2" Geometry="Body">
+            <LogicalChannel Attribute="Dimmer" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Dimmer" Attribute="Dimmer" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="3,4" InitialFunction="Body_ColorAdd_R.ColorAdd_R.Red" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_R" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Red" Attribute="ColorAdd_R" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="5,6" InitialFunction="Body_ColorAdd_G.ColorAdd_G.Green" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_G" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Green" Attribute="ColorAdd_G" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="7,8" InitialFunction="Body_ColorAdd_B.ColorAdd_B.Blue" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_B" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Blue" Attribute="ColorAdd_B" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="9" InitialFunction="Body_Shutter1.Shutter1.Open" Geometry="Body">
+            <LogicalChannel Attribute="Shutter1" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Open" Attribute="Shutter1" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="0">
+                <ChannelSet Name="Open" DMXFrom="0/1"/>
+              </ChannelFunction>
+              <ChannelFunction Name="Strobe" Attribute="Shutter1Strobe" DMXFrom="8/1" Default="8/1" PhysicalFrom="1" PhysicalTo="10"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="10" InitialFunction="Body_Effects1.Effects1.Effect" Geometry="Body">
+            <LogicalChannel Attribute="Effects1" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Effect" Attribute="Effects1" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="1">
+                <ChannelSet Name="Solid" DMXFrom="0/1"/>
+                <ChannelSet Name="1 Rainbow" DMXFrom="1/1"/>
+                <ChannelSet Name="2 Comet" DMXFrom="2/1"/>
+                <ChannelSet Name="3 Sparkle" DMXFrom="3/1"/>
+                <ChannelSet Name="4 Breathe" DMXFrom="4/1"/>
+                <ChannelSet Name="5 Color Wipe" DMXFrom="5/1"/>
+                <ChannelSet Name="6 Fire" DMXFrom="6/1"/>
+                <ChannelSet Name="7 Pulse" DMXFrom="7/1"/>
+                <ChannelSet Name="8 Chase" DMXFrom="8/1"/>
+                <ChannelSet Name="9 Wave" DMXFrom="9/1"/>
+                <ChannelSet Name="10 Scanner" DMXFrom="10/1"/>
+                <ChannelSet Name="11 Plasma" DMXFrom="11/1"/>
+                <ChannelSet Name="12 Confetti" DMXFrom="12/1"/>
+                <ChannelSet Name="13 Relay" DMXFrom="13/1"/>
+                <ChannelSet Name="14 Snake" DMXFrom="14/1"/>
+                <ChannelSet Name="15 Ping Pong" DMXFrom="15/1"/>
+                <ChannelSet Name="16 Ripple" DMXFrom="16/1"/>
+                <ChannelSet Name="17 Rain" DMXFrom="17/1"/>
+                <ChannelSet Name="18 Aurora" DMXFrom="18/1"/>
+                <ChannelSet Name="19 Stack" DMXFrom="19/1"/>
+                <ChannelSet Name="20 Stripes" DMXFrom="20/1"/>
+                <ChannelSet Name="21 Thanksgiving" DMXFrom="21/1"/>
+                <ChannelSet Name="22 Candlelight" DMXFrom="22/1"/>
+                <ChannelSet Name="23 Halloween" DMXFrom="23/1"/>
+                <ChannelSet Name="24 Christmas" DMXFrom="24/1"/>
+                <ChannelSet Name="25 Snowfall" DMXFrom="25/1"/>
+                <ChannelSet Name="26 Valentine" DMXFrom="26/1"/>
+                <ChannelSet Name="27 New Year" DMXFrom="27/1"/>
+                <ChannelSet Name="28 Thump" DMXFrom="28/1"/>
+                <ChannelSet Name="29 Meter" DMXFrom="29/1"/>
+                <ChannelSet Name="30 Sparks" DMXFrom="30/1"/>
+                <ChannelSet Name="31 Hop" DMXFrom="31/1"/>
+                <ChannelSet Name="32 Beat Relay" DMXFrom="32/1"/>
+                <ChannelSet Name="33 Beat Ripple" DMXFrom="33/1"/>
+                <ChannelSet Name="Solid (no effect yet)" DMXFrom="34/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="11" InitialFunction="Body_Effects1Rate.Effects1Rate.Stopped" Geometry="Body">
+            <LogicalChannel Attribute="Effects1Rate" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Stopped" Attribute="Effects1Rate" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="0">
+                <ChannelSet Name="Stopped" DMXFrom="0/1"/>
+              </ChannelFunction>
+              <ChannelFunction Name="Rate" Attribute="Effects1Rate" DMXFrom="1/1" Default="128/1" PhysicalFrom="0.1" PhysicalTo="2.5">
+                <ChannelSet Name="Normal speed" DMXFrom="128/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+        </DMXChannels>
+        <Relations/>
+        <FTMacros/>
+      </DMXMode>
+      <DMXMode Name="Extended v1" Geometry="Body">
+        <DMXChannels>
+          <DMXChannel DMXBreak="1" Offset="1,2" InitialFunction="Body_Dimmer.Dimmer.Dimmer" Highlight="65535/2" Geometry="Body">
+            <LogicalChannel Attribute="Dimmer" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Dimmer" Attribute="Dimmer" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="3,4" InitialFunction="Body_ColorAdd_R.ColorAdd_R.Red" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_R" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Red" Attribute="ColorAdd_R" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="5,6" InitialFunction="Body_ColorAdd_G.ColorAdd_G.Green" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_G" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Green" Attribute="ColorAdd_G" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="7,8" InitialFunction="Body_ColorAdd_B.ColorAdd_B.Blue" Geometry="Body">
+            <LogicalChannel Attribute="ColorAdd_B" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Blue" Attribute="ColorAdd_B" DMXFrom="0/2" Default="0/2" PhysicalFrom="0" PhysicalTo="1"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="9" InitialFunction="Body_Shutter1.Shutter1.Open" Geometry="Body">
+            <LogicalChannel Attribute="Shutter1" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Open" Attribute="Shutter1" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="0">
+                <ChannelSet Name="Open" DMXFrom="0/1"/>
+              </ChannelFunction>
+              <ChannelFunction Name="Strobe" Attribute="Shutter1Strobe" DMXFrom="8/1" Default="8/1" PhysicalFrom="1" PhysicalTo="10"/>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="10" InitialFunction="Body_Effects1.Effects1.Effect" Geometry="Body">
+            <LogicalChannel Attribute="Effects1" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Effect" Attribute="Effects1" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="1">
+                <ChannelSet Name="Solid" DMXFrom="0/1"/>
+                <ChannelSet Name="1 Rainbow" DMXFrom="1/1"/>
+                <ChannelSet Name="2 Comet" DMXFrom="2/1"/>
+                <ChannelSet Name="3 Sparkle" DMXFrom="3/1"/>
+                <ChannelSet Name="4 Breathe" DMXFrom="4/1"/>
+                <ChannelSet Name="5 Color Wipe" DMXFrom="5/1"/>
+                <ChannelSet Name="6 Fire" DMXFrom="6/1"/>
+                <ChannelSet Name="7 Pulse" DMXFrom="7/1"/>
+                <ChannelSet Name="8 Chase" DMXFrom="8/1"/>
+                <ChannelSet Name="9 Wave" DMXFrom="9/1"/>
+                <ChannelSet Name="10 Scanner" DMXFrom="10/1"/>
+                <ChannelSet Name="11 Plasma" DMXFrom="11/1"/>
+                <ChannelSet Name="12 Confetti" DMXFrom="12/1"/>
+                <ChannelSet Name="13 Relay" DMXFrom="13/1"/>
+                <ChannelSet Name="14 Snake" DMXFrom="14/1"/>
+                <ChannelSet Name="15 Ping Pong" DMXFrom="15/1"/>
+                <ChannelSet Name="16 Ripple" DMXFrom="16/1"/>
+                <ChannelSet Name="17 Rain" DMXFrom="17/1"/>
+                <ChannelSet Name="18 Aurora" DMXFrom="18/1"/>
+                <ChannelSet Name="19 Stack" DMXFrom="19/1"/>
+                <ChannelSet Name="20 Stripes" DMXFrom="20/1"/>
+                <ChannelSet Name="21 Thanksgiving" DMXFrom="21/1"/>
+                <ChannelSet Name="22 Candlelight" DMXFrom="22/1"/>
+                <ChannelSet Name="23 Halloween" DMXFrom="23/1"/>
+                <ChannelSet Name="24 Christmas" DMXFrom="24/1"/>
+                <ChannelSet Name="25 Snowfall" DMXFrom="25/1"/>
+                <ChannelSet Name="26 Valentine" DMXFrom="26/1"/>
+                <ChannelSet Name="27 New Year" DMXFrom="27/1"/>
+                <ChannelSet Name="28 Thump" DMXFrom="28/1"/>
+                <ChannelSet Name="29 Meter" DMXFrom="29/1"/>
+                <ChannelSet Name="30 Sparks" DMXFrom="30/1"/>
+                <ChannelSet Name="31 Hop" DMXFrom="31/1"/>
+                <ChannelSet Name="32 Beat Relay" DMXFrom="32/1"/>
+                <ChannelSet Name="33 Beat Ripple" DMXFrom="33/1"/>
+                <ChannelSet Name="Solid (no effect yet)" DMXFrom="34/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="11" InitialFunction="Body_Effects1Rate.Effects1Rate.Stopped" Geometry="Body">
+            <LogicalChannel Attribute="Effects1Rate" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Stopped" Attribute="Effects1Rate" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="0">
+                <ChannelSet Name="Stopped" DMXFrom="0/1"/>
+              </ChannelFunction>
+              <ChannelFunction Name="Rate" Attribute="Effects1Rate" DMXFrom="1/1" Default="128/1" PhysicalFrom="0.1" PhysicalTo="2.5">
+                <ChannelSet Name="Normal speed" DMXFrom="128/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="12" InitialFunction="Body_ColorMacro1.ColorMacro1.Palette" Geometry="Body">
+            <LogicalChannel Attribute="ColorMacro1" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Palette" Attribute="ColorMacro1" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="1">
+                <ChannelSet Name="Red, green and blue" DMXFrom="0/1"/>
+                <ChannelSet Name="Pink" DMXFrom="16/1"/>
+                <ChannelSet Name="Yellow" DMXFrom="32/1"/>
+                <ChannelSet Name="Cyan" DMXFrom="48/1"/>
+                <ChannelSet Name="Lime" DMXFrom="64/1"/>
+                <ChannelSet Name="Orange" DMXFrom="80/1"/>
+                <ChannelSet Name="Violet" DMXFrom="96/1"/>
+                <ChannelSet Name="Auto: the party colours in turn" DMXFrom="112/1"/>
+                <ChannelSet Name="Red, green and blue (kept for later)" DMXFrom="128/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+          <DMXChannel DMXBreak="1" Offset="13" InitialFunction="Body_Function.Function.Clock" Geometry="Body">
+            <LogicalChannel Attribute="Function" Snap="No" Master="None" MibFade="0" DMXChangeTimeLimit="0">
+              <ChannelFunction Name="Clock" Attribute="Function" DMXFrom="0/1" Default="0/1" PhysicalFrom="0" PhysicalTo="1">
+                <ChannelSet Name="Shared: in step with the other sticks" DMXFrom="0/1"/>
+                <ChannelSet Name="Own: this stick runs on its own time" DMXFrom="128/1"/>
+              </ChannelFunction>
+            </LogicalChannel>
+          </DMXChannel>
+        </DMXChannels>
+        <Relations/>
+        <FTMacros/>
+      </DMXMode>
+    </DMXModes>
+    <Revisions>
+      <Revision Text="Standard v1 and Extended v1, revision 1, for firmware 0.9.44" Date="2026-11-29T00:00:00" UserID="0"/>
+    </Revisions>
+    <FTPresets/>
+    <Protocols>
+      <Art-Net/>
+      <sACN/>
+    </Protocols>
+  </FixtureType>
+</GDTF>

@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sticks! sign-in manual test</title>
+<!--
+  Manual end-to-end check for the auth.sticks.party helper. Serve this folder's
+  parent ("manual") on http://localhost:8788, then open
+  https://auth.sticks.party/google/login?return_to=http%3A%2F%2Flocalhost%3A8788%2Fauth%2Fcallback%2F
+  The page never prints the token or the email.
+-->
+<pre id="out">working…</pre>
+<button id="del" hidden>Delete my account</button>
+<button id="so" hidden>Sign out</button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const out = document.getElementById('out');
+const log = (m) => { out.textContent += '\n' + m; };
+const sb = supabase.createClient(
+  'https://sfsahxcezvvalmolhmgi.supabase.co',
+  'sb_publishable_RYAZM9aq0Kx5PdntJs91-w_8GJwrLJm'
+);
+(async () => {
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const idToken = h.get('id_token');
+    const provider = h.get('provider');
+    history.replaceState(null, '', location.pathname);
+    if (idToken && provider) {
+      const { error } = await sb.auth.signInWithIdToken({ provider, token: idToken });
+      if (error) throw error;
+      log('signInWithIdToken: OK');
+    } else {
+      log('no token in URL (existing session check only)');
+    }
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { log('RESULT: NOT SIGNED IN'); return; }
+    const p = await sb.from('profiles').select('display_name, created_at').single();
+    log('RESULT: SIGNED IN, provider=' + session.user.app_metadata.provider +
+      ', has_email=' + !!session.user.email +
+      ', profile_row=' + (p.error ? 'ERROR ' + p.error.message : 'OK'));
+    document.getElementById('del').hidden = false;
+    document.getElementById('so').hidden = false;
+  } catch (e) {
+    log('RESULT: ERROR ' + (e.message || e));
+  }
+})();
+document.getElementById('so').onclick = async () => {
+  await sb.auth.signOut();
+  log('signed out');
+};
+document.getElementById('del').onclick = async () => {
+  const r = await sb.functions.invoke('delete-account', { method: 'POST' });
+  log('delete-account: ' + (r.error ? 'ERROR ' + r.error.message : 'OK'));
+  await sb.auth.signOut({ scope: 'local' });
+  const { data: { session } } = await sb.auth.getSession();
+  log('session after delete: ' + (session ? 'STILL THERE' : 'none'));
+};
+</script>

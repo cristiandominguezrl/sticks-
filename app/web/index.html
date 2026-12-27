@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en" data-build="dev">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sticks!</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08080a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- "black", not "black-translucent": with the see-through bar an iPhone cuts the page short of the bottom edge -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sticks!">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/bang-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/bang-192.png">
+<link rel="apple-touch-icon" href="/assets/bang-180.png">
+<style>
+html,body { background:#08080a }
+#load-error { position:fixed; inset:0; z-index:999; padding:25vh 24px; color:white; background:#08080a; text-align:center; font:600 17px system-ui }
+#load-error a { display:inline-block; padding:14px; color:#ffe100 }
+</style>
+<script>
+// The iPhone app's look: stock iOS parts, the brand in the yellow tint, the lit sticks and the numbers.
+// The same look in the iPhone app and in a browser. ?look=web brings the earlier look back for a test, ?look=ios ends that.
+(function () {
+  var look = null;
+  try {
+    var asked = new URLSearchParams(location.search).get('look');
+    if (asked) localStorage.setItem('sticks-look', asked);
+    look = localStorage.getItem('sticks-look');
+  } catch (e) {}
+  if (window.SticksNative || look !== 'web') {
+    document.documentElement.classList.add('ios');
+    // the iPhone look follows the phone's light or dark setting
+    document.querySelector('meta[name="color-scheme"]').content = 'light dark';
+    var light = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    var paint = function () { document.querySelector('meta[name="theme-color"]').content = light && light.matches ? '#f4f4f6' : '#08080a'; };
+    paint();
+    if (light && light.addEventListener) light.addEventListener('change', paint);
+  }
+})();
+</script>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/pad-layout.css">
+<link rel="stylesheet" href="/css/controller.css">
+<link rel="stylesheet" href="/css/settings.css">
+<link rel="stylesheet" href="/css/effects.css">
+<link rel="stylesheet" href="/css/settings-details.css">
+<link rel="stylesheet" href="/css/live.css">
+<link rel="stylesheet" href="/css/session.css">
+<link rel="stylesheet" href="/css/spirit.css">
+<link rel="stylesheet" href="/css/games.css">
+<link rel="stylesheet" href="/css/calm.css">
+<link rel="stylesheet" href="/css/ios.css">
+<script type="module" src="/js/app.js"></script>
+<link rel="modulepreload" href="/js/effects.js">
+<link rel="modulepreload" href="/js/showfx.js">
+<link rel="modulepreload" href="/js/showlib.js">
+<link rel="modulepreload" href="/js/help.js">
+<link rel="modulepreload" href="/js/live.js">
+<link rel="modulepreload" href="/js/sprites.js">
+<link rel="modulepreload" href="/js/store.js">
+<link rel="modulepreload" href="/js/views.js">
+<link rel="modulepreload" href="/js/luminous.js">
+</head>
+<body>
+<div class="desk">
+<div class="device" id="device">
+  <div class="app" id="app" data-screen="manage" data-starting data-awaiting-state>
+    <div class="top" aria-hidden="true"></div>
+
+    <!-- shown while a light show from the computer plays on the sticks; the controls are paused then -->
+    <section class="show-note" data-show hidden role="status" aria-labelledby="show-title">
+      <h2 class="show-title" id="show-title">A show is playing</h2>
+      <p class="show-line" data-show-line></p>
+    </section>
+
+    <aside class="fw-offer" data-fw-offer hidden aria-label="Firmware update">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <strong data-fw-title>Update available</strong>
+        <span data-fw-summary></span>
+      </div>
+      <button type="button" data-act="fw-later">Later</button>
+      <button type="button" data-act="fw-update" data-fw-install>Update</button>
+    </aside>
+    <aside class="owner" hidden data-owner aria-label="Active lights">
+      <button type="button" class="owner-go" data-owner-go>
+        <span class="owner-tag" data-owner-tag></span>
+        <span class="owner-copy"><strong data-owner-name></strong><span data-owner-detail></span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <button type="button" class="owner-end" data-owner-end></button>
+    </aside>
+    <main class="screens">
+
+      <!-- ============ Sticks: roll call ============ -->
+      <section class="screen" id="s-manage" aria-labelledby="manage-title" hidden>
+        <div class="roster-head">
+          <div class="seg2 groupbar" role="group" aria-label="Group" data-groupbar hidden></div>
+        </div>
+        <h1 class="hero-count" id="manage-title" aria-live="polite"><span class="hc-n" data-manage-n>0</span> <span class="hc-of">of <span data-manage-of>10</span></span></h1>
+        <p class="tape" data-manage-tape aria-hidden="true"><span class="tape-track"></span></p>
+        <p class="tape tape--away" data-away-tape aria-hidden="true"><span class="tape-track"></span></p>
+        <p class="manage-status" data-manage-status aria-live="polite"></p>
+
+        <div class="target" data-target="manage">
+          <p class="target-line" data-target-line aria-live="polite"></p>
+          <button type="button" class="preview-toggle" aria-controls="manager-preview" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3 21 21"/></svg>
+            <span>Hide preview</span>
+          </button>
+          <div class="target-acts">
+            <button class="btn btn--yellow btn--small" type="button" data-act="pick-power" hidden>Switch off</button>
+            <button class="btn btn--ghost btn--small" type="button" data-act="pick-move" hidden>Move to group</button>
+            <button class="btn btn--ghost btn--small target-done" type="button" data-act="target-all" hidden>Done</button>
+            <button class="power" type="button" data-act="all-off" aria-pressed="false">All off</button>
+          </div>
+        </div>
+
+        <div class="stage stage--manage" id="manager-preview" data-stage="manage">
+          <canvas class="light" aria-hidden="true"></canvas>
+          <ul class="row" data-row="manage" aria-label="Sticks, left to right. Tap to pick sticks."></ul>
+        </div>
+
+        <p class="manage-host" data-manage-host hidden></p>
+
+        <div class="manage-actions" data-manage-actions></div>
+        <div class="note-slot" data-manage-note></div>
+
+        <div class="list-head">
+          <h2 class="h2" data-group-title>Your sticks</h2>
+          <button class="btn btn--ghost btn--small" type="button" data-act="lineup">Set the order</button>
+          <button class="btn btn--ghost btn--small" type="button" data-act="group-rename" hidden>Rename</button>
+        </div>
+        <ol class="roll" data-roll></ol>
+        <div class="at-home" data-at-home></div>
+        <div class="away" data-away></div>
+        <div class="other-groups" data-other-groups></div>
+        <div class="every" data-every hidden>
+          <div class="group-head"><h2 class="h2">Every group</h2></div>
+          <div class="stack">
+            <button class="btn btn--yellow btn--small" type="button" data-act="every-off">Everything off</button>
+            <button class="btn btn--ghost btn--small" type="button" data-act="every-on">Everything on</button>
+          </div>
+          <div class="slider">
+            <label class="h2" for="every-brightness">Brightness</label>
+            <output class="h2-val" for="every-brightness" data-out="every-brightness">85%</output>
+            <div class="range range--white"><input id="every-brightness" type="range" min="5" max="100" step="1" value="85" data-every-brightness></div>
+          </div>
+        </div>
+        <div id="s-settings" class="group-settings">
+          <h2 class="h2 group-settings-title">Group</h2>
+          <div class="settings-tools">
+            <button type="button" data-act="to-network" data-tool="network">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="19" r=".7"/></svg><span>Network<small data-summary="ssid"></small></span>
+            </button>
+            <button type="button" data-act="to-firmware" data-tool="firmware">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 12l3-3 3 3m-3-3v6"/></svg><span>Firmware<small data-summary="firmware"></small></span>
+            </button>
+            <div class="tool" data-tool="sync">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.6L4 15.4M4 20v-4.6h4.6"/></svg>
+              <span><span id="lbl-sync">Sync</span><small data-sync-text>All sticks move together</small></span>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="lbl-sync" data-switch="sync"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>
+            </div>
+            <button type="button" data-act="audio-source" data-tool="listen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span>Listening stick<small data-audio-text>When effects follow the music</small></span>
+            </button>
+            <button type="button" data-act="help" data-to="lights" data-tool="help">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.55c-1 .62-1.6 1.05-1.6 2.45M12 17h.01"/></svg><span>Help<small>Light signals and troubleshooting</small></span>
+            </button>
+          </div>
+          <p class="scope-label" data-switch-scope hidden>Sync affects the whole group</p>
+          <div class="group-acts">
+            <button class="btn btn--ghost btn--small" type="button" data-act="sync-check" aria-pressed="false">Sync comet</button>
+            <button class="btn btn--ghost btn--small" type="button" data-act="restart-all">Restart group</button>
+          </div>
+          <p class="group-acts-note">The sync comet runs one light across every stick, to check they move together. A restart keeps each stick's settings.</p>
+          <div hidden>
+            <div class="fx-grid fx-grid--music" data-fx-music role="group" aria-label="Effects that follow the music" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Effects ============ -->
+      <section class="screen" id="s-effects" aria-label="Effects" hidden>
+        <div class="deck">
+          <header class="page-head">
+            <h1 class="marker page-title">Effects</h1>
+            <div class="seg2 groupbar" role="group" aria-label="Group" data-groupbar hidden></div>
+          </header>
+          <p class="game-pause">Effects are paused while Games controls the lights.</p>
+          <div class="target" data-target="effects">
+            <p class="target-line" data-target-line aria-live="polite">Connecting…</p>
+            <a class="load-retry" href="" target="_self">Reload</a>
+            <button type="button" class="preview-toggle" aria-controls="effect-preview" aria-expanded="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3 21 21"/></svg>
+              <span>Hide preview</span>
+            </button>
+            <button type="button" class="zoom-stick" aria-label="Expand preview" aria-expanded="false" aria-controls="effect-preview">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+            </button>
+            <div class="target-acts">
+              <button class="btn btn--yellow btn--small" type="button" data-act="pick-power" hidden>Switch off</button>
+              <button class="btn btn--ghost btn--small" type="button" data-act="pick-move" hidden>Move to group</button>
+              <button class="btn btn--ghost btn--small target-done" type="button" data-act="target-all" hidden>Done</button>
+              <button class="power" type="button" data-act="all-off" aria-pressed="false">All off</button>
+            </div>
+          </div>
+          <div class="stage stage--effects" data-stage="effects" id="effect-preview">
+            <canvas class="light" aria-hidden="true"></canvas>
+            <ul class="row" data-row="effects" aria-label="Sticks, left to right. Tap to pick sticks."></ul>
+            <p class="off-tape" data-off-tape hidden>All off</p>
+          </div>
+        </div>
+
+        <div class="panel" data-panel>
+          <div class="own-note" data-own-note hidden></div>
+
+          <div class="current-effect">
+            <div class="fx-now">
+              <button class="round" type="button" data-act="fx-prev" aria-label="Previous effect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <p class="fx-name" aria-live="polite"><span data-fx-name>Rainbow</span></p>
+              <button class="round" type="button" data-act="fx-next" aria-label="Next effect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </div>
+          <section class="block block--fx" aria-label="Effects library">
+            <div class="fx-tools">
+              <div class="seg2 fx-library" role="group" aria-label="Effect library">
+                <button type="button" data-act="library" data-library="heroes" aria-pressed="true" aria-controls="fx-grid">Heroes</button>
+                <button type="button" data-act="library" data-library="all" aria-pressed="false" aria-controls="fx-grid">All <span data-fx-count></span></button>
+                <button type="button" data-act="library" data-library="home" aria-pressed="false" aria-controls="fx-grid">Home</button>
+              </div>
+            </div>
+            <div class="fx-search" id="fx-search" hidden>
+              <input type="search" aria-label="Search effects" placeholder="Search effects" data-filter-fx>
+              <button class="search-done" type="button" data-search-done>Done</button>
+            </div>
+            <div class="fx-empty" data-empty-fx role="status" hidden>
+              <b>No matching effects</b>
+              <p>Try a shorter name.</p>
+            </div>
+            <div class="fx-jump" data-fx-jump role="group" aria-label="Jump to a family of effects" hidden>
+              <button type="button" class="fx-jump-search" data-jump-search aria-label="Search effects"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+            </div>
+            <div class="effect-pages" id="fx-grid" data-fx-grid role="group" aria-label="Effects"></div>
+            <div class="library-footer" data-fx-footer>
+              <button type="button" data-search-fx aria-expanded="false" aria-controls="fx-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+                Search
+              </button>
+              <div data-pager role="group" aria-label="Effect pages" hidden>
+                <button type="button" data-page-prev aria-label="Previous effects page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <span data-page-count aria-live="polite"></span>
+                <button type="button" data-page-next aria-label="Next effects page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+              </div>
+            </div>
+          </section>
+
+          <div class="tune" data-tune>
+          <section class="block" aria-label="Brightness and speed">
+            <div class="slider">
+              <label class="h2" for="ctl-brightness">Brightness</label>
+              <output class="h2-val" for="ctl-brightness" data-out="brightness">85%</output>
+              <div class="range range--white"><input id="ctl-brightness" type="range" min="5" max="100" step="1" value="85" data-bind="brightness"></div>
+            </div>
+            <div class="slider tune-more">
+              <label class="h2" for="ctl-speed">Speed</label>
+              <output class="h2-val" for="ctl-speed" data-out="speed">1.0×</output>
+              <div class="range"><input id="ctl-speed" type="range" min="0" max="2.5" step="0.05" value="1" data-bind="speed"></div>
+            </div>
+          </section>
+
+          <fieldset class="block tune-more">
+            <legend class="h2">Color <span class="h2-val" data-color-name>Auto</span></legend>
+            <div class="swatches" data-swatches></div>
+          </fieldset>
+            <div class="tune-foot">
+              <button type="button" class="tune-toggle" data-act="tune" aria-expanded="false">
+                <span data-tune-label>Speed and color</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <!-- on: every effect moves with the music, as heard by the listening stick -->
+              <div class="tune-beat">
+                <span id="lbl-beat">To the beat</span>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="lbl-beat" data-switch="audio"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ============ One stick ============ -->
+      <section class="screen" id="s-stick" aria-label="Stick" hidden>
+        <button class="back" type="button" data-act="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-return-label>Sticks</span></button>
+        <div class="one">
+          <div class="one-stick" data-stage="one">
+            <canvas class="light" aria-hidden="true"></canvas>
+            <canvas class="one-canvas" data-one-canvas aria-hidden="true"></canvas>
+          </div>
+          <div class="one-body" data-one-body></div>
+        </div>
+      </section>
+
+      <!-- Live owns playback and performance controls. The navigation remains in the app grid. -->
+      <!-- two views: "pads" (never scrolls) and "songs" (scrolls under the pinned player) -->
+      <section class="screen" id="s-live" aria-label="Live" data-view="pads" hidden>
+        <div class="live-player">
+          <div class="live-head">
+            <header class="page-head">
+              <h1 class="marker page-title">Live</h1>
+              <div class="seg2 groupbar" role="group" aria-label="Group" data-groupbar hidden></div>
+              <button type="button" class="btn btn--yellow btn--small" data-live-action="view" data-live-view>Songs</button>
+            </header>
+            <div class="live-now">
+              <div class="live-track">
+                <p class="live-title" data-live-title aria-live="polite">Stopped</p>
+                <p class="live-sub" data-live-sub></p>
+              </div>
+              <button class="pad-count" type="button" data-live-action="close-audio" data-audio-done hidden>Done</button>
+              <button class="pad-count" type="button" data-live-action="edit" aria-pressed="false" data-live-edit>Edit songs</button>
+            </div>
+            <div class="live-progress">
+              <span class="live-time" data-live-at>0:00</span>
+              <input class="live-bar" type="range" min="0" max="1000" step="1" value="0" aria-label="Position" data-live-scrub>
+              <span class="live-time live-time--end" data-live-total>0:00</span>
+            </div>
+            <div class="live-transport">
+              <button class="live-tool" type="button" data-live-action="audio" aria-expanded="false" aria-controls="live-audio" data-audio-open>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></svg>Audio
+              </button>
+              <button class="live-skip" type="button" data-live-action="prev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path class="fill" d="M19 5.5v13L9.5 12z"/></svg></button>
+              <button class="live-play" type="button" data-live-action="toggle" data-live-toggle aria-label="Play"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+              <button class="live-skip" type="button" data-live-action="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path class="fill" d="M5 5.5v13l9.5-6.5z"/></svg></button>
+              <button class="live-tool live-stop" type="button" data-live-action="stop">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" class="fill"/></svg>Stop Live
+              </button>
+            </div>
+            <div class="live-nudge" data-live-nudge role="group" aria-label="Adjust lights in milliseconds" hidden></div>
+          </div>
+          <div class="live-pads" role="group" aria-label="Live pads" data-live-pads hidden></div>
+        </div>
+
+        <div class="live-songs">
+          <div class="list-head is-many">
+            <h2 class="h2">Songs</h2>
+            <button class="audio-summary" type="button" data-live-action="audio" data-offline-summary></button>
+            <div class="live-added" data-live-added hidden>
+              <span role="status" data-added-title></span>
+              <button type="button" data-live-action="undo-next">Undo</button>
+            </div>
+          </div>
+          <div class="live-empty" data-live-empty hidden>
+            <h3>No songs selected</h3>
+            <p data-live-empty-state></p>
+            <button type="button" class="btn btn--yellow btn--small" data-live-action="restore">Restore all</button>
+          </div>
+          <ol class="song-list" data-live-list></ol>
+          <div class="live-out" data-live-out hidden>
+            <h2 class="h2">Other songs</h2>
+            <ol class="song-list" data-live-out-list></ol>
+          </div>
+        </div>
+
+        <div class="live-audio" id="live-audio" role="region" aria-label="Audio settings" hidden>
+          <div data-song-options>
+            <h2 class="h2" data-audio-title tabindex="-1"></h2>
+            <div class="seg2 audio-mode" role="group" aria-label="Song playback">
+              <button type="button" data-live-action="music">Play audio</button>
+              <button type="button" data-live-action="lights">Lights only</button>
+            </div>
+            <p class="audio-hint" data-mode-hint></p>
+            <button type="button" class="btn btn--yellow btn--small audio-start" data-live-action="start-option"></button>
+            <div class="audio-source">
+              <h3 data-audio-state></h3>
+              <p class="audio-hint" data-audio-hint aria-live="polite"></p>
+              <div class="audio-actions">
+                <button class="btn btn--ghost btn--small" type="button" data-live-action="save-offline" hidden>Save offline</button>
+                <button class="btn btn--ghost btn--small" type="button" data-live-action="choose-file">Choose file</button>
+                <button class="btn btn--ghost btn--small" type="button" data-live-action="remove-copy" hidden>Remove copy</button>
+              </div>
+            </div>
+          </div>
+          <div class="audio-library">
+            <h2 class="h2">Music files</h2>
+            <p class="audio-hint" data-audio-coverage aria-live="polite"></p>
+            <div class="audio-actions">
+              <button class="btn btn--ghost btn--small" type="button" data-live-action="add-files">Add music files</button>
+              <button class="btn btn--ghost btn--small" type="button" data-live-action="verify">Check files</button>
+            </div>
+            <input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.flac" multiple data-live-files hidden>
+            <input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.flac" data-audio-replace hidden>
+          </div>
+          <div class="live-set">
+            <div class="live-set-head">
+              <label class="h2" for="live-delay">Speaker delay</label>
+              <span class="slip slip--small live-note" data-live-delay-note aria-live="polite" hidden></span>
+            </div>
+            <div class="live-step">
+              <button class="round" type="button" data-live-action="delay" data-ms="-10" aria-label="10 ms earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+              <span class="live-step-val"><input class="live-number" id="live-delay" type="number" min="-2000" max="5000" step="10" inputmode="numeric" data-live-delay> <span class="dim">ms</span></span>
+              <button class="round" type="button" data-live-action="delay" data-ms="10" aria-label="10 ms later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+            </div>
+          </div>
+          <div class="live-set">
+            <div class="live-set-head"><span class="h2" id="lbl-fade">Crossfade</span></div>
+            <div class="seg2" role="group" aria-labelledby="lbl-fade" data-live-fade>
+              <button type="button" data-live-action="fade" data-ms="0" aria-pressed="true">Off</button>
+              <button type="button" data-live-action="fade" data-ms="3000" aria-pressed="false">3 s</button>
+              <button type="button" data-live-action="fade" data-ms="6000" aria-pressed="false">6 s</button>
+            </div>
+          </div>
+        </div>
+        <audio data-live-audio preload="auto" playsinline hidden></audio>
+        <audio data-live-audio2 preload="auto" playsinline hidden></audio>
+      </section>
+
+      <!-- ============ Network ============ -->
+      <!-- Sticks! Games: drawn by js/games.js, played against the games program on this network -->
+      <section class="screen screen--games" id="s-games" aria-label="Games" hidden><div class="g" data-games-root></div></section>
+
+
+      <section class="screen" id="s-network" aria-labelledby="wifi-title" hidden>
+        <button class="back" type="button" data-act="to-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Sticks</button>
+        <h1 class="h1" id="wifi-title">Network</h1>
+
+        <div data-net-body></div>
+      </section>
+
+      <!-- ============ Firmware ============ -->
+      <section class="screen" id="s-firmware" aria-label="Firmware" hidden>
+        <button class="back" type="button" data-act="to-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Sticks</button>
+        <div class="upd" data-upd-body></div>
+        <section class="fw-versions" data-versions></section>
+      </section>
+
+      <!-- ============ Wi-Fi setup: shown by a new stick on its own network ============ -->
+      <section class="screen" id="s-setup" aria-labelledby="setup-title" hidden>
+        <h1 class="h1" id="setup-title">New stick</h1>
+        <div data-setup-body></div>
+      </section>
+
+    </main>
+
+    <nav class="tabs" aria-label="Sections">
+      <a href="/effects" data-tab="effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg><span>Effects</span></a>
+      <a href="/live" data-tab="live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Live</span></a>
+      <a href="/games" data-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V9M17 21V5"/><circle cx="7" cy="5" r="2.2"/><path d="M12 21v-6"/></svg><span>Games</span></a>
+      <a href="/effects/sticks" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V9M12 20V4M18 20v-8"/></svg><span>Sticks</span></a>
+    </nav>
+
+    <div class="banner" data-banner hidden role="status"></div>
+    <div class="toasts" data-toasts aria-live="polite"></div>
+    <div class="sheet-layer" data-sheets></div>
+    <!-- while this phone is in a round of a game: get ready, the controller, the result (js/games.js) -->
+    <div class="g g-over" data-games-full hidden></div>
+    <input type="file" accept=".bin,application/octet-stream" data-ota-file hidden>
+  </div>
+</div>
+
+
+</div>
+<div id="load-error" hidden role="alert">The app is taking longer to open.<br><a href="">Reload</a></div>
+<script>
+// A connection can switch to a stick serving a different build mid-load.
+// Offer a real page reload on every route if the script or stylesheet was lost.
+setTimeout(() => {
+  const app = document.getElementById('app');
+  const styles = document.querySelectorAll('link[rel="stylesheet"]');
+  if (app.hasAttribute('data-starting') || Array.from(styles).some(link => !link.sheet)) {
+    document.getElementById('load-error').hidden = false;
+  }
+}, 8000);
+// Reveal the real header and navigation only on the default route. For a deep
+// link leave routing to the app so the user never sees an incorrect screen.
+if (!location.hash && ['/', '/index.html', '/effects', '/effects/'].includes(location.pathname)) {
+  document.getElementById('s-effects').hidden=false;
+  document.getElementById('app').dataset.screen='effects';
+  document.querySelector('[data-tab="effects"]').setAttribute('aria-current','page');
+}
+</script>
+</body>
+</html>
