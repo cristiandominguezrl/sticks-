@@ -352,7 +352,7 @@ html.ios #device .fx-jump button, html.ios #device .fx-jump button:nth-child(odd
   min-height: 34px; padding: 0 14px; border-radius: 17px; background: var(--panel); color: var(--ink-2);
   font: 600 15px/1 var(--font); letter-spacing: -0.01em; transform: none; transition: background-color 0.15s, color 0.15s;
 }
-html.ios #device .fx-jump .fx-jump-search { width: 34px; padding: 0; color: var(--ink); }
+html.ios #device .fx-jump button.fx-jump-search { width: 34px; padding: 0; color: var(--ink); }   /* button.: has to beat the pills' own padding, or the glass sits right of center */
 html.ios #device .fx-jump svg { width: 16px; height: 16px; stroke-width: 2.4; }
 html.ios #device .fx-jump [data-family][aria-current="true"] { background: var(--sel); color: var(--tint); transform: none; }
 html.ios #device .fx-search { gap: 12px; }
