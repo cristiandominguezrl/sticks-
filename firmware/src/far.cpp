@@ -67,6 +67,8 @@ static Preferences prefs;
 static Phone phones[MAX_PHONES];
 static char names[MAX_PHONES][17];            // each phone's short name (farwire::phoneId)
 static int phoneCount = 0;
+static Phone aside;                           // not let in yet: its ticket has not linked the stick (confirm)
+static bool haveAside = false;
 static volatile uint32_t tableRev = 0;        // counts every change to the list
 static bool haveKeys = false;
 static uint8_t signPub[64], agreePub[64];
@@ -594,19 +596,15 @@ static void doJob() {
   if (ok) {
     phoneId(crypto, j.sign, name);
     Guard lock;
-    int i = findPhone(name);                  // the same phone let in again takes its old place
-    if (i < 0 && phoneCount == MAX_PHONES) { ok = false; why = "full"; }
+    if (findPhone(name) < 0 && phoneCount == MAX_PHONES) { ok = false; why = "full"; }
     else {
-      if (i < 0) i = phoneCount++;
-      memcpy(phones[i].sign, j.sign, 64);
-      memcpy(phones[i].secret, secret, 32);
-      strlcpy(phones[i].label, j.label, sizeof(phones[i].label));
+      memcpy(aside.sign, j.sign, 64);
+      memcpy(aside.secret, secret, 32);
+      strlcpy(aside.label, j.label, sizeof(aside.label));
       time_t t = time(nullptr);
-      phones[i].when = t > 1700000000 ? (uint32_t)t : 0;
-      phones[i].ticket = j.ticket;
-      strlcpy(names[i], name, sizeof(names[i]));
-      savePhones();
-      tableRev++;
+      aside.when = t > 1700000000 ? (uint32_t)t : 0;
+      aside.ticket = j.ticket;
+      haveAside = true;
     }
   }
   memset(secret, 0, sizeof(secret));
@@ -752,6 +750,7 @@ void statusJson(JsonObject o) {
     base64Encode(agreePub, sizeof(agreePub), pub64);
     o["agree"] = pub64;
   }
+  if (haveAside) o["aside"] = true;            // a phone waits for its ticket to be used
   JsonArray list = o["phones"].to<JsonArray>();
   for (int i = 0; i < phoneCount; i++) {
     JsonObject p = list.add<JsonObject>();
@@ -799,6 +798,23 @@ const char* add(JsonObjectConst in, uint32_t ticket, JsonObject out) {
   out["agree"] = pub64;
   out["phone"] = job.phone;
   return "";
+}
+
+void confirm(uint32_t ticket) {
+  Guard lock;
+  if (!ticket || !haveAside || aside.ticket != ticket) return;
+  char name[17];
+  phoneId(crypto, aside.sign, name);
+  int i = findPhone(name);                    // the same phone let in again takes its old place
+  if (i < 0 && phoneCount < MAX_PHONES) i = phoneCount++;
+  if (i >= 0) {
+    phones[i] = aside;
+    strlcpy(names[i], name, sizeof(names[i]));
+    savePhones();
+    tableRev++;
+  }
+  memset(&aside, 0, sizeof(aside));
+  haveAside = false;
 }
 
 // With the list's guard held.

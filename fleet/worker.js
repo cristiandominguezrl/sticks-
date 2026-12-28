@@ -216,7 +216,7 @@ async function checkin(request, env, ctx) {
   // so and nothing of this check-in is kept. That goes for an unlinked stick too, until it is
   // linked again.
   const link = await mayReport(db, m.id);
-  if (link && !link.share) return json({ ok: true, linked: link.linked, share: false, next: link.next, owner: link.owner });
+  if (link && !link.share) return json({ ok: true, linked: link.linked, share: false, next: link.next, owner: link.owner, ticket: link.ticket });
   if (was && was.pubkey) {
     if (m.seq <= was.seq) return json({ ok: false, error: 'seq', seq: was.seq }, 409);
     if (now - (was.last_seen || 0) < (was.confirmed || link ? MIN_GAP_S : NEW_GAP_S)) return json({ ok: false, error: 'soon' }, 429);
@@ -298,7 +298,7 @@ async function checkin(request, env, ctx) {
   // a stick nobody has listed: these share one six-hour gap, however many arrive
   if (!was) notes.push({ kind: 'newStick', level: 'normal', title: 'A new stick checked in', body: `${called(null, m.id)}, firmware ${m.fw}. The dashboard asks whether it is yours.` });
   if (notes.length || env.NTFY_TOPIC) later(ctx, alert(env, was ? m.id : '', notes, now));
-  return json({ ok: true, next: every(env), ...(link ? { linked: true, owner: link.owner } : {}) });
+  return json({ ok: true, next: every(env), ...(link ? { linked: true, owner: link.owner, ticket: link.ticket } : {}) });
 }
 
 const every = (env) => { const n = Number(env.NEXT_S); return Number.isInteger(n) && n >= 600 && n <= 86400 ? n : NEXT_S; };

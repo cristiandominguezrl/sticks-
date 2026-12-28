@@ -144,6 +144,13 @@ class CheckIn {
   uint32_t association_ = 0, session_ = 0, since_ = 0, delay_ = 0;
 };
 
+// Whether an answer settles the ticket given out last. `used`: the ticket the server says linked the
+// stick, 0 from a server that does not say: then a link that is new, or that may report, has to do.
+inline bool ticketSettled(uint32_t given, uint32_t used, bool linked, bool share, bool before) {
+  if (!linked) return false;
+  return used ? used == given : share || !before;
+}
+
 // A stick that has handed out a ticket asks the server whether it is linked now: often at first,
 // while its owner is signing in, then less and less, and after some two hours no more.
 class Asks {
@@ -303,6 +310,8 @@ inline uint32_t answerNumber(const char* body, const char* key) {
   return n;
 }
 inline uint32_t answerNext(const char* body) { return answerNumber(body, "\"next\":"); }   // seconds
+// The number of the last ticket that linked the stick, 0 when the server did not say.
+inline uint32_t answerTicket(const char* body) { return answerNumber(body, "\"ticket\":"); }
 // With a 409: the highest check-in number the server has from this stick.
 inline uint32_t answerSeq(const char* body) { return answerNumber(body, "\"seq\":"); }
 

@@ -227,6 +227,7 @@ struct Result {
   uint32_t next = 0;
   bool linked = false, share = false;
   char owner[17] = "";
+  uint32_t ticket = 0;                         // the ticket that linked it
 };
 
 static Result report() {
@@ -263,6 +264,7 @@ static Result report() {
   r.next = answerNext(answer);
   r.linked = answerHas(answer, "\"linked\":true");
   answerOwner(answer, r.owner);
+  r.ticket = answerTicket(answer);
   r.share = !answerHas(answer, "\"share\":false");   // said only to a stick whose owner does not share
   return r;
 }
@@ -286,6 +288,7 @@ static Result question() {
   r.next = answerNext(answer);
   r.linked = answerHas(answer, "\"linked\":true");
   answerOwner(answer, r.owner);
+  r.ticket = answerTicket(answer);
   r.share = r.linked && answerHas(answer, "\"share\":true");
   return r;
 }
@@ -312,6 +315,7 @@ static void heardOwner(const Result& r, bool was) {
     if (!owner.heard(was, r.linked, r.owner, before)) return;
     copy = owner;
   }
+  if (before && r.ticket) before = r.ticket;        // the ticket of the new owner's link, not one given out since
   if (before) far::forgetBefore(before);            // first, so a power cut in between forgets twice, not never
   stripio::Guard gate;
   prefs.putString("owner", copy.name);
@@ -325,7 +329,8 @@ static void worker(void*) {
   bool reporting;
   {
     Guard lock;
-    reporting = share;
+    // A ticket is out: ask whether it was used. A check-in would say so too, but may come only so often.
+    reporting = share && !asks.wanted();
     asked = choice;
   }
   const Result r = reporting ? report() : question();
@@ -337,17 +342,23 @@ static void worker(void*) {
     before = isLinked;
     same = asked == choice;                          // switched by hand meanwhile: that goes before this answer
   }
-  if (!r.why && same) { heardOwner(r, before); remember(r.share, r.linked); }
+  if (!r.why && same) {
+    heardOwner(r, before);
+    remember(r.share, r.linked);
+    if (r.linked) far::confirm(r.ticket);            // after the last owner's phones went
+  }
   {
     Guard lock;
     // "again" is tried again in a minute, like any other miss, with the number put right
     checkin.finish(now, session, !r.why, r.next);
     // Linked before this ticket already and still not allowed: its owner may be changing that now.
-    if (!r.why && r.linked && (r.share || !before)) {
+    if (!r.why && ticketSettled(owner.ticket, r.ticket, r.linked, r.share, before)) {
       asks.done();
-      if (!reporting && r.share) checkin.now(now);   // just allowed: say hello now
+      if (!reporting && r.share) checkin.in(now, before ? 60000 : 0);   // just allowed: say hello now
     } else if (!r.why && asks.wanted()) {
       uint32_t ms = asks.notYet();
+      // One that reports goes back to that when the asks grow rare: its check-ins hear of the ticket too.
+      if (r.share && (!ms || ms > 300000)) { asks.done(); ms = 60000; }
       if (ms) checkin.in(now, ms);
     }
     tried = true;
@@ -395,9 +406,9 @@ void loop() {
   bool leave;
   {
     Guard lock;
-    leave = owner.leaving && !asks.wanted() && !checkin.running();
+    leave = owner.leaving && !checkin.running();
   }
-  if (leave) {                                       // unlinked, and nobody is linking it again
+  if (leave) {                                       // unlinked (a phone put aside for a new link is not among them)
     far::forgetBefore(UINT32_MAX);
     {
       Guard lock;
@@ -520,10 +531,8 @@ bool ticket(char* out, size_t cap, uint32_t* number) {
   const bool router = net::mode() == net::ONLINE && !net::away();
   Guard lock;
   asks.begin();
-  if (!share) {                                      // one that reports hears of a change with its next check-in
-    checkin.observe(millis(), router, net::association(), true);
-    checkin.in(millis(), Asks::FIRST_MS);
-  }
+  checkin.observe(millis(), router, net::association(), true);
+  checkin.in(millis(), Asks::FIRST_MS);
   return true;
 }
 

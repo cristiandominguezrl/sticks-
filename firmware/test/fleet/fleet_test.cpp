@@ -343,6 +343,12 @@ int main(int argc, char** argv) {
     expect(n == 10 && grows && total > 6000 && total < 9000 && !a.wanted(), "after one it asks ten times over two hours, less and less often");
     a.begin(); a.done();
     expect(!a.wanted(), "and no more once it is linked");
+    // which ticket linked it: a phone afar is let in with its own ticket and no other (far.h)
+    expect(answerTicket("{\"ok\":true,\"linked\":true,\"owner\":\"0123456789abcdef\",\"ticket\":12}") == 12 && !answerTicket("{\"ok\":true,\"linked\":true}"), "the ticket that linked it is read");
+    expect(ticketSettled(12, 12, true, true, true) && ticketSettled(12, 12, true, false, false), "the ticket given out was used");
+    expect(!ticketSettled(12, 11, true, true, true) && !ticketSettled(12, 13, true, true, false), "linked with another ticket: this one was not used");
+    expect(!ticketSettled(12, 12, false, true, true) && !ticketSettled(12, 0, false, false, false), "not linked: nothing was used");
+    expect(ticketSettled(12, 0, true, true, true) && ticketSettled(12, 0, true, false, false) && !ticketSettled(12, 0, true, false, true), "a server that names no ticket: a new link, or one that may report");
     // whose it is, and the phones that go with them (far.h)
     char who[17];
     expect(answerOwner("{\"ok\":true,\"linked\":true,\"next\":1800,\"owner\":\"0123456789abcdef\"}", who) && !strcmp(who, "0123456789abcdef"), "the owner's name is read");

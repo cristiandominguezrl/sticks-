@@ -250,6 +250,13 @@ const count = (env, table) => env.DB.sql(`SELECT COUNT(*) AS n FROM ${table}`)[0
   await as(env, ben, 'link', { tickets: [await ticket(s)], share: true });
   const two = (await ask(env, s)).owner;
   expect(/^[0-9a-f]{16}$/.test(two) && two !== one, 'and somebody else is somebody else');
+  // a phone afar is let in with its own ticket, once that one was used
+  const used = (await ask(env, s)).ticket, unused = await ticket(s), number = (t) => Number(t.split('.')[2]);
+  expect(used > 0 && number(unused) > used && (await ask(env, s)).ticket === used, 'the stick hears which ticket linked it, not one that was only given out');
+  expect((await as(env, ana, 'link', { tickets: [unused], share: true })).status !== 500 && (await ask(env, s)).ticket === used && (await ask(env, s)).owner === two, 'nor one that somebody else tried to use');
+  const again = await ticket(s);
+  await as(env, ben, 'link', { tickets: [again], share: true });
+  expect((await ask(env, s)).ticket === number(again), 'its owner linking it once more is heard with the new ticket');
 }
 
 // ---------- who may ask ----------

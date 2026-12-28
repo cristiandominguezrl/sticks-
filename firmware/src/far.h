@@ -3,7 +3,9 @@
 // Nothing here runs until a phone has been let in, at home, while the stick is being linked to its
 // owner's account (account.h): the stick shows three colors, the person taps them in the app, and the
 // app sends the phone's two public keys along with the answer. Only someone who can see the stick
-// knows the colors. The stick answers with its own two public keys and keeps the phone's.
+// knows the colors. The stick answers with its own two public keys and puts the phone's aside. The phone
+// is let in once the account's server says that the ticket given out with it linked the stick: not
+// before the person pressed Link, and not on a stick that is somebody else's.
 //
 // The keys go from phone to stick on the network they share. The account's server never sees them and
 // cannot let a phone in: it can only have phones forgotten. When the stick hears that it was unlinked, every
@@ -32,10 +34,12 @@ void begin();                     // in setup(), after state::begin()
 void loop();                      // starts the far link's own task when there is work for it
 
 void statusJson(JsonObject o);    // GET /api/far: the line, the phones (names only), this stick's public keys
-// Lets a phone in, after the right answer to the colors: {"sign":<base64, 64 bytes>,"agree":<the same>,
+// Puts a phone aside, after the right answer to the colors: {"sign":<base64, 64 bytes>,"agree":<the same>,
 // "label":"…"}. `ticket`: the number of the ticket given out with it. Returns "" and fills in
 // {"id","sign","agree","phone"}, or "badKey", "full" (eight phones), "failed". Takes up to a few seconds.
+// Only the last one is kept, in memory alone, until confirm() or a restart.
 const char* add(JsonObjectConst in, uint32_t ticket, JsonObject out);
+void confirm(uint32_t ticket);           // this ticket linked the stick: the phone that came with it is let in
 const char* forget(const char* phone);   // DELETE /api/far/<phone id>: "" or "unknown"
 void forgetBefore(uint32_t ticket);      // every phone let in with an earlier ticket than this; UINT32_MAX: all
 

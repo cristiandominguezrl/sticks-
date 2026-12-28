@@ -603,12 +603,12 @@ links a stick once, and is good for an hour when it has a time.
 
 **The stick's question** is `POST http://sticks.party/fleet/linked` with the body
 `{"v":1,"id":"a0b76530c1f4","ask":"linked"}`, signed like a check-in. The answer is
-`{"ok":true,"linked":true,"share":false,"next":86400,"owner":"9f2c41d07be5a386"}`. `owner` stands for
-the person: it says nothing about them, is another one on every stick, and changes when the stick is
-linked to somebody else. The answer to a linked stick's check-in has it too. A stick asks after it handed out a ticket,
-and once a day while the server says `share` is false. The pages always link with it true.
-Switching check-ins off by hand (`POST /api/fleet {"share":false}`) stops the question too, until
-the stick is linked again.
+`{"ok":true,"linked":true,"share":false,"next":86400,"owner":"9f2c41d07be5a386","ticket":12}`. `owner`
+stands for the person: it says nothing about them, is another one on every stick, and changes when the
+stick is linked to somebody else. `ticket` is the number of the last ticket that linked the stick. The
+answer to a linked stick's check-in has both too. A stick asks after it handed out a ticket, and once a
+day while the server says `share` is false. The pages always link with it true. Switching check-ins off
+by hand (`POST /api/fleet {"share":false}`) stops the question too, until the stick is linked again.
 
 ## Control from afar
 
@@ -651,11 +651,13 @@ reply with no `far` comes from firmware without control from afar.
 | `GET /api/far` | `{"line":"off"|"waiting"|"connecting"|"proving"|"on","why":…,"up":seconds,"listening":n,"sign":<key>,"agree":<key>,"phones":[{"id":<pid>,"label":…,"when":unix seconds}]}` |
 | `DELETE /api/far/<pid>` | `{"ok":true}`: the stick forgets that phone and its line to the stick closes. |
 
-A phone works from afar as soon as the stick has let it in, whether or not the ticket is used. The
-accounts server never sees a phone's keys and cannot let one in. The stick forgets phones by what
-that server says of the link:
+A phone works from afar once the ticket it came with has linked the stick. Until then the stick keeps it
+aside, in memory only (`GET /api/far` says `"aside":true`), and it can do nothing. The stick asks the
+accounts server ten seconds after giving out a ticket, and again less and less often. A ticket nobody
+used, or one refused because the stick is somebody else's, lets no phone in. The accounts server never
+sees a phone's keys. The stick forgets phones by what that server says of the link:
 
-- Unlinked: every phone, as soon as the stick hears of it and nobody is linking it again.
+- Unlinked: every phone, as soon as the stick hears of it.
 - Linked to somebody else (`owner` in the answer changed): every phone let in before the latest ticket.
 
 It hears of either with its next check-in, about half an hour at most while it is on a router.

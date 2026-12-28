@@ -251,10 +251,13 @@ export async function linked(request, env, every) {
   let m;
   try { m = JSON.parse(new TextDecoder().decode(body)); } catch { m = null; }
   if (!m || m.v !== 1 || m.ask !== 'linked' || typeof m.id !== 'string' || !/^[0-9a-f]{12}$/.test(m.id)) return json({ ok: false, error: 'bad' }, 400);
-  const link = await env.DB.prepare('SELECT person, share FROM links WHERE stick = ? AND key = ?').bind(m.id, key64).first();
+  const link = await env.DB.prepare('SELECT person, share, ticket FROM links WHERE stick = ? AND key = ?').bind(m.id, key64).first();
   const yes = !!(link && link.person), share = yes && !!link.share;
-  return json({ ok: true, linked: yes, share, next: share ? every : ASK_AGAIN_S, ...(yes ? { owner: await ownerOf(m.id, link.person) } : {}) });
+  return json({ ok: true, linked: yes, share, next: share ? every : ASK_AGAIN_S, ...(yes ? { owner: await ownerOf(m.id, link.person), ticket: link.ticket } : {}) });
 }
+
+// With the owner goes the number of the last ticket that linked the stick. A phone that is to control it
+// from afar came with one ticket, and the stick lets it in only once that very ticket was used.
 
 // A name for the person a stick is linked to, for the stick alone: it says nothing about them, and is
 // another one on every stick. When it changes the stick has a new owner, and forgets the phones that
@@ -266,6 +269,6 @@ async function ownerOf(stick, person) {
 
 // For the check-in: null when nobody ever linked this stick, else whether it may report.
 export async function mayReport(db, id) {
-  const link = await db.prepare('SELECT person, share FROM links WHERE stick = ?').bind(id).first();
-  return link ? { linked: !!link.person, share: !!(link.person && link.share), next: ASK_AGAIN_S, ...(link.person ? { owner: await ownerOf(id, link.person) } : {}) } : null;
+  const link = await db.prepare('SELECT person, share, ticket FROM links WHERE stick = ?').bind(id).first();
+  return link ? { linked: !!link.person, share: !!(link.person && link.share), next: ASK_AGAIN_S, ...(link.person ? { owner: await ownerOf(id, link.person), ticket: link.ticket } : {}) } : null;
 }
