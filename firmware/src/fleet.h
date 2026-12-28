@@ -40,6 +40,7 @@ const char* command(JsonObjectConst in);
 // signed. False when it could not be made. Takes up to a second.
 const size_t TICKET_SIZE = 224;
 bool ticket(char* out, size_t cap, uint32_t* number = nullptr);
+void ask();                       // asks the server about the last ticket now instead of later; at most every 3 s
 bool linked();                    // the server said so, last time it was asked
 bool sharing();
 

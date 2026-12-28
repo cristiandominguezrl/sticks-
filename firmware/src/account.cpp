@@ -101,6 +101,11 @@ const char* command(JsonObjectConst in, JsonObject out) {
   const char* action = in["action"] | "";
   if (!strcmp(action, "show")) return show(out);
   if (!strcmp(action, "answer")) return answer(in["code"] | "", in["far"], out);
+  if (!strcmp(action, "linked")) {
+    if (far::waiting()) fleet::ask();
+    far::whoJson(out);
+    return "";
+  }
   if (!strcmp(action, "stop")) { check.stop(); showUntil = 0; return ""; }
   return "badRequest";
 }

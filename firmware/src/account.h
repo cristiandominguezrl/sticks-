@@ -17,7 +17,9 @@ namespace account {
 void begin();                          // in setup(), after fleet::begin()
 bool colors(uint8_t code[3]);          // for lights.cpp: the colors to show now, bottom first, 0 to 5; false: none
 void statusJson(JsonObject o);         // GET /api/link
-// POST /api/link: {"action":"show"} | {"action":"answer","code":"052"} | {"action":"stop"}.
+// POST /api/link: {"action":"show"} | {"action":"answer","code":"052"} | {"action":"stop"} |
+// {"action":"linked"}: the app has used the ticket. A stick with a phone put aside asks the server at once,
+// and the reply says who was let in (far::whoJson).
 // An answer may bring "far":{"sign","agree","label"}, a phone's keys. The reply then has "far" too:
 // {"id","sign","agree","phone"}, or {"error"} (far::add). The ticket is good either way.
 // Returns "" when done (with "seconds" or "ticket" in `out`), or why not: "busy", "locked" and

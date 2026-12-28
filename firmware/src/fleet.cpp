@@ -504,6 +504,18 @@ const char* command(JsonObjectConst in) {
   return "badRequest";
 }
 
+void ask() {
+  static uint32_t asked = 0;
+  const bool router = net::mode() == net::ONLINE && !net::away();
+  const uint32_t now = millis();
+  Guard lock;
+  if (!router || checkin.running() || (asked && now - asked < 3000)) return;
+  asked = now | 1;
+  if (!asks.wanted()) asks.begin();
+  checkin.observe(now, router, net::association(), true);
+  checkin.now(now);
+}
+
 bool linked() { Guard lock; return isLinked; }
 bool sharing() { Guard lock; return share; }
 

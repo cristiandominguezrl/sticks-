@@ -40,6 +40,8 @@ void statusJson(JsonObject o);    // GET /api/far: the line, the phones (names o
 // Only the last one is kept, in memory alone, until confirm() or a restart.
 const char* add(JsonObjectConst in, uint32_t ticket, JsonObject out);
 void confirm(uint32_t ticket);           // this ticket linked the stick: the phone that came with it is let in
+bool waiting();                          // a phone is still put aside
+void whoJson(JsonObject o);              // {"in":[<phone id>, ...],"aside":true}: who was let in, and whether one waits
 const char* forget(const char* phone);   // DELETE /api/far/<phone id>: "" or "unknown"
 void forgetBefore(uint32_t ticket);      // every phone let in with an earlier ticket than this; UINT32_MAX: all
 

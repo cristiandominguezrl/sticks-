@@ -800,6 +800,18 @@ const char* add(JsonObjectConst in, uint32_t ticket, JsonObject out) {
   return "";
 }
 
+bool waiting() {
+  Guard lock;
+  return haveAside;
+}
+
+void whoJson(JsonObject o) {
+  Guard lock;
+  JsonArray in = o["in"].to<JsonArray>();
+  for (int i = 0; i < phoneCount; i++) in.add((char*)names[i]);     // as a char*, ArduinoJson keeps a copy
+  if (haveAside) o["aside"] = true;
+}
+
 void confirm(uint32_t ticket) {
   Guard lock;
   if (!ticket || !haveAside || aside.ticket != ticket) return;

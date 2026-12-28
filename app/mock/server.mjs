@@ -722,6 +722,10 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, seconds: 60 });
       }
       if (m.action === 'stop') { l.until = 0; return json(res, 200, { ok: true }); }
+      if (m.action === 'linked') {
+        const far = FAR && await fetch(`http://${FAR}/stick/${st.id}/api/far`).then((r) => r.json(), () => null);
+        return json(res, 200, { ok: true, in: (far?.phones || []).map((p) => p.id) });
+      }
       if (l.until <= now) return json(res, 200, { ok: false, error: 'noColors' });
       l.until = 0;
       if (m.code !== '215') { l.locked = ++l.misses < 3 ? 0 : now + (30 << (l.misses - 3)) * 1000; return json(res, 200, { ok: false, error: 'wrongColors', seconds: left(l.locked) || undefined }); }

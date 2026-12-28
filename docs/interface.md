@@ -653,9 +653,12 @@ reply with no `far` comes from firmware without control from afar.
 
 A phone works from afar once the ticket it came with has linked the stick. Until then the stick keeps it
 aside, in memory only (`GET /api/far` says `"aside":true`), and it can do nothing. The stick asks the
-accounts server ten seconds after giving out a ticket, and again less and less often. A ticket nobody
-used, or one refused because the stick is somebody else's, lets no phone in. The accounts server never
-sees a phone's keys. The stick forgets phones by what that server says of the link:
+accounts server ten seconds after giving out a ticket, and again less and less often. `POST /api/link`
+with `{"action":"linked"}` has it ask at once, at most every three seconds; the reply is
+`{"ok":true,"in":["<pid>"],"aside":true}`, with the phones let in so far. A stick that restarts forgets
+the phone it kept aside, and its colors have to be tapped again. A ticket nobody used, or one refused
+because the stick is somebody else's, lets no phone in. The accounts server never sees a phone's keys.
+The stick forgets phones by what that server says of the link:
 
 - Unlinked: every phone, as soon as the stick hears of it.
 - Linked to somebody else (`owner` in the answer changed): every phone let in before the latest ticket.
