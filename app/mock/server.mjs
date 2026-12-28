@@ -29,6 +29,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(HERE, '..', 'web');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? dflt : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const PORT = Number(arg('port', 8794));
+const FAR = arg('far', '');
 const COUNT = Number(arg('sticks', 10));
 const MISSING = String(arg('missing', '7')).split(',').map(Number).filter(Boolean);
 const SLOW = String(arg('slow', '9')).split(',').map(Number).filter(Boolean);
@@ -48,6 +49,15 @@ const GROUP_NAMES = String(arg('group-names', '') === true ? '' : arg('group-nam
 const BIG = String(arg('big', '')).split(',').map(Number).filter(Boolean);
 const FROM = !arg('no-from', false);
 const ROUTER = String(arg('router', 'Sticks'));
+const links = new Map();   // stick id -> how far its linking to an account is
+// A ticket as a stick makes it, signed with a key this simulated stick keeps until the server stops.
+// The server in fleet/tools/dev.mjs takes it.
+function linkTicket(st, l) {
+  l.keys ||= crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const { x, y } = l.keys.publicKey.export({ format: 'jwk' }), key = Buffer.concat([Buffer.from(x, 'base64url'), Buffer.from(y, 'base64url')]);
+  const said = `L1.${st.id}.${++l.tickets}.${st.slot}.${Math.floor(Date.now() / 1000)}.${key.toString('base64url')}`;
+  return `${said}.${crypto.sign('sha256', Buffer.from(said), { key: l.keys.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+}
 const AWAY = { ssid: 'Sticks! Party', pass: 'rocketswing57' };   // the away Wi-Fi the sticks make by default
 // the network keys of firmware with the away Wi-Fi
 const awayKeys = (saved) => ({ away: false, hostId: '', hostIp: '', home: saved[0] || '', readyLeft: 0 });
@@ -697,6 +707,35 @@ const server = http.createServer(async (req, res) => {
         later(1200, () => { st.fw = OFFER; st.installing = false; comeOnline(st,true); });
       });
       return json(res,200,{...info(),ok:true});
+    }
+    if (p === '/api/link') {
+      // linking to an account: the colors are always white, yellow, green from the top (215, bottom first)
+      const st = byId(url.searchParams.get('s') || sys.self);
+      if (!st?.online) return json(res, 404, { ok: false });
+      const l = links.get(st.id) || links.set(st.id, { linked: false, share: false, until: 0, misses: 0, locked: 0, tickets: 0 }).get(st.id), now = Date.now();
+      const left = (t) => Math.max(0, Math.ceil((t - now) / 1000));
+      if (req.method !== 'POST') return json(res, 200, { linked: l.linked, share: l.share, showing: l.until > now });
+      const m = JSON.parse((await body(req)).toString() || '{}');
+      if (m.action === 'show') {
+        if (left(l.locked)) return json(res, 200, { ok: false, error: 'locked', seconds: left(l.locked) });
+        l.until = now + 60000;
+        return json(res, 200, { ok: true, seconds: 60 });
+      }
+      if (m.action === 'stop') { l.until = 0; return json(res, 200, { ok: true }); }
+      if (m.action === 'linked') {
+        const far = FAR && await fetch(`http://${FAR}/stick/${st.id}/api/far`).then((r) => r.json(), () => null);
+        return json(res, 200, { ok: true, in: (far?.phones || []).map((p) => p.id) });
+      }
+      if (l.until <= now) return json(res, 200, { ok: false, error: 'noColors' });
+      l.until = 0;
+      if (m.code !== '215') { l.locked = ++l.misses < 3 ? 0 : now + (30 << (l.misses - 3)) * 1000; return json(res, 200, { ok: false, error: 'wrongColors', seconds: left(l.locked) || undefined }); }
+      l.misses = 0;
+      later(20000, () => { l.linked = l.share = true; });      // as if its owner had gone through sticks.party
+      // --far <address>: whoever plays the sticks' side of control from afar lets the phone in (the
+      // iPhone app's repository has one); without it the answer is that of firmware that has none
+      let far = null;
+      if (m.far && FAR) far = await fetch(`http://${FAR}/stick/${st.id}/let-in`, { method: 'POST', body: JSON.stringify(m.far) }).then((r) => r.json(), () => ({ error: 'failed' }));
+      return json(res, 200, { ok: true, ticket: linkTicket(st, l), ...(far ? { far } : {}) });
     }
     if (p === '/api/ota' && req.method === 'POST') {
       const st = byId(url.searchParams.get('id'));

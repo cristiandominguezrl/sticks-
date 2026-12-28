@@ -12,6 +12,7 @@ void begin();                   // load the time zone from flash
 void loop();                    // asks the time servers once the stick is online
 // From the "clock" command. Any of the three may be missing. False if the rule is not usable.
 bool set(const char* zone, const char* rule, double nowMs);
+uint32_t unixNow();             // seconds since 1970, UTC; 0 = not known
 float dayMinutes();             // local minutes after midnight, seconds as a fraction; -1 = not known
 int dayNumber();                // the local date, days since 1 January 1970; -1 = not known
 // The owner's wake time and bedtime for Living Day, minutes after midnight (-1 = its defaults), from

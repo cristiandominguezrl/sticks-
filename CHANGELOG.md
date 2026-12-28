@@ -20,6 +20,18 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45)
+
+2026-12-28. Accounts, and control from anywhere.
+
+- A stick can be linked to your Sticks! account: open Sticks, then Account, and tap the three colors the stick shows.
+- Your account page on sticks.party shows your linked sticks and when each was last on.
+- With version 1.1 of the iPhone app you can control linked sticks from anywhere: on and off, effects, color, brightness and speed.
+- For that, tap a stick's colors once in the iPhone app at home, even if you linked it before. One such stick reaches its whole group while it is online. Set up two in each group: a busy stick can be slow to connect, and the other one steps in.
+- A linked stick reports to sticks.party about twice an hour. A stick that is not linked sends no reports.
+- A newly flashed stick starts with 600 LEDs, for two LED strips.
+- On Effects, the list no longer shows through around the sticks and the name of the effect.
+
 ## [0.9.44](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.44)
 
 2026-12-25. A security update.

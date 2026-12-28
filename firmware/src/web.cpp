@@ -18,8 +18,12 @@
 #include "wallclock.h"
 #include "livestream.h"
 #include "dmx.h"
+#include "far.h"
+#include "fleet.h"
 #include "fwupdate.h"
+#include "account.h"
 #include "paradeplay.h"
+#include "pieces.h"
 #include "songfile.h"
 #include "songstore.h"
 #include "web_assets.h"
@@ -106,6 +110,7 @@ static void send(int fd, const JsonDocument& doc) {
   o->fd = fd;
   o->len = len;
   serializeJson(doc, o->text, len + 1);
+  if (fd < 0) far::news(doc["t"] | "");      // what every phone at home hears, a phone afar hears too (far.h)
   if (httpd_queue_work(server, deliver, o) != ESP_OK) free(o);
 }
 static void broadcast(const JsonDocument& doc) { send(-1, doc); }
@@ -173,7 +178,8 @@ static void setNetLogin(char ssid[33], char key[64]) {
   snprintf(key, 64, "%s%s%02u", A[esp_random() % 20], B[esp_random() % 20], (unsigned)(10 + esp_random() % 90));
 }
 
-static void systemJson(JsonObject o) {
+// `lists` false: without the two long lists, the sticks and the songs (systemPieces writes those).
+static void systemJson(JsonObject o, bool lists = true) {
   uint32_t dmaFrames, dmaErrors;
   lights::updateStats(dmaFrames, dmaErrors);
   state::lock();
@@ -207,7 +213,7 @@ static void systemJson(JsonObject o) {
   o["self"] = state::me.id;
   wallclock::json(o["clock"].to<JsonObject>());
   state::sceneJson(o["scene"].to<JsonObject>());
-  state::rosterJson(o["sticks"].to<JsonArray>());
+  if (lists) state::rosterJson(o["sticks"].to<JsonArray>());
   o["limit"] = model::MAX_STICKS;
   state::fullJson(o["full"].to<JsonArray>());
   state::groupJson(o["group"].to<JsonObject>());
@@ -217,7 +223,7 @@ static void systemJson(JsonObject o) {
   stream::json(o["stream"].to<JsonObject>());
   gameplay::json(o["game"].to<JsonObject>());
   dmx::json(o["dmx"].to<JsonObject>());
-  parade::json(o["show"].to<JsonObject>(), millis());
+  if (lists) parade::json(o["show"].to<JsonObject>(), millis());
   liveshow::json(o["live"].to<JsonObject>());
   o["fps"] = lround(lights::rate() * 10) / 10.0;   // strip updates a second, measured
   o["blur"] = lights::blur();          // pictures averaged into each frame (motion blur on a long stick)
@@ -231,6 +237,7 @@ static void systemJson(JsonObject o) {
   networkJson(o["network"].to<JsonObject>());
   gamesJson(o);
   state::unlock();
+  fleet::logJson(o["log"].to<JsonObject>());   // hours on and lit, and how it started (fleet.h)
   JsonObject b = o["bench"].to<JsonObject>();
   net::benchJson(b);
   if (b.size() == 0) o.remove("bench");
@@ -881,6 +888,9 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
   return known;
 }
 
+// A command from a phone afar (far.h), which has checked that it is one a phone afar may give.
+bool fromFar(JsonDocument& m, const char* by) { return command(m, by, true, true); }
+
 // A command another stick passed on.
 void fromSticks(JsonObjectConst cmd, bool mate) {
   JsonDocument m;
@@ -914,11 +924,127 @@ void beat(float level) {
 
 // ---------- WebSocket ----------
 
-static void hello(int fd) {
-  JsonDocument doc;
+// For a phone afar (far.h): the part of the state the Effects screen shows, a little over half of
+// the whole. `playing`: a song is on.
+void farHelloDoc(JsonDocument& doc) {
   doc["t"] = "hello";
-  systemJson(doc["system"].to<JsonObject>());
-  send(fd, doc);
+  doc["far"] = true;
+  JsonObject o = doc["system"].to<JsonObject>();
+  state::lock();
+  o["api"] = API_VERSION;
+  o["self"] = state::me.id;
+  state::sceneJson(o["scene"].to<JsonObject>());
+  state::rosterJson(o["sticks"].to<JsonArray>());
+  state::groupJson(o["group"].to<JsonObject>());
+  state::groupsJson(o["groups"].to<JsonArray>());
+  state::unlock();
+  o["playing"] = parade::busy(millis());
+}
+
+// News for phones afar, written by the far link's own task when it sends it.
+void sceneDoc(JsonDocument& doc) {
+  doc["t"] = "scene";
+  state::lock();
+  state::sceneJson(doc["scene"].to<JsonObject>());
+  state::unlock();
+}
+
+void sticksDoc(JsonDocument& doc) {
+  doc["t"] = "sticks";
+  state::lock();
+  state::rosterJson(doc["sticks"].to<JsonArray>());
+  state::groupJson(doc["group"].to<JsonObject>());
+  state::groupsJson(doc["groups"].to<JsonArray>());
+  state::unlock();
+}
+
+// The whole state as systemJson gives it, written a part at a time (pieces.h): the small fields,
+// then each stick, then the show and each song. No part holds the state lock longer than it takes
+// to copy its own values, so the list of sticks may change between two parts: a stick that left
+// is skipped, and every change is followed by {t:"sticks"} as ever, which puts the phone right.
+static void systemPieces(pieces::Out& out) {
+  pieces::Object sys(out);
+  sys.open();
+  {
+    JsonDocument doc;
+    systemJson(doc.to<JsonObject>(), false);
+    sys.members(doc.as<JsonObjectConst>());
+  }
+  {
+    char ids[model::MAX_STICKS][13];
+    state::lock();
+    int n = state::rosterIds(ids, model::MAX_STICKS);
+    state::unlock();
+    sys.key("sticks");
+    pieces::Array list(out);
+    list.open();
+    for (int i = 0; i < n && out.ok(); i++) {
+      JsonDocument doc;
+      state::lock();
+      bool have = state::stickJsonOf(ids[i], doc.to<JsonObject>());
+      state::unlock();
+      if (have) list.add(doc);
+    }
+    list.close();
+  }
+  {
+    sys.key("show");
+    pieces::Object show(out);
+    show.open();
+    {
+      JsonDocument doc;
+      state::lock();
+      parade::jsonHead(doc.to<JsonObject>(), millis());
+      state::unlock();
+      show.members(doc.as<JsonObjectConst>());
+    }
+    show.key("songs");
+    pieces::Array list(out);
+    list.open();
+    for (int i = 0; out.ok(); i++) {
+      JsonDocument doc;
+      state::lock();
+      bool have = parade::songJson(i, doc.to<JsonObject>());
+      state::unlock();
+      if (!have) break;
+      list.add(doc);
+    }
+    list.close();
+    show.close();
+  }
+  sys.close();
+}
+
+static const size_t PIECE = 1460;                // one piece of a long text: what fits one packet
+
+// One fragment of a WebSocket text message, to the phone whose socket `ctx` names.
+static bool wsPiece(void* ctx, const char* data, size_t n, bool first, bool last) {
+  httpd_ws_frame_t frame = {};
+  frame.type = first ? HTTPD_WS_TYPE_TEXT : HTTPD_WS_TYPE_CONTINUE;
+  frame.fragmented = true;
+  frame.final = last;
+  frame.payload = (uint8_t*)data;
+  frame.len = n;
+  return httpd_ws_send_frame_async(server, (int)(intptr_t)ctx, &frame) == ESP_OK;
+}
+
+// On the server's own task, like every frame (deliver): nothing else is sent to the phone between
+// two fragments. A phone that stops taking them is dropped and asks again when it is back.
+static void helloWork(void* arg) {
+  int fd = (int)(intptr_t)arg;
+  if (httpd_ws_get_fd_info(server, fd) != HTTPD_WS_CLIENT_WEBSOCKET) return;   // gone while this waited
+  char* buf = (char*)malloc(PIECE);
+  if (!buf) return;
+  pieces::Out out(buf, PIECE, wsPiece, arg);
+  out.text("{\"t\":\"hello\",\"system\":");
+  systemPieces(out);
+  out.text("}");
+  if (!out.end()) httpd_sess_trigger_close(server, fd);
+  free(buf);
+}
+
+static void hello(int fd) {
+  if (server) httpd_queue_work(server, helloWork, (void*)(intptr_t)fd);
 }
 
 static esp_err_t wsHandler(httpd_req_t* req) {
@@ -1022,11 +1148,24 @@ static esp_err_t sendJson(httpd_req_t* req, const JsonDocument& doc) {
   return httpd_resp_send(req, body.c_str(), body.length());
 }
 
+static bool httpPiece(void* ctx, const char* data, size_t n, bool, bool) {
+  return !n || httpd_resp_send_chunk((httpd_req_t*)ctx, data, n) == ESP_OK;
+}
+
+// The same text as systemJson in one document, sent in chunks (pieces.h).
 static esp_err_t systemHandler(httpd_req_t* req) {
   if (!allowed(req)) return refuse(req);
-  JsonDocument doc;
-  systemJson(doc.to<JsonObject>());
-  return sendJson(req, doc);
+  char* buf = (char*)malloc(PIECE);
+  if (!buf) return httpd_resp_send_500(req);
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  char from[96];
+  allowReader(req, from, sizeof(from));        // `from` stays in place until the last chunk
+  pieces::Out out(buf, PIECE, httpPiece, req);
+  systemPieces(out);
+  bool ok = out.end();
+  free(buf);
+  return ok ? httpd_resp_send_chunk(req, nullptr, 0) : ESP_FAIL;
 }
 
 static esp_err_t scanHandler(httpd_req_t* req) {
@@ -1210,6 +1349,77 @@ static esp_err_t updatePost(httpd_req_t* req) {
   if (len > 0 && !deserializeJson(in, body, len) && in.is<JsonObject>()) err = fwupdate::command(in.as<JsonObjectConst>());
   fwupdate::statusJson(out.to<JsonObject>());
   songsStatus(out.as<JsonObject>());
+  out["ok"] = !err[0];
+  if (err[0]) out["error"] = err;
+  return sendJson(req, out);
+}
+
+// The logbook, and whether this stick checks in with sticks.party (fleet.h). Open to pages served
+// by any stick, like /api/update.
+static esp_err_t fleetGet(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  JsonDocument out;
+  fleet::statusJson(out.to<JsonObject>());
+  return sendJson(req, out);
+}
+
+static esp_err_t fleetPost(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  char body[96];
+  int len = httpd_req_recv(req, body, min((size_t)req->content_len, sizeof(body) - 1));
+  JsonDocument in, out;
+  const char* err = "badRequest";
+  if (len > 0 && !deserializeJson(in, body, len) && in.is<JsonObject>()) err = fleet::command(in.as<JsonObjectConst>());
+  fleet::statusJson(out.to<JsonObject>());
+  out["ok"] = !err[0];
+  if (err[0]) out["error"] = err;
+  return sendJson(req, out);
+}
+
+// Linking this stick to its owner's account (account.h). Open to pages served by any stick.
+static esp_err_t linkGet(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  JsonDocument out;
+  account::statusJson(out.to<JsonObject>());
+  return sendJson(req, out);
+}
+
+static esp_err_t linkPost(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  char body[384];                              // an answer with a phone's two keys is about 270 bytes
+  int len = 0;
+  if (req->content_len < sizeof(body)) {
+    while (len < (int)req->content_len) {
+      int n = httpd_req_recv(req, body + len, req->content_len - len);
+      if (n <= 0) { len = 0; break; }
+      len += n;
+    }
+  }
+  JsonDocument in, out;
+  const char* err = "badRequest";
+  JsonObject o = out.to<JsonObject>();
+  if (len > 0 && !deserializeJson(in, body, len) && in.is<JsonObject>()) err = account::command(in.as<JsonObjectConst>(), o);
+  o["ok"] = !err[0];
+  if (err[0]) o["error"] = err;
+  return sendJson(req, out);
+}
+
+// Control from afar (far.h): the line and the phones that may, and forgetting one. A phone is let in
+// with the answer to the linking colors (linkPost), at home.
+//   GET /api/far                  the line, the phones, this stick's public keys
+//   DELETE /api/far/<phone id>    forget a phone
+static esp_err_t farGet(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  JsonDocument out;
+  far::statusJson(out.to<JsonObject>());
+  return sendJson(req, out);
+}
+
+static esp_err_t farDelete(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  static const char PREFIX[] = "/api/far/";
+  JsonDocument out;
+  const char* err = strncmp(req->uri, PREFIX, sizeof(PREFIX) - 1) ? "badRequest" : far::forget(req->uri + sizeof(PREFIX) - 1);
   out["ok"] = !err[0];
   if (err[0]) out["error"] = err;
   return sendJson(req, out);
@@ -1464,7 +1674,7 @@ bool resizeWanted = false;
 void begin() {
   for (auto& c : clients) c.fd = -1;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-  config.max_uri_handlers = 21;
+  config.max_uri_handlers = 30;
   config.max_open_sockets = 7;
   config.lru_purge_enable = true;      // a new phone can take the place of the one idle longest
   config.uri_match_fn = httpd_uri_match_wildcard;
@@ -1486,6 +1696,15 @@ void begin() {
     {"/api/update", HTTP_GET, updateGet, nullptr, false, false, nullptr},
     {"/api/update", HTTP_POST, updatePost, nullptr, false, false, nullptr},
     {"/api/update", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_GET, fleetGet, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_POST, fleetPost, nullptr, false, false, nullptr},
+    {"/api/fleet", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_GET, linkGet, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_POST, linkPost, nullptr, false, false, nullptr},
+    {"/api/link", HTTP_OPTIONS, updateOptions, nullptr, false, false, nullptr},
+    {"/api/far", HTTP_GET, farGet, nullptr, false, false, nullptr},
+    {"/api/far/*", HTTP_DELETE, farDelete, nullptr, false, false, nullptr},
+    {"/api/far/*", HTTP_OPTIONS, songsOptions, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_POST, songsPost, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_DELETE, songsDelete, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_OPTIONS, songsOptions, nullptr, false, false, nullptr},

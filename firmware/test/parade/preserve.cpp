@@ -6,7 +6,7 @@
 #include "parade_data.h"
 
 using namespace parade;
-static const int pixels = 389;  // STICK_DEFAULT_LEDS in platformio.ini
+static const int pixels = 389;  // any fixed length will do; both builds draw the same one
 static float rgb[pixels * 3];
 static int frames = 0;
 

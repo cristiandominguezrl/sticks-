@@ -27,7 +27,7 @@ The messages the phone app and a stick send each other.
 - There is no login or PIN: anyone on the Wi-Fi can control the sticks.
 - All messages are JSON text.
 
-This page describes firmware 0.9.44. See [the firmware](../firmware/src/web.cpp) for the
+This page describes firmware 0.9.45. See [the firmware](../firmware/src/web.cpp) for the
 controller implementation and [the mock server](../app/mock/server.mjs) for the simulated
 sticks. The interface is version 2. Older controllers may omit newer fields.
 
@@ -53,7 +53,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
   "sticks": [
     {
       "id": "a0b76530c1f4", "slot": 1, "name": "Stick 1", "online": true, "seenAgo": 0,
-      "rssi": -48, "ip": "192.168.8.101", "fw": "0.9.44", "group": "main", "leds": 389, "direction": "up",
+      "rssi": -48, "ip": "192.168.8.101", "fw": "0.9.45", "group": "main", "leds": 389, "direction": "up",
       "uptime": 2880, "restarts": 0, "own": { "color": "pink" }
     }
   ],
@@ -85,6 +85,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `blur` | number | How many pictures, spread over one frame, are averaged into each frame the strip shows (motion blur). `1` on a short stick. Up to `3` on a long stick, fewer while working them out would slow the frame rate; Firmware 0.9.8 and later |
 | `supply` | number | Current budget in milliamps |
 | `webdog` | object | Local web server health checks, including `probes`, `misses` and `serverRestarts` |
+| `log` | object | This stick's logbook, kept through restarts and updates: `on` and `lit` (seconds powered and seconds showing light, over its whole life), `fx`, `song`, `game` and `desk` (the lit seconds, by what was showing), `starts` (how many times it started, by cause: `power`, `restart`, `crash`, `brownout`, `other`) and `last` (the cause of this start). See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
 | `draw_ms` | number | How long this stick takes to work out one frame, in milliseconds, smoothed. Firmware 0.9.8 and later |
 | `stream` | object | Live frames on this stick: `{ "on", "frames", "dropped", "bad", "seq", "ago", "max" }`. See [Live frames](#live-frames). Firmware 0.9.1 and later |
 | `dmx` | object | A lighting desk on this stick: `{ "state", "protocol", "universe", "address", "mode", "packets", "others", "bad", "polls", "ago", "channels" }`. See [Lighting desks](#lighting-desks). Firmware 0.9.13-dmx and later |
@@ -116,7 +117,7 @@ when the lights change. Favorites and Scenes were browser features and are no lo
 
 ### Effect IDs
 
-The [effect library](../app/web/js/effects.js) defines the IDs and color palette. In 0.9.44
+The [effect library](../app/web/js/effects.js) defines the IDs and color palette. In 0.9.45
 the stick understands these values for `effect`.
 
 | Type | IDs |
@@ -145,7 +146,7 @@ the stick understands these values for `effect`.
 | `leds` | number | Number of LEDs on the strip, 1 to 1200 |
 | `direction` | string | `"up"` if pixel 0 is at the bottom of the stick, `"down"` if it is at the top |
 | `uptime` | number | Seconds since the stick started |
-| `restarts` | number | Count of restarts. The firmware always sends `0` |
+| `restarts` | number | Count of restarts. The firmware always sends `0`; a stick's own starts are counted in its `log` (top level) |
 | `stream` | boolean | `true` while the stick shows live frames from a computer. Other sticks learn it from the heartbeat, so it can lag by half a second. Firmware 0.9.1 and later |
 | `dmx` | object | The stick's desk setting: `{ "desk", "mode", "universe", "address", "auto", "state", "on" }`. `desk` is `"off"`, `"auto"` or `"desk"`; `mode` `"standard"` or `"extended"`; `address` the first channel; `auto` is `true` while that is the default for its number; `state` as in [Lighting desks](#lighting-desks); `on` is `true` while the desk decides what it shows. Firmware 0.9.13-dmx and later |
 | `own` | object | Overrides of the group's `effect`, `color`, `brightness`, `speed` or `on` setting. Empty when the stick follows the group. A stick can stay on while the group is off, or off while the group is on. The individual power override ends on restart. |
@@ -170,7 +171,7 @@ The app opens `ws://<stick>/ws?c=<clientId>`. `clientId` is a short id the app m
 phone. When the connection opens the app sends `{"t":"hello","c":"p-3fa9c1"}` and the stick
 answers with a `hello` that carries the whole state.
 
-Every message has a `t` field that names its type. In 0.9.44, a message from the app may be
+Every message has a `t` field that names its type. In 0.9.45, a message from the app may be
 up to 6144 bytes. Keep messages for earlier releases within 2048 bytes.
 
 ### Stick to app
@@ -412,6 +413,11 @@ them with `--group2 6` to put stick 6 in a second group, *Group 2*.
 | `POST http://<stick ip>/api/ota?sig=<signature>&v=<version>` with the firmware file as the raw body | Any time | Installs a firmware file sent from the phone. `sig` is the release's signature, as in the feed (base64, URL-encoded). `{"ok":true,"bytes":1264576}`, and the stick restarts into the new firmware, on trial (see [Firmware updates](#firmware-updates)). Without `sig`, a released build answers status 403 and `{"ok":false,"error":"unsigned"}`, except in the first two minutes after it was plugged in; a build made on a computer takes the file. On failure, status 500 and `{"ok":false,"error":…}`: `badSignature`, `badHash` or `updateFailed` |
 | `GET http://<stick ip>/api/update` | Any time | What this stick knows about updates. See [Firmware updates](#firmware-updates). From 0.9.30 |
 | `POST http://<stick ip>/api/update` with body `{"action":"check"}`, `{"action":"install"}` or `{"channel":"beta"}` | Any time | Looks at sticks.party now, installs the newest version it found, or changes the channel (`"stable"` or `"beta"`). The answer is the same object as `GET`, with `ok`, and `error` when refused: `busy`, `noUpdate` or `badRequest`. From 0.9.30 |
+| `GET http://<stick ip>/api/fleet` | Any time | This stick's logbook and whether it checks in with sticks.party. See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
+| `POST http://<stick ip>/api/fleet` with body `{"share":true}`, `{"share":false}` or `{"action":"checkin"}` | Any time | Switches check-ins on or off (kept on the stick; off until someone switches it on), or checks in now. The answer is the same object as `GET`, with `ok`, and `error` when refused: `off` (check-ins are off), `offline` (not on a router) or `badRequest`. From 0.9.45 |
+| `GET http://<stick ip>/api/link` | Any time | Whether this stick is linked to an account. See [Linking a stick to an account](#linking-a-stick-to-an-account). From 0.9.45 |
+| `POST http://<stick ip>/api/link` with body `{"action":"show"}`, `{"action":"answer","code":"052"}` or `{"action":"stop"}` | Any time | Shows three colors on the stick, and trades the right answer for a ticket. The answer can let a phone in for [control from afar](#control-from-afar). From 0.9.45 |
+| `GET http://<stick ip>/api/far`, `DELETE http://<stick ip>/api/far/<phone id>` | Any time | The phones that control this stick from afar, and forgetting one. See [Control from afar](#control-from-afar). From 0.9.45 |
 | `POST http://<stick ip>/api/songs` with a song file as the raw body | Any time | Stores songs on the stick, where they stay through firmware updates. The file is made by `firmware/tools/parade_bake.py --blob`; [`firmware/tools/songs_send.py`](../firmware/tools/songs_send.py) makes and sends it. `{"ok":true,"bytes":…}`, and the stick restarts with the new songs. A damaged, cut or too-big file is refused with status 400 and the old songs stay. Status 409 and `"playing"` or `"updating"` while a song plays or an update runs. From 0.9.34 |
 | `DELETE http://<stick ip>/api/songs` | Any time | Removes the stored songs; the stick restarts. Refused like `POST`. From 0.9.34 |
 | `POST /api/setnet` with body `{}` | Setup mode | A name and password for the set's own network, made up by the stick and not saved yet: `{"ok":true,"ssid":"Sticks! Party","pass":"mangodisco42"}`. The phone shows them before the setup network goes away |
@@ -500,6 +506,251 @@ rules for uploading a file by hand.
   updated after it rejoins.
 - A file picked by hand goes to `/api/ota`. The app reads the version from the ESP-IDF app
   descriptor or file name and adds it as `v`.
+
+## The logbook and check-ins
+
+From 0.9.45. What it is for, in plain words, is in [`fleet/`](../fleet/).
+
+**The logbook** is always kept. Each stick counts the seconds it has been powered, the seconds it
+has shown light and what kind of light, and how it started each time. It is stored on the stick
+(soon after each start, then every five minutes while it changes, every thirty during a song or a
+game) and survives restarts and updates. It holds nothing about people or places. It is the `log`
+object in `/api/system` and in `GET /api/fleet`.
+
+**Check-ins** are off until someone switches them on with `POST /api/fleet {"share":true}`. A
+stick that shares sends one `POST http://sticks.party/fleet/checkin` 30 seconds after it joins a
+router and then every half hour or so (the server's answer says when, between 10 minutes and a day;
+hourly if it does not say).
+Misses are tried again after 1, 5 and 30 minutes, then hourly. A check-in waits while a song, a
+game, a lighting desk, live frames or an update is running, while less than 58 KB of memory is
+free, and on the sticks' own Wi-Fi.
+
+The body is everything a check-in says. There is no name, no network name, no address and
+nothing anyone typed:
+
+```json
+{ "v": 1, "id": "a0b76530c1f4", "seq": 7, "fw": "0.9.42", "slot": 3, "group": "main", "leds": 597,
+  "channel": "stable", "release": true, "up": 3605, "rssi": -58, "heap": 81064, "heapMin": 45428,
+  "log": { "on": 90000, "lit": 40000, "fx": 30000, "song": 8000, "game": 1500, "desk": 500,
+           "starts": { "power": 12, "restart": 4, "crash": 1, "brownout": 0, "other": 0 }, "last": "power" } }
+```
+
+`rolledBack` is added when the stick went back from a version by itself. `seq` goes up by one
+with every check-in.
+
+The sticks have no TLS, so a check-in travels as plain `http`, like the update feed: anyone on
+the way can read it, which is why nothing personal is in one. Nobody can fake one or send an old
+one again:
+
+- Each stick makes its own ECDSA P-256 key pair the first time it checks in. The private key
+  stays on the stick. `X-Sticks-Key` carries the public key (base64 of x and y, 64 bytes) and
+  `X-Sticks-Sig` the signature of the body's SHA-256 (base64 of r and s, 64 bytes).
+- The server remembers the first key it sees for a stick and refuses any other (status 403).
+- The server refuses a `seq` it has already had (status 409, with the `seq` it has reached, which
+  the stick then counts on from).
+
+The server answers `{"ok":true,"next":3600}`, with `"linked":true` for a stick that is linked to an
+account. When the stick may not report (its owner chose not to share, or unlinked it) the answer is
+`{"ok":true,"linked":…,"share":false,"next":86400}`: nothing of the check-in is kept, and the stick
+stops sending them. It notes the town the connection comes from, as
+Cloudflare reports it, and does not keep the address.
+
+`GET /api/fleet` on a stick answers:
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `share` | boolean | Check-ins are switched on |
+| `linked` | boolean | The stick is linked to an account, as it last heard. From 0.9.45 |
+| `state` | string | `idle` or `checking` |
+| `last` | object or null | The last check-in since this start: `ok`, `error` (`noInternet`, `refused`, `otherKey`, `again`, `noKey`, `tooLong` or empty) `ago` in seconds, and `stack`, the bytes of stack its task had to spare |
+| `key` | string | This stick's public key, as sent in `X-Sticks-Key`, or empty before its first check-in |
+| `seq` | number | The number of its latest check-in |
+| `log` | object | The logbook, as in `/api/system` |
+
+## Linking a stick to an account
+
+From 0.9.45. A person links a stick to their Sticks! account by showing that they can see it. The
+stick learns nothing about the account, only that it is linked and whether it may report.
+
+1. The app sends `{"action":"show"}`. The stick shows three of six colors for 60 seconds, as three
+   equal parts, never one color twice side by side. The answer has `seconds`.
+2. The app asks for the top, the middle and the bottom one, and sends them as three digits, the
+   bottom one first: `{"action":"answer","code":"052"}`. The digits are 0 red, 1 yellow, 2 green, 3 blue, 4 pink,
+   5 white. There is one try. The right answer brings `{"ok":true,"ticket":"L1.…"}`.
+3. The app opens `https://sticks.party/link/#t=<ticket>`, with several tickets separated by commas.
+   What follows `#` stays in the browser. The page says what a linked stick
+   reports, signs the person in, and sends the tickets to the server ([`fleet/`](../fleet/)).
+4. The stick asks the server a few times over the next two hours whether it was linked.
+
+`{"action":"stop"}` puts the colors away. Values of `error` from `POST /api/link`:
+
+| `error` | Meaning |
+| --- | --- |
+| `busy` | A song, a game, a lighting desk, live frames or an update is running |
+| `wrongColors` | Not the colors it showed. With `seconds`, how long until it shows new ones; without, it shows them when asked |
+| `locked` | Too soon after a wrong answer, with `seconds`. The first two misses in a row cost no wait; the third costs 30 seconds, and each one after it twice as long, up to a day |
+| `noColors` | It is not showing any: the minute is over, or this was the second answer |
+| `failed` | It could not make a ticket |
+| `badRequest` | The request body was not understood |
+
+`GET /api/link` answers `linked`, `share` and `showing` (booleans), with `seconds` while the colors
+show and `locked` (seconds) while it waits.
+
+**A ticket** is `L1.<chip id>.<ticket number>.<stick number>.<time>.<key>.<signature>`. The time is
+in unix seconds, or 0 when the stick does not know it. The key is the one the stick signs its
+check-ins with, and the signature covers everything before its dot; both are base64url. Each ticket
+links a stick once, and is good for an hour when it has a time.
+
+**The stick's question** is `POST http://sticks.party/fleet/linked` with the body
+`{"v":1,"id":"a0b76530c1f4","ask":"linked"}`, signed like a check-in. The answer is
+`{"ok":true,"linked":true,"share":false,"next":86400,"owner":"9f2c41d07be5a386","ticket":12}`. `owner`
+stands for the person: it says nothing about them, is another one on every stick, and changes when the
+stick is linked to somebody else. `ticket` is the number of the last ticket that linked the stick. The
+answer to a linked stick's check-in has both too. A stick asks after it handed out a ticket, and once a
+day while the server says `share` is false. The pages always link with it true. Switching check-ins off
+by hand (`POST /api/fleet {"share":false}`) stops the question too, until the stick is linked again.
+
+## Control from afar
+
+From 0.9.45. What it is for, in plain words, is in [`far/`](../far/).
+
+A stick that has let at least one phone in keeps one WebSocket open to the relay at
+`ws://sticks.party/far/stick?id=<stick id>` (plain http, port 80). A phone opens
+`wss://sticks.party/far/app?stick=<stick id>`. The relay passes sealed frames between the two.
+What a phone sends inside them is what it sends on the stick's own WebSocket at home.
+
+### Keys and formats
+
+Everything is P-256. A public key is 64 raw bytes, x then y. A signature is 64 raw bytes, r then
+s, ECDSA over SHA-256 of the text given below as UTF-8. In JSON both are base64 with padding (88
+characters).
+
+A phone has two key pairs: one signs, one is for key agreement. So does a stick. A phone's short
+name, `pid`, is the first 8 bytes of SHA-256 of its signing public key, as 16 hex digits.
+
+The secret a stick and a phone share is the x coordinate (32 bytes) of ECDH between the stick's
+agreement key and the phone's agreement key.
+
+### Letting a phone in, at home
+
+A phone is let in with the answer to the linking colors
+([Linking a stick to an account](#linking-a-stick-to-an-account)), from the same network. The answer
+carries the phone's public keys and the reply the stick's:
+
+```json
+{"action":"answer","code":"052","far":{"sign":"<key>","agree":"<key>","label":"iPhone"}}
+{"ok":true,"ticket":"L1.…","far":{"id":"a0b76530c1f4","sign":"<key>","agree":"<key>","phone":"<pid>"}}
+```
+
+`label` is up to 24 bytes and is only shown to people. When the phone could not be let in, the reply's
+`far` is `{"error":…}`: `badKey`, `full` (8 phones) or `failed`. The ticket is good all the same. A
+reply with no `far` comes from firmware without control from afar.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/far` | `{"line":"off"|"waiting"|"connecting"|"proving"|"on","why":…,"up":seconds,"listening":n,"sign":<key>,"agree":<key>,"phones":[{"id":<pid>,"label":…,"when":unix seconds}]}` |
+| `DELETE /api/far/<pid>` | `{"ok":true}`: the stick forgets that phone and its line to the stick closes. |
+
+A phone works from afar once the ticket it came with has linked the stick. Until then the stick keeps it
+aside, in memory only (`GET /api/far` says `"aside":true`), and it can do nothing. The stick asks the
+accounts server ten seconds after giving out a ticket, and again less and less often. `POST /api/link`
+with `{"action":"linked"}` has it ask at once, at most every three seconds; the reply is
+`{"ok":true,"in":["<pid>"],"aside":true}`, with the phones let in so far. A stick that restarts forgets
+the phone it kept aside, and its colors have to be tapped again. A ticket nobody used, or one refused
+because the stick is somebody else's, lets no phone in. The accounts server never sees a phone's keys.
+The stick forgets phones by what that server says of the link:
+
+- Unlinked: every phone, as soon as the stick hears of it.
+- Linked to somebody else (`owner` in the answer changed): every phone let in before the latest ticket.
+
+It hears of either with its next check-in, about half an hour at most while it is on a router.
+
+It is one stick at a time. A stick never passes a phone on to the other sticks of its group: what
+sticks tell each other is not signed, so a stick cannot vouch for a phone. A phone uses the same two
+key pairs with every stick, so its `pid` is the same on all of them. A command for the group still
+reaches every stick in it through the one with a line.
+
+### The relay
+
+Text messages, one JSON object each, at most 24,576 characters.
+
+1. The relay opens with `{"t":"who","n":<16 random bytes, base64>}`.
+2. A stick answers `{"t":"me","key":<its signing key>,"sig":…,"phones":[<signing key>, …]}`,
+   signing `"sticks-far stick v1\n<stick id>\n<n>"`. At most 8 phones.
+   A phone answers `{"t":"me","key":<its signing key>,"sig":…}`, signing
+   `"sticks-far phone v1\n<stick id>\n<n>"`.
+3. The relay answers `{"t":"ok"}` or closes the line.
+
+After that:
+
+| From | Message | Meaning |
+| --- | --- | --- |
+| relay to stick | `{"t":"open","p":<pid>}` | that phone has a line now |
+| relay to stick | `{"t":"from","p":<pid>,"m":<frame, base64>}` | a frame from it |
+| relay to stick | `{"t":"shut","p":<pid>}` | it left |
+| stick to relay | `{"t":"to","p":<pid>,"m":<frame, base64>}` | a frame for it |
+| stick to relay | `{"t":"phones","phones":[…]}` | the list changed; a phone no longer on it loses its line |
+| phone to relay, relay to phone | `{"t":"m","m":<frame, base64>}` | a frame |
+
+A phone that asks for a stick with no proved line gets `404 {"ok":false,"error":"offline"}`
+instead of a WebSocket. One phone has one line to a stick: a second line with the same key
+replaces the first.
+
+Close codes: `4401` bad signature, `4403` not this stick's key, or a phone the stick does not
+name, `4408` no proof within 15 seconds, `4409` replaced by a newer line, `4410` the stick's line
+went away, `1007` not understood, `1009` too long.
+
+A stick with no phone left keeps no line. So the last phone a stick forgets sees the stick's line
+go away (`4410`, then `offline`), not `4403`. `4403` reaches a forgotten phone only while another
+phone keeps the stick's line up.
+
+`POST https://sticks.party/far/presence` with
+`{"key":<phone signing key>,"at":<unix seconds>,"ids":[<stick id>, …],"sig":…}`, signing
+`"sticks-far presence v1\n<at>\n<ids joined by commas>"`, answers `{"ok":true,"on":[<stick id>, …]}`:
+the sticks among those (at most 32) that have a line open and name this phone. `at` may be off by
+two minutes. Errors: `400 bad`, `401 clock`, `401 sig`.
+
+### Frames
+
+A frame is binary. Its first byte says what it is.
+
+| Frame | Sent by | When |
+| --- | --- | --- |
+| `01`, then 16 random bytes `Ns` | stick | on `open` |
+| `02`, then 16 random bytes `Np` | phone | on receiving `01`; once per line |
+| `03`, then `n` (4 bytes, big-endian), ciphertext, tag (16 bytes) | either | after that |
+
+The two keys of a session are HKDF-SHA256 with the shared secret as input key, `Ns` then `Np`
+(32 bytes) as salt, and as info the ASCII text `sticks-far v1 phone to stick` or
+`sticks-far v1 stick to phone`, 32 bytes out each.
+
+A sealed frame is AES-256-GCM: the nonce is 8 zero bytes then `n`, the additional data is the
+frame's first 5 bytes. `n` counts up from 1 in each direction. A frame whose `n` is not above the
+last one taken is dropped, and so is one that does not open. A new line starts a new session.
+
+The longest text a stick seals is 16,384 bytes; the longest it takes from a phone, about 3,400.
+
+### Inside the frames
+
+JSON, as on the stick's own WebSocket.
+
+A phone starts with `{"t":"hello","c":<its client id>}`. The stick answers
+`{"t":"hello","far":true,"system":{"api":…,"self":…,"scene":{…},"sticks":[…],"group":{…},"groups":[…],"playing":bool}}`,
+the part of the state the Effects screen shows, or `{"t":"busy"}` when its memory is short: ask
+again in a few seconds. The phone may ask again at any time.
+
+Commands a stick takes from afar: `set`, `global`, `match`, `useGroup`, `recall`, and `show` with
+`"stop":true` and no `song`. A command with a `seq` is answered `{"t":"ack","seq":n}` or
+`{"t":"nack","seq":n}`. Any other command is answered `{"t":"nack","seq":n,"why":"home"}`.
+
+While a phone has a session the stick tells it `{"t":"scene","scene":{…}}` and
+`{"t":"sticks","sticks":[…],"group":{…},"groups":[…]}` when they change, whoever changed them,
+at most four times a second for the scene and once in three seconds for the sticks. These carry
+no `by`, `seq` or `clear`: each one is the state as it stands, and `scene.rev` orders them.
+
+Two things a phone at home gets and a phone afar does not. The stick sends no `ping` afar: the
+phone checks the line itself. And `playing` comes only in `hello`, so a phone that stops a song
+asks `hello` again to see that it stopped.
 
 ## Games on the sticks
 

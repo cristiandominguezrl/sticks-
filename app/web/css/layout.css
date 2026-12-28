@@ -101,7 +101,7 @@ html,body { overflow:hidden }
  #device .sheet--full{scroll-padding-bottom:40px}
  #device .screen .live-player{position:relative}
 }
-#s-effects{overflow-anchor:none}
+#s-effects,#s-manage{overflow-anchor:none}
 #device .panel .fx-library button{font-size:15px;letter-spacing:-.035em;padding-inline:1px;white-space:nowrap}
 #device .zoom-stick{display:grid;place-items:center;height:44px;width:44px;flex:none;padding:0;border:0;background:transparent;color:var(--ink)}
 #device .zoom-stick svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}

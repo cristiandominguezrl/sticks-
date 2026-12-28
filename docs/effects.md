@@ -14,7 +14,7 @@ Every effect in the app, family by family, and the four cues.
 
 ## Where this stands
 
-These are the effects in firmware 0.9.44: 64 in all. The app shows them as one list, grouped by
+These are the effects in firmware 0.9.45: 64 in all. The app shows them as one list, grouped by
 family.
 
 | Family | Effects | What it is |

@@ -49,6 +49,8 @@ static uint64_t nowMs() {
   return ms;
 }
 
+uint32_t unixNow() { return (uint32_t)(nowMs() / 1000); }
+
 static void onSync(struct timeval* tv) {
   take((uint64_t)tv->tv_sec * 1000 + tv->tv_usec / 1000, INTERNET);
 }

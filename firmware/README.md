@@ -41,7 +41,7 @@ The program that runs on the controller board inside each stick, an Adafruit Spa
 
 ## Where this stands
 
-The current version is [0.9.44](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.44).
+The current version is [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45).
 It includes the control app. See the [changelog](../CHANGELOG.md) for earlier releases.
 
 | | Part | Where it stands |
@@ -260,7 +260,7 @@ Build settings, in [`platformio.ini`](platformio.ini):
 | LED data pin | 32 |
 | Boot button pin | 0 |
 | Microphone pins | 23 (clock), 10 (word select), 9 (data) |
-| LEDs per stick | 389. Can be changed per stick in the app, up to 1200 |
+| LEDs per stick | 600 until it is set in the app, up to 1200. A 5 ft stick with two reels has about 600 |
 | Current limit | 2600 mA up to 600 LEDs, 3000 mA above (`src/model.h`) |
 | Strip direction | Pixel 0 at the bottom. Can be changed per stick in the app |
 

@@ -85,6 +85,8 @@ slowly and one is missing. See the [app guide](app/README.md) for more ways to t
   sticks already set up give them the login when you add them.
 - A lighting desk can drive them as fixtures, over Art-Net or sACN ([DMX](docs/dmx.md)).
 - A computer can send them a light show, frame by frame ([Light shows](docs/light-shows.md)).
+- Linked to a Sticks! account, a stick shows up on your account page, and an iPhone can control it
+  from anywhere ([Control from afar](far/)). This needs version 1.1 of the iPhone app.
 - Coming soon: Sticks! Composer, a Mac app that writes and plays those shows, and an integration
   for Home Assistant. Neither is available yet.
 
@@ -96,7 +98,7 @@ How the app and a stick talk is written down in [`docs/interface.md`](docs/inter
 
 ## But you can build your own!
 
-The current version is [0.9.44](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.44),
+The current version is [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45),
 with the web app inside the firmware. See the [changelog](CHANGELOG.md) for what changed
 in each version and [firmware](firmware/#putting-a-released-version-on-a-board) for first-time installation.
 
@@ -105,6 +107,8 @@ in each version and [firmware](firmware/#putting-a-released-version-on-a-board) 
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`app/`](app/) | The control app. The sticks serve it, and it runs against simulated sticks too |
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`docs/website.md`](docs/website.md) | How to use sticks.party: updating, setup, parts, print files and fixture files |
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`firmware/`](firmware/) | Effects, Wi-Fi, the app and synchronization within each group |
+| <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`fleet/`](fleet/) | Linking sticks to accounts, their reports, and the page that shows them |
+| <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`far/`](far/) | The relay between a phone away from home and a linked stick |
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`docs/updates.md`](docs/updates.md) | Signed updates from sticks.party. The app asks before installing |
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`docs/games.md`](docs/games.md) | Five games run on the sticks. Two phones playing against each other have not been tested |
 | <img src="docs/images/slip-working.svg" alt="Working" height="26"> | [`docs/interface.md`](docs/interface.md) | The interface between app and stick, desks and show computers |

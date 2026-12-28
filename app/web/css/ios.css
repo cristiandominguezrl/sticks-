@@ -947,3 +947,25 @@ html.ios.native-chrome #device .screens::after { height: calc(var(--tab-b) + 26p
   html.ios #device .pad--7 { --c: #FFFFFF; }
   html.ios #device .pad--8 { --c: #08080A; color: #F4F4F6; box-shadow: none; }
 }
+
+/* ---------- From afar (js/far.js): the iPhone app reaching a group through the relay ---------- */
+
+/* what is only for a phone afar */
+html:not([data-far]) .far-only { display: none !important; }
+
+/* A stick takes only what changes the light from afar. What needs the phone at home is put away,
+   and a note says so: the Live tab, the group's network and firmware, the sync comet and the
+   restart, the order and the groups, and a stick's own settings. Sync and the listening stick
+   are settings of the light, so they stay. */
+html[data-far] #s-live > :not(.far-only),
+html[data-far] #s-settings .settings-tools > :is([data-tool="network"], [data-tool="firmware"], [data-tool="account"]),
+html[data-far] #s-settings :is(.group-acts, .group-acts-note),
+html[data-far] #s-manage :is([data-act="lineup"], [data-act="group-rename"], [data-act="pick-move"], .at-home, .away, .manage-actions),
+html[data-far] #s-stick :is(.folds, [data-act="identify"]),
+html[data-far] #device [data-fw-offer] { display: none !important; }
+html[data-far] #s-manage .roll-name, html[data-far] #s-stick #one-name { pointer-events: none; }   /* a name is changed at home */
+html.ios[data-far] #device #s-settings .settings-tools > [data-tool="sync"] { border-top: 0; }   /* the first row left */
+html[data-far] #s-settings .g-card { margin: 0 0 14px; }
+
+/* a song plays on the sticks: the one thing to do about it from afar */
+html.ios #device .far-song button { padding: 0 15px; border-radius: 18px; background: var(--yellow); color: #08080A; font-weight: 600; white-space: nowrap; }

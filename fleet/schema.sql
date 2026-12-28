@@ -1,0 +1,136 @@
+-- The Sticks! fleet database (Cloudflare D1). One row per stick, keyed by its chip id, which never
+-- changes and is the same id the stick's own app shows.
+--
+-- A stick's row holds two kinds of thing:
+--   what the stick says about itself in its check-ins (firmware/src/fleet.h), and
+--   what only its builder knows: its number, where it lives, who has it (the inventory).
+-- Apply with: wrangler d1 execute sticks-fleet --remote --file=schema.sql   (safe to run again)
+
+CREATE TABLE IF NOT EXISTS sticks (
+  id TEXT PRIMARY KEY,
+  -- the key this stick signs with, as first seen; a check-in signed with another key is refused
+  pubkey TEXT,
+  confirmed INTEGER NOT NULL DEFAULT 0,      -- 1 once its owner has said this stick and key are right
+  conflict_key TEXT,                         -- another key that claimed to be this stick, and when
+  conflict_at INTEGER,
+  first_seen INTEGER,                        -- times are seconds since 1970, UTC
+  last_seen INTEGER,
+  checkins INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER NOT NULL DEFAULT 0,            -- the number of its latest check-in; an older one is refused
+
+  -- from the latest check-in
+  fw TEXT, channel TEXT, release INTEGER, rolled_back TEXT,
+  slot INTEGER, grp TEXT, leds INTEGER,
+  up INTEGER, rssi INTEGER, heap INTEGER, heap_min INTEGER,
+  on_s INTEGER, lit_s INTEGER, fx_s INTEGER, song_s INTEGER, game_s INTEGER, desk_s INTEGER,
+  starts_power INTEGER, starts_restart INTEGER, starts_crash INTEGER, starts_brownout INTEGER, starts_other INTEGER,
+  last_start TEXT,
+  -- where its internet connection comes out, to the nearest town (never an address)
+  city TEXT, region TEXT, country TEXT, tz TEXT, lat REAL, lon REAL,
+
+  -- the inventory
+  number TEXT, name TEXT, kind TEXT, length_m REAL, lit_m REAL,
+  place TEXT, for_place TEXT, keeper TEXT, status TEXT, built TEXT, note TEXT,
+  parts TEXT,                                -- JSON list
+  history TEXT                               -- JSON list of dated lines
+);
+
+CREATE TABLE IF NOT EXISTS places (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  note TEXT,
+  keeper TEXT,
+  wants INTEGER,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+
+-- Every check-in, so hours and health can be drawn over time.
+CREATE TABLE IF NOT EXISTS checkins (
+  stick TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  fw TEXT, slot INTEGER, grp TEXT,
+  up INTEGER, rssi INTEGER, heap INTEGER, heap_min INTEGER,
+  on_s INTEGER, lit_s INTEGER, fx_s INTEGER, song_s INTEGER, game_s INTEGER, desk_s INTEGER,
+  starts INTEGER, unplanned INTEGER,
+  city TEXT, country TEXT,
+  PRIMARY KEY (stick, at)
+) WITHOUT ROWID;
+
+-- Things worth a line in a stick's story: first seen, new firmware, a crash, a move.
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  stick TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  detail TEXT
+);
+CREATE INDEX IF NOT EXISTS events_stick ON events (stick, at);
+
+-- The whole fleet hour by hour (hours of UTC): what the sticks' check-ins in that hour added. A
+-- check-in tells of the time since the one before it, so an hour's totals trail the clock by up to
+-- one check-in. Kept for ever: this is what months of history are drawn from, and it stays small
+-- (one row an hour) however many sticks there are.
+CREATE TABLE IF NOT EXISTS hours (
+  at INTEGER PRIMARY KEY,                    -- the hour's first second
+  checkins INTEGER NOT NULL DEFAULT 0,
+  sticks INTEGER NOT NULL DEFAULT 0,         -- different sticks heard from in the hour
+  fresh INTEGER NOT NULL DEFAULT 0,          -- of those, heard from for the first time ever
+  on_s INTEGER NOT NULL DEFAULT 0, lit_s INTEGER NOT NULL DEFAULT 0,
+  fx_s INTEGER NOT NULL DEFAULT 0, song_s INTEGER NOT NULL DEFAULT 0, game_s INTEGER NOT NULL DEFAULT 0, desk_s INTEGER NOT NULL DEFAULT 0,
+  -- starts, by cause
+  power INTEGER NOT NULL DEFAULT 0, restart INTEGER NOT NULL DEFAULT 0, crash INTEGER NOT NULL DEFAULT 0, brownout INTEGER NOT NULL DEFAULT 0, other INTEGER NOT NULL DEFAULT 0
+);
+
+-- Each firmware version day by day (days of UTC): what the check-ins of sticks on it added that
+-- day. `steady_s` is the powered time that passed with no restart nobody asked for (a crash, or a
+-- start with no known cause; a power dip is counted apart, it is the supply's doing). `went_back`:
+-- sticks that tried this version and returned to the one before by themselves; they say so for it,
+-- since a version that does not stay up never checks in. One row a version a day, for ever.
+CREATE TABLE IF NOT EXISTS fwdays (
+  fw TEXT NOT NULL,
+  day INTEGER NOT NULL,                      -- the day's first second
+  checkins INTEGER NOT NULL DEFAULT 0,
+  on_s INTEGER NOT NULL DEFAULT 0, steady_s INTEGER NOT NULL DEFAULT 0,
+  crash INTEGER NOT NULL DEFAULT 0, brownout INTEGER NOT NULL DEFAULT 0, other INTEGER NOT NULL DEFAULT 0,
+  went_back INTEGER NOT NULL DEFAULT 0,
+  heap_low INTEGER,                          -- the lowest free memory any stick on it reported that day
+  PRIMARY KEY (fw, day)
+) WITHOUT ROWID;
+
+-- Notes sent to the owner's phone (ntfy), newest last. `stick` is empty for a note about no one
+-- stick. `sent` is 0 while the phone service has not taken it. The text names a stick by its
+-- number only.
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  stick TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,                        -- crash, brownout, wentBack, memory, conflict, newStick, test
+  level TEXT NOT NULL,                       -- high, normal, low
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS alerts_stick ON alerts (stick, kind, at);
+CREATE INDEX IF NOT EXISTS alerts_waiting ON alerts (sent, at);
+
+-- People who linked a stick to their Sticks! account: a copy of what the dashboard shows of them,
+-- brought up to date when they use their account. Gone with their last stick or their account.
+CREATE TABLE IF NOT EXISTS people (
+  id TEXT PRIMARY KEY,                       -- the account's id
+  email TEXT, name TEXT,
+  since INTEGER NOT NULL
+);
+
+-- Which stick is linked to whom. An unlinked stick keeps its line with no person: that is how it
+-- hears that it must stop reporting, and how a ticket used once stays used.
+CREATE TABLE IF NOT EXISTS links (
+  stick TEXT PRIMARY KEY,
+  person TEXT,
+  at INTEGER NOT NULL,                       -- since when (linked, or unlinked)
+  share INTEGER NOT NULL DEFAULT 0,          -- 1: its owner lets it report to the dashboard
+  slot INTEGER,                              -- its number when it was linked
+  key TEXT NOT NULL,                         -- the key its last ticket was signed with
+  ticket INTEGER NOT NULL                    -- that ticket's number; the next must be higher
+);
+CREATE INDEX IF NOT EXISTS links_person ON links (person);

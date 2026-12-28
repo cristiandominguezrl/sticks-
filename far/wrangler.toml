@@ -1,0 +1,26 @@
+# The Sticks! relay for control from afar: one line for each stick, and for each phone that is
+# talking to it. Deploy from this folder with the Cloudflare account that holds sticks.party:
+#   CLOUDFLARE_ACCOUNT_ID=<the account> npx wrangler deploy
+name = "sticks-far"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# On the public site's own name: the sticks cannot use https, and that name already serves them
+# over http. Phones use the same paths over https.
+routes = [
+  { pattern = "sticks.party/far/*", zone_name = "sticks.party" },
+]
+
+# Nothing a phone sends is kept, and that includes logs.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "FAR"
+class_name = "Far"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Far"]         # the kind of Durable Object the free plan includes

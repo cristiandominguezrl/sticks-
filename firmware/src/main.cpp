@@ -6,9 +6,12 @@
 // See ../README.md for what has and has not been tried on a board.
 #include <Arduino.h>
 
+#include "account.h"
 #include "audio.h"
 #include "liveplay.h"
 #include "effects.h"
+#include "far.h"
+#include "fleet.h"
 #include "fwupdate.h"
 #include "gameplay.h"
 #include "lights.h"
@@ -89,6 +92,9 @@ void setup() {
   parade::loadSongs();               // the stick's own songs, kept through updates (songstore.h)
   pinMode(STICK_BUTTON_PIN, INPUT_PULLUP);
   state::begin();
+  fleet::begin();                    // the logbook: counts this start (fleet.h)
+  account::begin();                  // linking to its owner's account (account.h)
+  far::begin();                      // control from afar: the phones that may, if any (far.h)
   wallclock::begin();
   lights::begin();
   net::begin();
@@ -102,6 +108,8 @@ void loop() {
   button();
   net::loop();
   fwupdate::loop();
+  fleet::loop();
+  far::loop();
   wallclock::loop();
   web::loop();
   gameplay::loop();

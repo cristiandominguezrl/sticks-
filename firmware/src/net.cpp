@@ -1,4 +1,5 @@
 #include "net.h"
+#include "fleet.h"
 
 #include <atomic>
 #include <DNSServer.h>
@@ -879,7 +880,7 @@ static void readyTick(uint32_t now) {
 }
 
 void loop() {
-  if (restartAt && (int32_t)(millis() - restartAt) >= 0) { state::saveNow(); ESP.restart(); }
+  if (restartAt && (int32_t)(millis() - restartAt) >= 0) { state::saveNow(); fleet::saveNow(); ESP.restart(); }
   static uint32_t dnsCheckedAt = 0;
   if (millis() - dnsCheckedAt >= 1000) { dnsCheckedAt = millis(); keepIPv4NameServers(); }
   if (benchAsked && !benching) benchBegin();
