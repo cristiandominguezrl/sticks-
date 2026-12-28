@@ -941,6 +941,14 @@ export function move(id, toIndex) {
   send({ t: 'order', order: S.sticks.map((x) => x.id) });
   emit('order');
 }
+// Put the sticks back in an order they had, for Undo. A stick that is new since then stays where it is, after the others.
+export function setOrder(ids) {
+  const rank = (st) => { const i = ids.indexOf(st.id); return i < 0 ? ids.length : i; };
+  const back = S.sticks.map((st, i) => [st, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([st]) => st);
+  S.sticks.splice(0, S.sticks.length, ...back);
+  send({ t: 'order', order: S.sticks.map((x) => x.id) });
+  emit('order');
+}
 export function reverse() { S.sticks.reverse(); send({ t: 'order', order: S.sticks.map((x) => x.id) }); emit('order'); }
 export function checkSweep() {
   if (paused()) return;

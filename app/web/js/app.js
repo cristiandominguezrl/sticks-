@@ -613,11 +613,11 @@ function renderRoll() {
       <button class="pick" type="button" role="checkbox" aria-checked="false" data-act="pick" aria-label="Pick ${esc(st.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="roll-bar" aria-hidden="true"></span>
       <span class="roll-num" aria-hidden="true">${num2(st.num)}</span>
-      <span class="roll-main">
-        <input class="roll-name" value="${esc(st.name)}" aria-label="Name of stick ${st.num}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+      <button class="roll-main" type="button" data-act="open">
+        <span class="roll-name">${esc(st.name)}</span>
         <span class="roll-sub"></span>
-      </span>
-      <button class="round round--small" type="button" data-act="open" aria-label="${esc(st.name)} details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </button>
+      <button class="round round--small" type="button" data-act="open" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </li>`).join('');
   }
   for (const li of $$('.roll-row', ol)) {
@@ -628,8 +628,8 @@ function renderRoll() {
     li.classList.toggle('is-blink', st.blink > 0);
     li.classList.toggle('in-show', st.online && st.stream);
     $('.roll-sub', li).textContent = rollSub(st);
-    const inp = $('.roll-name', li);
-    if (document.activeElement !== inp && inp.value !== st.name) inp.value = st.name;
+    const name = $('.roll-name', li);
+    if (name.textContent !== st.name) name.textContent = st.name;
     const pick = $('.pick', li);
     pick.setAttribute('aria-checked', String(S.target.has(st.id)));
     pick.disabled = !st.online || store.paused();
@@ -1246,9 +1246,9 @@ function renderStick() {
       <div><dt>ID</dt><dd class="mono">${st.id}</dd></div>`;
   const html = `
     <p class="one-num" aria-hidden="true">${num2(st.num)}</p>
-    <div class="field">
-      <label class="lab" for="one-name">Name</label>
-      <input id="one-name" class="one-name" value="${esc(st.name)}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <div class="field one-title">
+      <h2 class="one-name">${esc(st.name)}</h2>
+      <button class="one-pen" type="button" data-act="rename-stick" aria-label="Rename ${esc(st.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8M2.5 13.5l.7-3.3 8-8a1.4 1.4 0 0 1 2 0l.6.6a1.4 1.4 0 0 1 0 2l-8 8z"/></svg></button>
     </div>
     <p class="one-state">${state}<span class="dim">Position ${pos} of ${S.sticks.length}</span></p>
     <div class="one-actions">
@@ -2357,30 +2357,50 @@ function confirmNote({ title, text, yes, tape = '#ff2d95' }) {
 }
 
 // ---------- Line-up sheet ----------
+// Every stick of the group is on the screen at once, in up to three rows, so there is nothing to
+// scroll. A stick moves only after a press of LU_HOLD ms: a swipe or a brush across the row moves
+// nothing. A tap flashes the stick and picks it for the two Move buttons.
 
-const lu = { open: false, items: [], slot: 34, drag: null };
+const LU_HOLD = 230, LU_PER_ROW = 12, LU_UNDO = 30;
+const lu = { open: false, items: [], slot: 0, rowH: 0, per: 1, rows: 1, drag: null, undo: [], selected: null };
+const luAt = (i) => ({ x: (i % lu.per) * lu.slot, y: Math.floor(i / lu.per) * lu.rowH });
+const luOrder = () => S.sticks.map((st) => st.id);
+// Keep the order as it was before a change, for Undo.
+function luKeep(before) {
+  if (before.join() === luOrder().join()) return;
+  lu.undo.push(before);
+  if (lu.undo.length > LU_UNDO) lu.undo.shift();
+  if (lu.open) lineupSelection();
+}
+function luStep(id, delta) {
+  const i = S.sticks.findIndex((st) => st.id === id);
+  if (i < 0) return;
+  const before = luOrder();
+  lu.selected = id;
+  store.move(id, i + delta);
+  luKeep(before);
+  placeLineup();
+}
 function openLineup() {
   if (store.paused()) { store.toast('Finish playback or leave the game before changing the order.'); return; }
   store.setLineup(true);
   const el = openSheet(`
     <div class="lu-head">
       <h2 class="h1" id="lu-title">Set the order</h2>
-      <button class="btn btn--yellow btn--small" type="button" data-act="sheet-close">Done</button>
+      <span class="lu-head-acts">
+        <button class="lu-undo" type="button" data-lu-undo hidden>Undo</button>
+        <button class="btn btn--yellow btn--small" type="button" data-act="sheet-close">Done</button>
+      </span>
     </div>
-    <p class="lu-sub">Drag to reorder or choose a stick and its new position.</p>
-    <div class="lu-pages" hidden>
-      <button type="button" data-lu-prev aria-label="Previous sticks">‹</button>
-      <span data-lu-range></span>
-      <button type="button" data-lu-next aria-label="Next sticks">›</button>
-    </div>
+    <p class="lu-sub">Press and hold a stick to pick it up, then drag it to its place.</p>
     <div class="stage stage--lineup" data-stage="lineup">
       <canvas class="light" aria-hidden="true"></canvas>
       <div class="lu-row" data-lu-row role="group" aria-label="Sticks, left to right"></div>
     </div>
     <p class="plain lu-hint" role="status"></p>
-    <div class="lu-jump">
-      <label>Stick<select data-lu-select aria-label="Choose stick"></select></label>
-      <label>Move to<select data-lu-to aria-label="Move to position"></select></label>
+    <div class="lu-nudge">
+      <button class="btn btn--ghost btn--small" type="button" data-lu-step="-1">‹ Move left</button>
+      <button class="btn btn--ghost btn--small" type="button" data-lu-step="1">Move right ›</button>
     </div>
     <div class="lu-actions">
       <button class="btn btn--yellow btn--small" type="button" data-act="lu-check">Test order</button>
@@ -2389,8 +2409,10 @@ function openLineup() {
     </div>`, { cls: 'sheet--full sheet--order', label: 'Order of the sticks', onClose: () => {
       lu.open = false;
       lu.observer.disconnect();
+      if (lu.drag) clearTimeout(lu.drag.timer);
       lu.drag = lu.row = lu.el = null;
       lu.items = [];
+      lu.undo = [];
       delete stages.lineup;
       store.setLineup(false);
     } });
@@ -2400,19 +2422,15 @@ function openLineup() {
   lu.row = $('[data-lu-row]', el);
   lu.open = true;
   lu.slot = 0;
+  lu.undo = [];
+  lu.selected = null;
   lu.observer = new ResizeObserver(() => { if (lu.open) { sizeLineup(); placeLineup(); } });
-  lu.selected = S.sticks[0]?.id;
-  lu.first = 0;
   lu.window = $('.stage--lineup',el);
   lu.observer.observe(lu.window);
-  $('[data-lu-prev]', el).onclick = () => pageLineup(-1);
-  $('[data-lu-next]', el).onclick = () => pageLineup(1);
-  $('[data-lu-select]',el).onchange = e => chooseStick(e.target.value, true);
-  $('[data-lu-to]',el).onchange = e => {
-    if (!lu.selected) return;
-    const next = Number(e.target.value);
-    store.move(lu.selected, next);
-    revealStick(next);
+  for (const b of $$('[data-lu-step]', el)) b.onclick = () => { if (lu.selected) luStep(lu.selected, Number(b.dataset.luStep)); };
+  $('[data-lu-undo]', el).onclick = () => {
+    const before = lu.undo.pop();
+    if (before) store.setOrder(before);
     placeLineup();
   };
   placeLineup();
@@ -2424,115 +2442,104 @@ function lineupButton(st) {
   b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="lu-label" aria-hidden="true"><b></b><span></span></span>';
   lu.row.appendChild(b);
   const identify = () => chooseStick(st.id, true);
+  // The lifted stick follows the finger, and the others make room.
+  const follow = (d) => {
+    const box = lu.row.getBoundingClientRect();
+    const x = Math.max(0, Math.min((lu.per - 1) * lu.slot, (d.x - box.left) * d.scale - d.ox));
+    const y = Math.max(0, Math.min((lu.rows - 1) * lu.rowH, (d.y - box.top) * d.scale - d.oy));
+    b.style.transform = `translate(${x}px,${y}px)`;
+    const idx = Math.min(S.sticks.length - 1, Math.round(y / lu.rowH) * lu.per + Math.round(x / lu.slot));
+    if (idx !== S.sticks.indexOf(st)) store.move(st.id, idx);
+  };
   b.addEventListener('pointerdown', e => {
     if (lu.drag || e.button !== 0 || !e.isPrimary) return;
-    b.setPointerCapture(e.pointerId);
-    lu.drag = { el:b, pointer:e.pointerId, x0:e.clientX, y0:e.clientY,
-      base:S.sticks.indexOf(st)*lu.slot, scale:lu.row.clientWidth/lu.row.getBoundingClientRect().width, moved:false };
+    try { b.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that is already gone */ }
+    const box = lu.row.getBoundingClientRect(), scale = lu.row.clientWidth / box.width || 1, at = luAt(S.sticks.indexOf(st));
+    const d = lu.drag = { el:b, pointer:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, scale,
+      ox:(e.clientX - box.left) * scale - at.x, oy:(e.clientY - box.top) * scale - at.y, before:luOrder(), lifted:false, swiped:false };
+    d.timer = setTimeout(() => {
+      if (lu.drag !== d || d.swiped) return;
+      d.lifted = true;
+      lu.selected = st.id;
+      b.classList.add('is-drag');
+      if (st.online && !store.paused() && S.lineup) store.identify(st.id);
+      follow(d);
+      placeLineup();
+    }, LU_HOLD);
   });
   b.addEventListener('pointermove', e => {
     const d = lu.drag;
     if (!d || d.el !== b || e.pointerId !== d.pointer) return;
-    const dx = (e.clientX - d.x0) * d.scale;
-    if (!d.moved && Math.hypot(dx,(e.clientY-d.y0)*d.scale) < 7) return;
-    d.moved = true;
-    lu.selected = st.id;
-    b.classList.add('is-drag');
-    const x = Math.max(0, Math.min((S.sticks.length - 1)*lu.slot, d.base + dx));
-    b.style.transform = `translateX(${x}px)`;
-    const idx = Math.max(lu.first, Math.min(lu.first + lu.visible - 1, Math.round(x / lu.slot)));
-    if (idx !== S.sticks.indexOf(st)) store.move(st.id, idx);
+    d.x = e.clientX; d.y = e.clientY;
+    if (d.lifted) follow(d);
+    else if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) * d.scale > 10) { d.swiped = true; clearTimeout(d.timer); }
   });
   function end(e) {
     const d = lu.drag;
     if (!d || d.el !== b || d.pointer !== e.pointerId) return;
+    clearTimeout(d.timer);
     lu.drag = null;
-    b.classList.remove('is-drag');
-    placeLineup();
-    if (e.type === 'pointerup' && !d.moved) identify();
+    if (d.lifted) { b.classList.remove('is-drag'); luKeep(d.before); placeLineup(); return; }
+    if (e.type !== 'pointerup') return;
+    if (d.swiped) {          // a swipe moves nothing: point at the line that says how
+      const sub = $('.lu-sub', lu.el);
+      sub.classList.add('is-pulse');
+      setTimeout(() => sub.classList.remove('is-pulse'), 1200);
+    } else identify();
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(event,end);
+  b.addEventListener('contextmenu', e => e.preventDefault());
   // Native button activation from a keyboard or assistive technology.
   b.addEventListener('click', e => { if (e.detail === 0) identify(); });
   b.addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    lu.selected = st.id;
-    store.move(st.id, S.sticks.indexOf(st) + (e.key === 'ArrowLeft' ? -1 : 1));
-    revealStick(S.sticks.indexOf(st));
-    placeLineup();
+    luStep(st.id, e.key === 'ArrowLeft' ? -1 : 1);
     b.focus({preventScroll:true});
   });
   return {st, el:b, view:new StickView($('canvas',b),st)};
 }
 
-// Keep enough width for a finger even when all 32 positions are in use.
-// Numbered destinations provide a single operation across the entire row.
-function revealStick(i) {
-  if (i < lu.first || i >= lu.first + lu.visible) lu.first = Math.floor(i / lu.visible) * lu.visible;
-}
 function chooseStick(id, locate) {
   const st = S.sticks.find(x => x.id === id);
   if (!st) return;
   lu.selected = id;
-  revealStick(S.sticks.indexOf(st));
   placeLineup();
   if (!locate) return;
   if (!st.online) { store.toast(st.name + ' is offline'); return; }
   if (!store.paused() && S.lineup) store.identify(id);
 }
-function pageLineup(delta) {
-  const i = Math.max(0, Math.min(S.sticks.length - 1, lu.first + delta * lu.visible));
-  lu.first = i;
-  chooseStick(S.sticks[i]?.id, false);
-}
 function lineupSelection() {
   const all = S.sticks, n = all.length;
-  if (!all.some(st=>st.id === lu.selected)) lu.selected = all[0]?.id;
-  const select = $('[data-lu-select]',lu.el), pos = $('[data-lu-to]',lu.el);
-  const key = JSON.stringify(all.map(st => [st.id,st.name,st.num,st.online]));
-  if (select.dataset.key !== key) {
-    select.dataset.key = key;
-    select.replaceChildren(...all.map(st => new Option(st.name + (!st.online ? ' · Offline' : ''),st.id)));
-    pos.replaceChildren(...all.map((_,i) => new Option(String(i+1) + ' of ' + n,String(i))));
-  }
-  select.value = lu.selected || '';
-  pos.value = String(all.findIndex(st=>st.id===lu.selected));
-  select.disabled = !n;
-  pos.disabled = n < 2;
-  if (!lu.drag) revealStick(all.findIndex(st=>st.id===lu.selected));
-  lu.first = Math.min(Math.max(0,n - 1),Math.max(0,lu.first));
-  const end = Math.min(n,lu.first+lu.visible);
-  $('.lu-pages',lu.el).hidden = n <= lu.visible;
-  $('[data-lu-prev]',lu.el).disabled = !lu.first;
-  $('[data-lu-next]',lu.el).disabled = end >= n;
-  $('[data-lu-range]',lu.el).textContent = 'Positions ' + (lu.first+1) + '–' + end + ' of ' + n;
-  lu.row.style.transform = 'translateX(' + (-lu.first * lu.slot) + 'px)';
-  for (const {st,el} of lu.items) {
-    const i = all.indexOf(st);
-    el.inert = i < lu.first || i >= end;
-    el.setAttribute('aria-hidden', String(el.inert));
-    el.setAttribute('aria-pressed', String(st.id === lu.selected));
-  }
+  if (!all.some(st=>st.id === lu.selected)) lu.selected = null;
+  const at = all.findIndex(st=>st.id===lu.selected);
+  for (const b of $$('[data-lu-step]', lu.el)) b.disabled = at < 0 || (Number(b.dataset.luStep) < 0 ? at === 0 : at === n - 1);
+  $('[data-lu-undo]', lu.el).hidden = !lu.undo.length;
+  for (const {st,el} of lu.items) el.setAttribute('aria-pressed', String(st.id === lu.selected));
 }
+// Up to twelve sticks stand in one row. More than that share two or three rows evenly.
 function sizeLineup() {
-  const width = lu.window.clientWidth;
-  lu.visible = Math.max(1, Math.min(lu.items.length, Math.floor(width / 58)));
-  lu.slot = Math.max(48, width / lu.visible);
-  lu.row.style.width = (lu.slot * lu.items.length) + 'px';
-  lu.first = 0;
-  revealStick(Math.max(0,S.sticks.findIndex(st=>st.id===lu.selected)));
+  const n = lu.items.length;
+  lu.rows = Math.max(1, Math.ceil(n / LU_PER_ROW));
+  lu.per = Math.max(1, Math.ceil(n / lu.rows));
+  lu.window.style.height = lu.rows > 1 ? (lu.rows * 136) + 'px' : '';
+  lu.slot = lu.row.clientWidth / lu.per;
+  lu.rowH = lu.row.clientHeight / lu.rows;
+  lu.row.classList.toggle('is-narrow', lu.slot < 56);
   for (const {el,view} of lu.items) {
     el.style.width = lu.slot + 'px';
+    el.style.height = lu.rowH + 'px';
     view.resize();
   }
 }
 
 function lineupHint() {
   const lit = S.sticks.find(st => st.blink > 0 && st.online);
+  const picked = S.sticks.find(st => st.id === lu.selected);
   const hint = $('.lu-hint', lu.el);
   const text = store.paused() ? 'Identification is paused during a show.'
     : lit ? `Identifying ${lit.name} · ${lit.lineupMark.name}`
+    : picked ? `${picked.name} · place ${S.sticks.indexOf(picked) + 1} of ${S.sticks.length}`
     : 'Tap a stick to flash it white.';
   if (hint.textContent !== text) hint.textContent = text;
   for (const it of lu.items) it.el.classList.toggle('is-blinking', it.st === lit);
@@ -2542,6 +2549,7 @@ function placeLineup() {
   // Reconcile only when membership changes. Replacing a button mid-drag
   // loses pointer capture when the stick echoes the new order.
   if (lu.items.length !== S.sticks.length || lu.items.some(it => !S.sticks.includes(it.st))) {
+    if (lu.drag) clearTimeout(lu.drag.timer);
     lu.drag = null;
     lu.row.replaceChildren();
     lu.items = S.sticks.map(lineupButton);
@@ -2557,13 +2565,13 @@ function placeLineup() {
     const color = label && st.online ? st.lineupMark.ink : 'var(--ink-2)';
     it.el.style.setProperty('--id-color', color);
     it.el.classList.toggle('is-off', !st.online);
-    it.el.classList.toggle('is-low', i % 2 === 1);
     it.el.setAttribute('aria-label', [st.name, label, `position ${i+1} of ${S.sticks.length}`].filter(Boolean).join(', '));
     it.el.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight');
     $('.lu-label b',it.el).textContent = num2(st.num);
     $('.lu-label span',it.el).textContent = label;
-    if (lu.drag && lu.drag.el === it.el) continue;
-    it.el.style.transform = `translateX(${i*lu.slot}px)`;
+    if (lu.drag && lu.drag.el === it.el && lu.drag.lifted) continue;
+    const at = luAt(i);
+    it.el.style.transform = `translate(${at.x}px,${at.y}px)`;
   }
   lineupHint();
 }
@@ -2696,6 +2704,24 @@ app.addEventListener('click', async (e) => {
     case 'lineup': openLineup(); break;
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
+    // The name is plain text until the pencil is tapped: a touch on the name changes nothing.
+    case 'rename-stick': {
+      const st = store.byId(stickId), field = el.closest('.field');
+      if (!st || !field) break;
+      field.innerHTML = `<label class="lab" for="one-name">Name</label>
+        <input id="one-name" class="one-name" value="${esc(st.name)}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+        <button class="one-pen one-pen--done" type="button" data-act="rename-done">Done</button>`;
+      const inp = $('#one-name', field);
+      inp.focus(); inp.select();
+      break;
+    }
+    case 'rename-done': {
+      const inp = $('#one-name');
+      if (inp) inp.blur();
+      delete $('[data-one-body]').dataset.drawn;
+      renderStick();
+      break;
+    }
     case 'back': go(activePage.parent); break;
     case 'link-open': case 'link-pick': case 'link-color': case 'link-part': case 'link-more': case 'link-done': account.act(act, el); break;
     case 'to-network': go('/settings/network'); break;
@@ -2778,7 +2804,7 @@ app.addEventListener('click', async (e) => {
       reviewUpdate(act);
       break;
     case 'lu-check': store.checkSweep(); break;
-    case 'lu-reverse': store.reverse(); break;
+    case 'lu-reverse': { const before = luOrder(); store.reverse(); luKeep(before); break; }
     case 'help': helpOpen(el.dataset.to); break;
     case 'far-stop-song': store.stopFarSong(); break;
     case 'help-back': helpPrevious(); break;
@@ -2800,9 +2826,8 @@ app.addEventListener('click', async (e) => {
     default:
   }
 });
-// renaming: on the list and on the stick's own screen
+// renaming: on the stick's own screen, after its pencil
 app.addEventListener('change', (e) => {
-  if (e.target.matches('.roll-name')) store.rename(e.target.closest('[data-id]').dataset.id, e.target.value);
   if (e.target.id === 'one-name') store.rename(stickId, e.target.value);
   if (e.target.matches('[data-num]')) { store.setSlot(stickId, Number(e.target.value)); e.target.blur(); }
   if (e.target.matches('#one-dmx-mode')) { store.setDesk(stickId, { mode: e.target.value }); e.target.blur(); }
@@ -2812,10 +2837,9 @@ app.addEventListener('change', (e) => {
   if (e.target.matches('[data-ota-file]') && e.target.files[0]) { store.pickFile(e.target.files[0]); e.target.value = ''; }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.matches('.roll-name, #one-name, #one-leds, #one-dmx-uni, #one-dmx-addr')) e.target.blur();
+  if (e.key === 'Enter' && e.target.matches('#one-name, #one-leds, #one-dmx-uni, #one-dmx-addr')) e.target.blur();
   if (e.key === 'Enter' && e.target.matches('#wifi-pass')) joinWifi(e.target.value);
 });
-app.addEventListener('focusout', (e) => { if (e.target.matches('.roll-name')) setTimeout(renderAll, 0); });
 app.addEventListener('focusout', (e) => { if (e.target.matches('#one-name, #one-leds, #one-dmx-uni, #one-dmx-addr, [data-num]')) setTimeout(() => { delete $('[data-one-body]').dataset.drawn; renderStick(); }, 0); });   // put a refused value back
 
 

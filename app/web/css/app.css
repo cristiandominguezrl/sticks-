@@ -485,7 +485,7 @@ ul, ol { list-style: none; }
   filter: grayscale(1) brightness(0.3);
   transition: filter 0.25s;
 }
-.roll-row:focus-within::after, .roll-row.is-blink::after, .field:focus-within::after { filter: none; animation: strip 1.6s linear infinite; }
+.roll-row.is-blink::after, .field:focus-within::after { filter: none; animation: strip 1.6s linear infinite; }
 @keyframes strip { to { background-position: -200% 0; } }
 .pick { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px; padding: 0; border: 0; background: none; }
 .pick svg { width: 28px; height: 28px; padding: 3px; border-radius: 9px 7px 10px 7px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.34); fill: none; stroke: transparent; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -825,6 +825,15 @@ input[type="range"]:focus-visible::-moz-range-thumb { outline: 2.5px solid var(-
 .field { position: relative; padding-bottom: 12px; }
 .one-name { font-size: 40px; letter-spacing: -0.05em; line-height: 1.05; }
 .one-name:focus-visible { box-shadow: none; }
+/* The name on a row opens the stick. On the stick's page the pencil beside the name starts renaming. */
+button.roll-main { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+span.roll-name { display: block; overflow: hidden; white-space: nowrap; }
+.one-title { display: flex; align-items: center; gap: 10px; }
+h2.one-name { flex: 0 1 auto; width: auto; margin: 0; overflow: hidden; white-space: nowrap; }
+.one-title input.one-name { flex: 1 1 auto; }
+.one-pen { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: #1c1c22; color: var(--ink-2); cursor: pointer; }
+.one-pen svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.one-pen--done { width: auto; padding: 0 15px; border-radius: 19px; background: var(--yellow); color: var(--dark); font-size: 15px; font-weight: 800; }
 .one-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-size: 16px; font-weight: 700; }
 .one-actions, .stack { display: flex; flex-wrap: wrap; gap: 12px 10px; }
 .one-body .h2 { margin-top: 18px; }
@@ -1168,7 +1177,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { outline: 2.5px solid var(-
   :root { --spring: ease-out; }
   .tape-track { animation-duration: 70s; }
   .hero-count.bump .hc-n, .pop,
-  .roll-row:focus-within::after, .roll-row.is-blink::after, .field:focus-within::after { animation: none; }
+  .roll-row.is-blink::after, .field:focus-within::after { animation: none; }
   .sheet--full { animation: fade 0.3s both; }
   .note, .own-note, .show-note, .toast, .banner, .off-tape { animation: fade 0.3s both; }
   .marker.swipe, .marker--in { animation: none; }
