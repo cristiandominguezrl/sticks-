@@ -86,7 +86,7 @@ slowly and one is missing. See the [app guide](app/README.md) for more ways to t
 - A lighting desk can drive them as fixtures, over Art-Net or sACN ([DMX](docs/dmx.md)).
 - A computer can send them a light show, frame by frame ([Light shows](docs/light-shows.md)).
 - Linked to a Sticks! account, a stick shows up on your account page, and an iPhone can control it
-  from anywhere ([Control from afar](far/)). This needs version 1.1 of the iPhone app.
+  from anywhere ([Remote Control](far/)). This needs version 1.1 of the iPhone app.
 - Coming soon: Sticks! Composer, a Mac app that writes and plays those shows, and an integration
   for Home Assistant. Neither is available yet.
 

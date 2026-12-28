@@ -192,7 +192,7 @@ function offPage() {
   // from afar (the iPhone app, through the relay) the sticks take no games: they are played on the sticks' own Wi-Fi
   if (window.SticksNative?.far) return `${gamesHeader(false)}
     <div class="g-card g-off"><p class="g-lead">Games need you at home</p>
-    <p class="g-dim">The games are played on the sticks themselves, with every phone on their Wi-Fi as a controller. From afar you can still switch the sticks on and off and change the effect, color, brightness and speed.</p></div>`;
+    <p class="g-dim">The games are played on the sticks themselves, with every phone on their Wi-Fi as a controller. With Remote Control you can still switch the sticks on and off and change the effect, color, brightness and speed.</p></div>`;
   // the app's demo sticks (no hardware) show effects and pads; a game needs a real stick to run on
   if (window.SticksNative?.demo) return `${gamesHeader(false)}
     <div class="g-card g-off"><p class="g-lead">Games need real sticks</p>
