@@ -60,7 +60,7 @@ On and off, effect, color, brightness, speed, for one stick or its group, recall
 and stopping a song. The phone sees the scene and the sticks change live.
 
 Not from afar: starting songs or games, Live pads, firmware updates, Wi-Fi settings, letting in or
-forgetting a phone. A stick answers those with "that needs you at home".
+forgetting a phone. A stick refuses those, and the app says it isn't available during Remote Control.
 
 ## Memory
 
