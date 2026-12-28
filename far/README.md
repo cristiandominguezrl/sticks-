@@ -1,4 +1,4 @@
-# Control from afar
+# Remote Control
 
 How a phone that is away from home reaches the sticks: change the effect, the color or the
 brightness from anywhere, as long as one stick of the group is plugged in and on its router.
