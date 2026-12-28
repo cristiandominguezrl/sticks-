@@ -48,6 +48,11 @@ for (const [i,st] of S.sticks.entries()) {
 store.move('a',2);
 store.reverse();
 assert.equal(S.sticks.map(st => st.id).join(''),'acb');
+// Undo puts an earlier order back, and a stick it does not know keeps its turn after the others.
+store.setOrder(['b','a']);
+assert.equal(S.sticks.map(st => st.id).join(''),'bac');
+assert.deepEqual(sent.at(-1),{t:'order',order:['b','a','c']});
+store.setOrder(['a','c','b']);
 store.renumber();
 assert.equal(sent.at(-1).t,'renumber');
 receive({t:'sticks', sticks: S.sticks.map((st,i) => stick(st.id,'main',i+1)), group:{id:'main'}});
@@ -85,4 +90,4 @@ hello({ sticks:Array.from({length:32}, (_,i) => stick('id'+i, 'main',i+1)) });
 store.setLineup(true);
 render();
 assert.equal(new Set(S.sticks.map(st => st.col.join(','))).size,32);
-console.log('Order passed for 32 unique patterns, number collisions, moves, reverse, renumbering, identification, offline, reconnect, sweep and exit.');
+console.log('Order passed for 32 unique patterns, number collisions, moves, undo, reverse, renumbering, identification, offline, reconnect, sweep and exit.');

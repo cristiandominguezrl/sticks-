@@ -122,7 +122,7 @@ The fourth tab shows every stick, with the pages below.
 | --- | --- |
 | Network | Check signals, change saved Wi-Fi or set up Away Wi-Fi for the sticks |
 | Firmware | Check for a new version, read the release notes and follow each stick through the update |
-| Set the order | Match each stick to its color and dark bands. Tap to identify one, drag the sticks into order and test the result. |
+| Set the order | Match each stick to its color and dark bands. Tap to identify one. Press and hold a stick to pick it up, then drag it to its place, or use Move left and Move right. Undo takes a change back. Test the result. |
 | Help | Match a light pattern to its meaning or work through a connection problem |
 
 The restart button on the Sticks tab restarts the connected sticks of the selected group.
