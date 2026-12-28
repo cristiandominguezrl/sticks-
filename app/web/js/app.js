@@ -613,11 +613,11 @@ function renderRoll() {
       <button class="pick" type="button" role="checkbox" aria-checked="false" data-act="pick" aria-label="Pick ${esc(st.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="roll-bar" aria-hidden="true"></span>
       <span class="roll-num" aria-hidden="true">${num2(st.num)}</span>
-      <span class="roll-main">
-        <input class="roll-name" value="${esc(st.name)}" aria-label="Name of stick ${st.num}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+      <button class="roll-main" type="button" data-act="open">
+        <span class="roll-name">${esc(st.name)}</span>
         <span class="roll-sub"></span>
-      </span>
-      <button class="round round--small" type="button" data-act="open" aria-label="${esc(st.name)} details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </button>
+      <button class="round round--small" type="button" data-act="open" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </li>`).join('');
   }
   for (const li of $$('.roll-row', ol)) {
@@ -628,8 +628,8 @@ function renderRoll() {
     li.classList.toggle('is-blink', st.blink > 0);
     li.classList.toggle('in-show', st.online && st.stream);
     $('.roll-sub', li).textContent = rollSub(st);
-    const inp = $('.roll-name', li);
-    if (document.activeElement !== inp && inp.value !== st.name) inp.value = st.name;
+    const name = $('.roll-name', li);
+    if (name.textContent !== st.name) name.textContent = st.name;
     const pick = $('.pick', li);
     pick.setAttribute('aria-checked', String(S.target.has(st.id)));
     pick.disabled = !st.online || store.paused();
@@ -1246,9 +1246,9 @@ function renderStick() {
       <div><dt>ID</dt><dd class="mono">${st.id}</dd></div>`;
   const html = `
     <p class="one-num" aria-hidden="true">${num2(st.num)}</p>
-    <div class="field">
-      <label class="lab" for="one-name">Name</label>
-      <input id="one-name" class="one-name" value="${esc(st.name)}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <div class="field one-title">
+      <h2 class="one-name">${esc(st.name)}</h2>
+      <button class="one-pen" type="button" data-act="rename-stick" aria-label="Rename ${esc(st.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8M2.5 13.5l.7-3.3 8-8a1.4 1.4 0 0 1 2 0l.6.6a1.4 1.4 0 0 1 0 2l-8 8z"/></svg></button>
     </div>
     <p class="one-state">${state}<span class="dim">Position ${pos} of ${S.sticks.length}</span></p>
     <div class="one-actions">
@@ -2704,6 +2704,24 @@ app.addEventListener('click', async (e) => {
     case 'lineup': openLineup(); break;
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
+    // The name is plain text until the pencil is tapped: a touch on the name changes nothing.
+    case 'rename-stick': {
+      const st = store.byId(stickId), field = el.closest('.field');
+      if (!st || !field) break;
+      field.innerHTML = `<label class="lab" for="one-name">Name</label>
+        <input id="one-name" class="one-name" value="${esc(st.name)}" maxlength="20" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false">
+        <button class="one-pen one-pen--done" type="button" data-act="rename-done">Done</button>`;
+      const inp = $('#one-name', field);
+      inp.focus(); inp.select();
+      break;
+    }
+    case 'rename-done': {
+      const inp = $('#one-name');
+      if (inp) inp.blur();
+      delete $('[data-one-body]').dataset.drawn;
+      renderStick();
+      break;
+    }
     case 'back': go(activePage.parent); break;
     case 'link-open': case 'link-pick': case 'link-color': case 'link-part': case 'link-more': case 'link-done': account.act(act, el); break;
     case 'to-network': go('/settings/network'); break;
@@ -2808,9 +2826,8 @@ app.addEventListener('click', async (e) => {
     default:
   }
 });
-// renaming: on the list and on the stick's own screen
+// renaming: on the stick's own screen, after its pencil
 app.addEventListener('change', (e) => {
-  if (e.target.matches('.roll-name')) store.rename(e.target.closest('[data-id]').dataset.id, e.target.value);
   if (e.target.id === 'one-name') store.rename(stickId, e.target.value);
   if (e.target.matches('[data-num]')) { store.setSlot(stickId, Number(e.target.value)); e.target.blur(); }
   if (e.target.matches('#one-dmx-mode')) { store.setDesk(stickId, { mode: e.target.value }); e.target.blur(); }
@@ -2820,10 +2837,9 @@ app.addEventListener('change', (e) => {
   if (e.target.matches('[data-ota-file]') && e.target.files[0]) { store.pickFile(e.target.files[0]); e.target.value = ''; }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.matches('.roll-name, #one-name, #one-leds, #one-dmx-uni, #one-dmx-addr')) e.target.blur();
+  if (e.key === 'Enter' && e.target.matches('#one-name, #one-leds, #one-dmx-uni, #one-dmx-addr')) e.target.blur();
   if (e.key === 'Enter' && e.target.matches('#wifi-pass')) joinWifi(e.target.value);
 });
-app.addEventListener('focusout', (e) => { if (e.target.matches('.roll-name')) setTimeout(renderAll, 0); });
 app.addEventListener('focusout', (e) => { if (e.target.matches('#one-name, #one-leds, #one-dmx-uni, #one-dmx-addr, [data-num]')) setTimeout(() => { delete $('[data-one-body]').dataset.drawn; renderStick(); }, 0); });   // put a refused value back
 
 
