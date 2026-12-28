@@ -333,6 +333,7 @@ function renderShow() {
   const owner = renderOwner();
   const game = owner === 'Games';
   $('[data-show]').hidden = !on || game;
+  $('[data-far-song]').hidden = !S.farSong;      // from afar: a song is playing on the sticks
   app.classList.toggle('show-on', on || !!owner);
   if (on && !game) {
     const title = $('#show-title'), head = 'A show is playing';
@@ -2773,6 +2774,7 @@ app.addEventListener('click', async (e) => {
     case 'lu-check': store.checkSweep(); break;
     case 'lu-reverse': store.reverse(); break;
     case 'help': helpOpen(el.dataset.to); break;
+    case 'far-stop-song': store.stopFarSong(); break;
     case 'help-back': helpPrevious(); break;
     case 'help-motion': helpMotion(); break;
     case 'help-act':

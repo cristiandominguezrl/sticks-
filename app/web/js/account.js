@@ -2,6 +2,7 @@
 // The stick shows three colors, the person says which, and the stick hands out a ticket.
 // sticks.party/link/ takes the tickets to the account of whoever signs in there.
 import * as store from './store.js';
+import { phone, letIn } from './far.js';
 
 const PAGE = 'https://sticks.party/link/';
 const COLORS = [['Red', '#ff3b30'], ['Yellow', '#ffd60a'], ['Green', '#30d158'], ['Blue', '#2f6bff'], ['Pink', '#ff4fa3'], ['White', '#ffffff']];
@@ -118,7 +119,8 @@ async function tap(color) {
   flow.busy = true;
   draw();
   const st = store.anyById(flow.id), mine = turn;
-  const r = await store.linkAsk(st, { action: 'answer', code: asCode(flow.seen) });
+  const r = await store.linkAsk(st, { action: 'answer', code: asCode(flow.seen), ...(phone ? { far: phone } : {}) });
+  if (r?.ok) letIn(st.id, r.far);                           // the iPhone app keeps it until the stick is linked
   if (mine !== turn || !el) return;
   clearInterval(timer);
   if (r?.ok && r.ticket) { tickets.set(st.id, r.ticket); flow = start('ready'); }

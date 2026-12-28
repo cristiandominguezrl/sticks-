@@ -78,6 +78,12 @@ html,body { background:#08080a }
       <p class="show-line" data-show-line></p>
     </section>
 
+    <!-- from afar: a song plays on the sticks, so what the Effects screen sets shows only once it is stopped -->
+    <aside class="fw-offer far-song" data-far-song hidden role="status">
+      <div><strong>A song is playing on the sticks</strong><span>Effects show again when it stops.</span></div>
+      <button type="button" data-act="far-stop-song">Stop the song</button>
+    </aside>
+
     <aside class="fw-offer" data-fw-offer hidden aria-label="Firmware update">
       <div role="status" aria-live="polite" aria-atomic="true">
         <strong data-fw-title>Update available</strong>
@@ -153,6 +159,11 @@ html,body { background:#08080a }
         </div>
         <div id="s-settings" class="group-settings">
           <h2 class="h2 group-settings-title">Group</h2>
+          <!-- from afar (the iPhone app, through the relay): what works from here and what waits for home -->
+          <div class="g-card g-off far-only">
+            <p class="g-lead">You are controlling these sticks from afar</p>
+            <p class="g-dim">On and off, effects, color, brightness and speed work from here. Live, songs, games, updates, Wi-Fi and a stick's own settings need you at home, on the sticks' Wi-Fi.</p>
+          </div>
           <div class="settings-tools">
             <button type="button" data-act="to-network" data-tool="network">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="19" r=".7"/></svg><span>Network<small data-summary="ssid"></small></span>
@@ -311,6 +322,14 @@ html,body { background:#08080a }
       <!-- Live owns playback and performance controls. The navigation remains in the app grid. -->
       <!-- two views: "pads" (never scrolls) and "songs" (scrolls under the pinned player) -->
       <section class="screen" id="s-live" aria-label="Live" data-view="pads" hidden>
+        <!-- from afar the sticks take no pads and start no songs: this stands in for the tab -->
+        <div class="far-only">
+          <header class="page-head"><h1 class="marker page-title">Live</h1></header>
+          <div class="g-card g-off">
+            <p class="g-lead">Live needs you at home</p>
+            <p class="g-dim">Pads and songs are played over the sticks' own Wi-Fi, so every hit lands in time. From afar you can still switch the sticks on and off and change the effect, color, brightness and speed.</p>
+          </div>
+        </div>
         <div class="live-player">
           <div class="live-head">
             <header class="page-head">

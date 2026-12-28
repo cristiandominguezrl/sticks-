@@ -5,6 +5,7 @@
 import { CUES, EFFECT_BY_ID, PALETTE, TAU, clamp, cueLength, cuePixel, hash } from './effects.js';
 
 import {makeDeck} from './hits.js';
+import { far, farTakes, farQuiet, NEEDS_HOME } from './far.js';
 const liveDeck = makeDeck(), held = new Set();
 export const N = 180;               // pixels drawn per stick on screen (a real stick has more)
 export const LEDS_PER_TURN = 7.25;  // the strip is wound round the pipe
@@ -44,6 +45,7 @@ export const S = {
   // Live scores stored by the firmware. Song time = clock - anchor, where
   // clock is the shared clock when the state arrived (`at`, performance.now()) plus the time since
   live: { songs: [], song: null, playing: false, anchor: 0, clock: 0, at: 0, hits: null },
+  farSong: false,                   // from afar: a song is playing on the sticks (the stick says no more than that)
 };
 
 function applyLive(o) {
@@ -64,6 +66,12 @@ export function clearPerformance() {
 export function sendShow(m) {
   if (m.stop) clearPerformance();
   return send(m);
+}
+// From afar a stick says whether a song plays only in its hello, so after the stop it is asked again.
+export function stopFarSong() {
+  if (!send({ t: 'show', stop: true })) return;
+  S.farSong = false; emit('live');
+  setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'hello', c: clientId })); }, 1200);
 }
 /** A Games tab message for a game the sticks run themselves (firmware/src/gamehost.h). */
 export function sendGame(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'game', m })); }
@@ -266,13 +274,19 @@ const clientId = `p-${Math.random().toString(16).slice(2, 8)}`;
 let ws = null, seq = 0, retry = 0, everOpen = false, searchTimer = 0;
 const pendScene = {};   // key -> seq of our newest change still on its way
 const pendOwn = {};     // "id/key" -> seq
-let lastUnsent = -1e9;
+let lastUnsent = -1e9, lastHomeOnly = -1e9;
 
 // What the sticks show is not changed from the app while a show plays: the commands that change
 // it are not sent. The controls are disabled as well; this is the second lock.
 const WHILE_SHOW = new Set(['set', 'global', 'match', 'useGroup', 'identify', 'fire', 'sweep', 'cue', 'test', 'count', 'hardware']);
 const LIGHTS = new Set(['set', 'global', 'match', 'useGroup']);
 function send(m) {
+  // From afar a stick takes only what changes the light (far.js). The rest is not sent, and a
+  // tap that would have sent it is told why, at most every 3 s.
+  if (far && !farTakes(m)) {
+    if (!farQuiet(m) && performance.now() - lastHomeOnly > 3000) { lastHomeOnly = performance.now(); emit('toast', { text: NEEDS_HOME }); }
+    return 0;
+  }
   if ((LIGHTS.has(m.t) ? lightsHeld() : paused()) && WHILE_SHOW.has(m.t)) return 0;
   m.seq = ++seq;
   if (S.api >= 2 && !('group' in m)) m.group = S.groupId;   // a stick in another group refuses it (nack)
@@ -379,6 +393,7 @@ function onHello(sys) {
   setRoster(sys.sticks || [], sys.group || { id: 'main', name: '' }, sys.groups || null);
   applyScene(sys.scene || {}, {});
   applyLive(sys.show);
+  S.farSong = far && sys.playing === true;
   rosterSocket = ws;
   followGroup();
   S.ready = true;
