@@ -89,6 +89,7 @@ function logic(store) {
   const fields={'#wf-ssid':{value:'Draft name'},'#wf-pass':{value:'mock'}};
   const src=from("const isLinked =","function reviewTargets(")+
     from("const otaOrder =", "function renderFirmware()")+
+    from("function noteHTML(", "function renderManageSticks()")+
     from("const wf = {", "function wfSave(")+
     '({scopeHTML,scopeKey,progressHTML,updateHTML,wf,wfDraft,wfRemember,fields:$(\'#wf-ssid\')})';
   return runInNewContext(src,mock);

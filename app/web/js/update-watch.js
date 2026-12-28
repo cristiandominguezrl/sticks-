@@ -4,7 +4,7 @@ export function watchUpdates(store, onReturn) {
   const {S} = store;
   let roster = '', timer, due = false, settled = false;
   const ready = () => !document.hidden && S.mode !== 'setup' && store.firmwareLinked() &&
-    store.everyOnline().length && !S.ota?.current && S.ota?.stage !== 'picked';
+    store.everyOnline().length && !store.updating() && S.ota?.stage !== 'picked';
   function schedule(delay) {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -46,7 +46,7 @@ export function watchUpdates(store, onReturn) {
 export function firmwareOffer(store) {
   const {S} = store;
   const resume = S.ota?.stage === 'waiting';
-  if (!store.firmwareLinked() || !S.fw.latest || !S.fw.source || S.ota?.current ||
+  if (!store.firmwareLinked() || !S.fw.latest || !S.fw.source || store.updating() ||
       (S.ota && !resume && S.ota.stage !== 'finished')) return null;
   const targets = resume ? store.resumable().map(store.anyById) : store.behindLatest();
   if (!targets.length || (resume && S.ota.name)) return null;

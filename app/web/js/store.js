@@ -1189,7 +1189,7 @@ async function readUpdate(st, manual) {
 
 export async function checkUpdates({manual = false} = {}) {
   const f = S.fw;
-  if (f.checking || S.ota?.current || !firmwareLinked()) return;
+  if (f.checking || updating() || !firmwareLinked()) return;
   f.checking = true; f.error = ''; emit('fw');
   try {
     const socket = ws, rows = everyOnline();
@@ -1278,6 +1278,8 @@ function readPlan() {
   } catch { /* unavailable or malformed storage */ }
   return null;
 }
+// An update is running: also in the moments between two sticks, when none is the current one.
+export const updating = () => !!S.ota && !['picked', 'waiting', 'finished'].includes(S.ota.stage);
 export const pendingUpdate = () => !!readPlan();
 function rememberPlan(o) {
   const plan = o ? {
@@ -1361,17 +1363,78 @@ export function updateSticks(ids) {
   runUpdates(S.ota);
 }
 
+// How long a running update waits for a stick, or for the connection, that went missing. Counted in
+// turns of the loop: a phone that sleeps doesn't use them up. After a longer absence than AWAY_MS
+// nothing starts without a tap (Resume): somebody may be using the sticks by then.
+const MISSING_TURNS = 45, AWAY_MS = 10 * 60000;
+
+// A stick that dropped off for a moment lost its saved status (patch): ask it again, or it would be
+// passed over for the rest of the update.
+async function askAgain(o) {
+  for (const id of [...o.queue]) {
+    const st = anyById(id), had = fwInfo.get(id);
+    if (!st?.online || (had && had.state !== 'checking')) continue;
+    const info = await readUpdate(st, false);
+    if (S.ota !== o) return null;
+    if (!info || !st.online) continue;
+    fwInfo.set(id, info);
+    st.fw = info.fw;
+    if (cmpVer(info.fw, o.version) >= 0) {        // updated meanwhile, from another phone for instance
+      o.queue = o.queue.filter(x => x !== id);
+      o.done.push(id);
+      rememberPlan(o);
+      emit('ota');
+    } else if (canInstall(id, o.version)) return id;
+  }
+  return null;
+}
+
+// The waits below go by the clock, and the clock runs on while the phone sleeps: they can be over the
+// moment the page wakes. So the stick itself is asked before it is said to have failed.
+async function hasVersion(o, st, v) {
+  for (let turn = 0; S.ota === o && turn < MISSING_TURNS; turn++) {
+    const s = await getJson(stickUrl(st, '/api/update'), {}, 3000);
+    if (s?.fw === v) {
+      st.fw = v;
+      o.cut = o.cut.filter(id => id !== st.id);
+      return true;
+    }
+    if (s?.fw && !installing(s)) return false;
+    await wait(1000);
+  }
+  return false;
+}
+
 async function runUpdates(o) {
-  while (S.ota === o && o.queue.length && connected() && !paused()) {
-    const at = o.queue.findIndex(id => canInstall(id, o.version));
-    if (at < 0) break;
-    const id = o.queue.splice(at, 1)[0], st = anyById(id);
+  let missing = 0, seen = Date.now();
+  const here = new Set(o.queue.filter(id => anyById(id)?.online));   // a stick that was off from the start is not waited for
+  const known = id => { const i = anyById(id)?.online && fwInfo.get(id); return !!i && i.state !== 'checking'; };
+  o.stage = 'looking';
+  emit('ota');
+  while (S.ota === o && o.queue.length && !paused() && missing < MISSING_TURNS) {
+    const ready = () => connected() ? o.queue.find(q => canInstall(q, o.version)) : null;
+    const id = ready() || (connected() ? await askAgain(o) : null);
+    if (S.ota !== o) return;
+    if (Date.now() - seen > AWAY_MS) break;
+    seen = Date.now();
+    if (!id || !connected() || paused()) {
+      if (connected() && !o.queue.some(q => here.has(q) && !known(q))) break;
+      missing++;
+      o.current = null; o.stage = 'looking';
+      emit('ota');
+      await wait(1000);
+      continue;
+    }
+    missing = 0;
+    o.queue = o.queue.filter(x => x !== id);
+    const st = anyById(id);
     o.current = id; o.pct = 0;
     st.updating = true;
-    const ok = await updateOne(o, st);
+    const ok = await updateOne(o, st) || await hasVersion(o, st, o.version);
     st.updating = false;
     if (S.ota !== o) return;
     (ok ? o.done : o.failed).push(id);
+    o.current = null; o.stage = 'looking';
     rememberPlan(o);
   }
   if (S.ota !== o) return;
@@ -1420,7 +1483,7 @@ function resumeUpdate(st, info, o) {
   (async () => {
     const how = await watchStick(o, st, v);
     if (how === 'cut') o.cut.push(st.id);
-    const ok = how === true || (how === 'gone' && await backOn(o, st, v));
+    const ok = how === true || (how === 'gone' && await backOn(o, st, v)) || await hasVersion(o, st, v);
     st.updating = false;
     if (S.ota !== o) return;
     (ok ? o.done : o.failed).push(st.id);

@@ -1491,12 +1491,12 @@ function reviewUpdate(action) {
   }
   const label = resume ? 'Resume' : action === 'fw-retry' ? 'Retry' : 'Update';
   reviewTargets({
-    title: `${label} firmware?`, text: `The listed sticks will restart one at a time${version ? ' to install ' + version : ''}. Keep the app open.`,
+    title: `${label} firmware?`, text: `The listed sticks will restart one at a time${version ? ' to install ' + version : ''}. Keep this screen open until ${targets().length > 1 ? 'every stick' : 'it'} is done.`,
     yes: label, targets, run: selected => {
       if (resume) store.resumeBatch();
       else if (file) store.startUpdate(selected.map(s => s.id));
       else store.updateSticks(selected.map(s => s.id));
-      return !!S.ota?.current;
+      return store.updating();
     },
     after: () => go('/settings/firmware')
   });
@@ -1589,7 +1589,11 @@ function progressHTML(o) {
   const rowsHTML = `<ol class="ota-list">${rows}</ol>`;
   if (!fin) {
     const at = o.done.length + o.failed.length + 1, of = otaRows(o).length;
-    return `${head}<p class="upd-when" role="status">${of > 1 && at ? `${at} of ${of} · ` : ''}Keep this screen open.${o.volatile ? ' The waiting list can’t be saved on this phone.' : ''}</p>${rowsHTML}`;
+    const place = of > 1 && at ? `<p class="upd-when" role="status">${Math.min(at, of)} of ${of}</p>` : '';
+    return `${head}${place}${noteHTML({
+      title: of > 1 ? 'Keep this screen open until every stick is done' : 'Keep this screen open until the stick is done',
+      lines: [`${of > 1 ? 'If you leave or your phone locks, the rest wait until you come back.' : 'It takes about half a minute.'}${o.volatile ? ' The waiting list can’t be saved on this phone.' : ''}`],
+    })}${rowsHTML}`;
   }
   // finished: what happened and the way out come first, the list after
   const n = o.done.length, of = n + failed.length;
@@ -1621,7 +1625,7 @@ function updateHTML() {
     const behind = store.behindAll().filter((s) => s.online), stop = hold ? ' disabled' : '';
     return `<h1 class="h1">Update</h1>
       <p class="file"><span class="slip slip--cyan">${esc(o.name)}</span><span class="dim">${o.version ? `version ${esc(o.version)}` : 'version not readable'}</span></p>
-      ${hold ? holdLine : '<p class="upd-line">Keep this screen open while it updates.</p>'}
+      ${hold ? holdLine : '<p class="upd-line">Keep this screen open until every stick is done.</p>'}
       <div class="upd-go">
         ${behind.length && behind.length < on.length ? `<button class="btn" type="button" data-act="ota-behind"${stop}>Update ${behind.length > 3 ? `the ${behind.length} older sticks` : list(behind.map((s) => esc(s.name)))}</button>` : ''}
         <button class="btn${behind.length && behind.length < on.length ? ' btn--ghost' : ''}" type="button" data-act="ota-all"${stop}>Update all ${on.length}, one at a time</button>
@@ -1632,6 +1636,7 @@ function updateHTML() {
   if (fwReady()) {
     const todo = fwTodo(), rolled = fwRolled().filter((r) => r.version === l.version);
     const off = store.everyStick().filter(s => !s.online);
+    const late = on.filter(s => f.unverified?.includes(s.id) && store.cmpVer(s.fw, l.version) < 0);   // online, but not in this update
     const can = fwCan('updateAll') && !!f.source && !hold && !fwChecking && todo.length;
     const what = todo.length ? count(todo.length) : '';
     return `<h1 class="h1">Update ready</h1>
@@ -1639,7 +1644,8 @@ function updateHTML() {
       ${fwDay(l.date) ? `<p class="upd-when">${fwDay(l.date)}</p>` : ''}
       <div class="upd-go"><button class="btn" type="button" data-act="fw-update"${can ? '' : ' disabled'}>Update${what ? ` ${what}` : ''}</button></div>
       ${hold ? holdLine : !f.source ? '<p class="upd-line" role="status">The sticks have no internet here.</p>'
-      : `<p class="upd-line">${f.source === 'phone' ? 'Sent from this phone. ' : ''}Keep this screen open while it updates.</p>`}
+      : `<p class="upd-line">${f.source === 'phone' ? 'Sent from this phone. ' : ''}Keep this screen open until every stick is done.</p>`}
+      ${late.length ? `<p class="upd-line">${list(late.map((s) => esc(s.name)))} didn’t answer yet. The app keeps checking.</p>` : ''}
       ${rolled.length ? `<p class="upd-line">${list(rolled.map((r) => esc(store.anyById(r.id).name)))} went back to the old version by ${rolled.length === 1 ? 'itself' : 'themselves'} last time.</p>` : ''}
       ${off.length ? `<p class="upd-line">${list(off.map((s) => esc(s.name)))} ${off.length === 1 ? 'is' : 'are'} not answering. Update ${off.length === 1 ? 'it' : 'them'} later.</p>` : ''}
       ${heldLines}
