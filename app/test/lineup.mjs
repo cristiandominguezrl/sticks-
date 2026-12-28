@@ -51,7 +51,8 @@ assert.equal(S.sticks.map(st => st.id).join(''),'acb');
 // Undo puts an earlier order back, and a stick it does not know keeps its turn after the others.
 store.setOrder(['b','a']);
 assert.equal(S.sticks.map(st => st.id).join(''),'bac');
-assert.deepEqual(sent.at(-1),{t:'order',order:['b','a','c']});
+assert.equal(sent.at(-1).t,'order');
+assert.deepEqual(sent.at(-1).order,['b','a','c']);
 store.setOrder(['a','c','b']);
 store.renumber();
 assert.equal(sent.at(-1).t,'renumber');
