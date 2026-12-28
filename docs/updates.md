@@ -24,8 +24,10 @@ need an [update file](#a-stick-with-firmware-older-than-0930).
    to read the release notes.
 2. Check the names and groups. Offline sticks are listed separately. Tap **Update**
    to confirm. If the list changes, the app asks you to review it again.
-3. Keep the app open and the sticks powered. Each one restarts in turn. If you leave
-   and return during an update, check progress and tap **Resume** for the remaining sticks.
+3. Keep the update screen open until every stick is done, with the sticks powered. Each one
+   restarts in turn. If you leave or the phone locks, the stick being updated finishes and the
+   rest wait. Come back within ten minutes and the update carries on. After that, or if the app
+   was closed, tap **Resume**. A stick that drops off for a moment is tried again.
 
 Tap **Later** to hide the banner for this visit. The mark on the Sticks tab remains.
 The banner returns if another eligible stick joins, or when you reopen the app.
