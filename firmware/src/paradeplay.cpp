@@ -269,14 +269,21 @@ bool fxWhole() { return false; }
 float fxFill(float, int pixels, float, float* out) { for (int i = 0; i < pixels * 3; i++) out[i] = 0; return 0; }
 #endif
 
+bool songJson(int i, JsonObject s) {
+  if (i < 0 || i >= songN) return false;
+  s["id"] = songList[i].id;
+  s["title"] = songList[i].title;
+  s["durationMs"] = songList[i].durationMs;
+  return true;
+}
+
 void json(JsonObject o, uint32_t now) {
   JsonArray list = o["songs"].to<JsonArray>();
-  for (int i = 0; i < songN; i++) {
-    JsonObject s = list.add<JsonObject>();
-    s["id"] = songList[i].id;
-    s["title"] = songList[i].title;
-    s["durationMs"] = songList[i].durationMs;
-  }
+  for (int i = 0; i < songN; i++) songJson(i, list.add<JsonObject>());
+  jsonHead(o, now);
+}
+
+void jsonHead(JsonObject o, uint32_t now) {
   if (st.song >= 0) o["song"] = songList[st.song].id; else o["song"] = nullptr;
   o["playing"] = active(now);
   o["anchor"] = st.anchor;

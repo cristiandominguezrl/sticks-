@@ -95,6 +95,10 @@ bool validColor(const char* v);
 void sceneJson(JsonObject o);
 void stickJson(JsonObject o, const model::Stick& s);
 void rosterJson(JsonArray list);
+// The same list one stick at a time (pieces.h): the ids in rosterJson's order, then each stick by
+// its id. False for a stick that has gone since the ids were taken.
+int rosterIds(char (*ids)[13], int max);
+bool stickJsonOf(const char* id, JsonObject o);
 void fullJson(JsonArray list);      // sticks left out: the network has model::MAX_STICKS already
 void groupJson(JsonObject o);       // this stick's group
 void groupsJson(JsonArray list);    // every group heard of

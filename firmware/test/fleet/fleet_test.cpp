@@ -343,6 +343,24 @@ int main(int argc, char** argv) {
     expect(n == 10 && grows && total > 6000 && total < 9000 && !a.wanted(), "after one it asks ten times over two hours, less and less often");
     a.begin(); a.done();
     expect(!a.wanted(), "and no more once it is linked");
+    // whose it is, and the phones that go with them (far.h)
+    char who[17];
+    expect(answerOwner("{\"ok\":true,\"linked\":true,\"next\":1800,\"owner\":\"0123456789abcdef\"}", who) && !strcmp(who, "0123456789abcdef"), "the owner's name is read");
+    expect(!answerOwner("{\"owner\":\"0123\"}", who) && !who[0] && !answerOwner("{\"owner\":\"0123456789abcdeX\"}", who) && !answerOwner("", who), "and only a whole one");
+    const char *me = "aaaaaaaaaaaaaaaa", *you = "bbbbbbbbbbbbbbbb";
+    Owner o;
+    uint32_t drop = 9;
+    o.ticket = 5;
+    expect(!o.heard(false, false, "", drop) && !drop, "never linked: a phone let in without an account stays");
+    expect(o.heard(false, true, me, drop) && !drop && !o.leaving, "linked for the first time: the phones stay");
+    expect(!o.heard(true, true, me, drop) && !drop, "still linked: nothing to write down");
+    expect(!o.heard(true, true, "", drop) && !drop && !strcmp(o.name, me), "a server that names nobody changes nothing");
+    expect(o.heard(true, false, "", drop) && o.leaving && !drop, "unlinked: the phones are to go");
+    expect(!o.heard(false, false, "", drop) && o.leaving, "and that is not forgotten while it stays unlinked");
+    o.ticket = 8;
+    expect(o.heard(false, true, me, drop) && !o.leaving && !drop, "linked again by the same person before they went: they stay");
+    o.ticket = 12;
+    expect(o.heard(true, true, you, drop) && drop == 12 && !strcmp(o.name, you), "somebody else's now: only phones let in with the latest ticket stay");
     CheckIn c;
     c.in(0, 5);
     expect(!c.due(1000), "not on a router: nothing is due");

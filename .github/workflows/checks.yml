@@ -67,6 +67,12 @@ jobs:
           node fleet/test/worker.test.mjs
           node fleet/test/links.test.mjs
 
+      - name: Control from afar, the stick and the phone seal alike, and the relay keeps its rules
+        run: |
+          firmware/test/far/run.sh
+          firmware/test/pieces/run.sh
+          node far/test/relay.test.mjs
+
       - name: App scripts parse
         run: |
           for f in app/web/js/*.js app/mock/server.mjs; do node --check "$f"; done

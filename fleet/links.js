@@ -253,11 +253,19 @@ export async function linked(request, env, every) {
   if (!m || m.v !== 1 || m.ask !== 'linked' || typeof m.id !== 'string' || !/^[0-9a-f]{12}$/.test(m.id)) return json({ ok: false, error: 'bad' }, 400);
   const link = await env.DB.prepare('SELECT person, share FROM links WHERE stick = ? AND key = ?').bind(m.id, key64).first();
   const yes = !!(link && link.person), share = yes && !!link.share;
-  return json({ ok: true, linked: yes, share, next: share ? every : ASK_AGAIN_S });
+  return json({ ok: true, linked: yes, share, next: share ? every : ASK_AGAIN_S, ...(yes ? { owner: await ownerOf(m.id, link.person) } : {}) });
+}
+
+// A name for the person a stick is linked to, for the stick alone: it says nothing about them, and is
+// another one on every stick. When it changes the stick has a new owner, and forgets the phones that
+// controlled it from afar for the one before.
+async function ownerOf(stick, person) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`sticks owner v1\n${stick}\n${person}`)));
+  return [...sum.subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // For the check-in: null when nobody ever linked this stick, else whether it may report.
 export async function mayReport(db, id) {
   const link = await db.prepare('SELECT person, share FROM links WHERE stick = ?').bind(id).first();
-  return link ? { linked: !!link.person, share: !!(link.person && link.share), next: ASK_AGAIN_S } : null;
+  return link ? { linked: !!link.person, share: !!(link.person && link.share), next: ASK_AGAIN_S, ...(link.person ? { owner: await ownerOf(id, link.person) } : {}) } : null;
 }

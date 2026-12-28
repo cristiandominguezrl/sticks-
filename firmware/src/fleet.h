@@ -39,7 +39,7 @@ const char* command(JsonObjectConst in);
 // stick's id, the next number, its stick number, the time if it knows it, and its public key,
 // signed. False when it could not be made. Takes up to a second.
 const size_t TICKET_SIZE = 224;
-bool ticket(char* out, size_t cap);
+bool ticket(char* out, size_t cap, uint32_t* number = nullptr);
 bool linked();                    // the server said so, last time it was asked
 bool sharing();
 

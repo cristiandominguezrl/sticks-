@@ -6,6 +6,7 @@
 #include <mbedtls/sha256.h>
 
 #include "dmx.h"
+#include "far.h"
 #include "fleetlog.h"
 #include "fwupdate.h"
 #include "gameplay.h"
@@ -35,6 +36,7 @@ static CheckIn checkin;
 static Asks asks;
 static bool share = false;                    // it may report
 static bool isLinked = false;                 // to an account, as the server last said
+static Owner owner;                           // and to whose, for the phones afar (far.h)
 static bool haveKey = false;
 static uint8_t pubKey[64];
 static bool tried = false, lastOk = false;
@@ -85,6 +87,9 @@ void begin() {
   logbook.lastStart = s;
   share = prefs.getBool("share", false);
   isLinked = prefs.getBool("linked", false);
+  if (prefs.isKey("owner")) prefs.getString("owner", owner.name, sizeof(owner.name));
+  owner.ticket = prefs.isKey("ticket") ? prefs.getUInt("ticket", 0) : 0;
+  owner.leaving = prefs.isKey("leaving");
   haveKey = prefs.isKey("pub") && prefs.getBytes("pub", pubKey, sizeof(pubKey)) == sizeof(pubKey);
   uECC_set_rng(rng);
   saver.changed();                                   // this start is written down at once
@@ -221,6 +226,7 @@ struct Result {
   const char* why = nullptr;
   uint32_t next = 0;
   bool linked = false, share = false;
+  char owner[17] = "";
 };
 
 static Result report() {
@@ -256,6 +262,7 @@ static Result report() {
   if (status != 200 || !answerOk(answer)) return no("refused");
   r.next = answerNext(answer);
   r.linked = answerHas(answer, "\"linked\":true");
+  answerOwner(answer, r.owner);
   r.share = !answerHas(answer, "\"share\":false");   // said only to a stick whose owner does not share
   return r;
 }
@@ -278,6 +285,7 @@ static Result question() {
   if (status != 200 || !answerOk(answer)) return no("refused");
   r.next = answerNext(answer);
   r.linked = answerHas(answer, "\"linked\":true");
+  answerOwner(answer, r.owner);
   r.share = r.linked && answerHas(answer, "\"share\":true");
   return r;
 }
@@ -293,6 +301,21 @@ static void remember(bool newShare, bool newLinked) {
   stripio::Guard gate;
   if (wasShare != newShare) prefs.putBool("share", newShare);
   if (wasLinked != newLinked) prefs.putBool("linked", newLinked);
+}
+
+// The phones that may control the stick from afar go when its owner does.
+static void heardOwner(const Result& r, bool was) {
+  uint32_t before;
+  Owner copy;
+  {
+    Guard lock;
+    if (!owner.heard(was, r.linked, r.owner, before)) return;
+    copy = owner;
+  }
+  if (before) far::forgetBefore(before);            // first, so a power cut in between forgets twice, not never
+  stripio::Guard gate;
+  prefs.putString("owner", copy.name);
+  if (copy.leaving) prefs.putBool("leaving", true); else if (prefs.isKey("leaving")) prefs.remove("leaving");
 }
 
 static uint32_t choice = 0;                          // counts the owner's own changes on the stick
@@ -314,7 +337,7 @@ static void worker(void*) {
     before = isLinked;
     same = asked == choice;                          // switched by hand meanwhile: that goes before this answer
   }
-  if (!r.why && same) remember(r.share, r.linked);
+  if (!r.why && same) { heardOwner(r, before); remember(r.share, r.linked); }
   {
     Guard lock;
     // "again" is tried again in a minute, like any other miss, with the number put right
@@ -368,6 +391,23 @@ void loop() {
     write = saver.due(now, nowShow);
   }
   if (write) save(now);
+
+  bool leave;
+  {
+    Guard lock;
+    leave = owner.leaving && !asks.wanted() && !checkin.running();
+  }
+  if (leave) {                                       // unlinked, and nobody is linking it again
+    far::forgetBefore(UINT32_MAX);
+    {
+      Guard lock;
+      owner.leaving = false;
+      owner.name[0] = 0;
+    }
+    stripio::Guard gate;
+    prefs.remove("leaving");
+    prefs.remove("owner");
+  }
 
   const bool router = net::mode() == net::ONLINE && !net::away();
   const uint32_t association = net::association();
@@ -455,7 +495,7 @@ const char* command(JsonObjectConst in) {
 bool linked() { Guard lock; return isLinked; }
 bool sharing() { Guard lock; return share; }
 
-bool ticket(char* out, size_t cap) {
+bool ticket(char* out, size_t cap, uint32_t* number) {
   uint8_t priv[32], sig[64];
   if (!keys(priv)) return false;
   char id[16];
@@ -467,14 +507,20 @@ bool ticket(char* out, size_t cap) {
   {
     Guard lock;
     n = ++logbook.seq;
+    owner.ticket = n;
+  }
+  if (number) *number = n;
+  {
+    stripio::Guard gate;
+    prefs.putUInt("ticket", n);
   }
   save(millis());                                    // at once: a number must never be given twice
   size_t len = ticketText(out, cap, id, n, slot, wallclock::unixNow(), pubKey);
   if (!sign(priv, out, len, sig) || !len || !ticketEnd(out, cap, len, sig)) return false;
   const bool router = net::mode() == net::ONLINE && !net::away();
   Guard lock;
+  asks.begin();
   if (!share) {                                      // one that reports hears of a change with its next check-in
-    asks.begin();
     checkin.observe(millis(), router, net::association(), true);
     checkin.in(millis(), Asks::FIRST_MS);
   }

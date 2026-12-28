@@ -320,6 +320,21 @@ void rosterJson(JsonArray list) {
   for (int i = 0; i < n; i++) stickJson(list.add<JsonObject>(), *all[i]);
 }
 
+int rosterIds(char (*ids)[13], int max) {
+  model::Stick* all[model::MAX_STICKS];
+  int n = sticks.all(all, model::MAX_STICKS);
+  if (n > max) n = max;
+  for (int i = 0; i < n; i++) strlcpy(ids[i], all[i]->id, 13);
+  return n;
+}
+
+bool stickJsonOf(const char* id, JsonObject o) {
+  const model::Stick* s = sticks.find(id);
+  if (!s) return false;
+  stickJson(o, *s);
+  return true;
+}
+
 // Sticks heard while the network already has model::MAX_STICKS: they are left out (AIL-232).
 void fullJson(JsonArray list) {
   const mesh::Mesh::Left* l;

@@ -235,6 +235,23 @@ const count = (env, table) => env.DB.sql(`SELECT COUNT(*) AS n FROM ${table}`)[0
   expect(never.status === 200 && never.ok === true, 'someone who never linked a stick is forgotten just the same, with no Origin');
 }
 
+// ---------- whose it is, for the stick (phones afar go with their owner) ----------
+{
+  const env = setup(), s = await makeStick('f1ee70000010'), o = await makeStick('f1ee70000011');
+  expect(!('owner' in await ask(env, s)) && !('owner' in await checkin(env, s)), 'a stick nobody linked hears of no owner');
+  await as(env, ana, 'link', { tickets: [await ticket(s), await ticket(o)], share: true });
+  const one = (await ask(env, s)).owner, said = await fromStick(env, s, 'checkin', report(s));
+  expect(/^[0-9a-f]{16}$/.test(one) && (said.owner === one || said.error === 'soon'), 'a linked one hears a name for its owner');
+  expect(!JSON.stringify([one]).includes(ana.id.slice(0, 8)) && one !== (await ask(env, o)).owner, 'which says nothing about them, and is another one on their next stick');
+  await as(env, ana, 'link', { tickets: [await ticket(s)], share: true });
+  expect((await ask(env, s)).owner === one, 'linking it again changes nothing');
+  await as(env, ana, 'unlink', { id: s.id });
+  expect(!('owner' in await ask(env, s)), 'unlinked: no owner');
+  await as(env, ben, 'link', { tickets: [await ticket(s)], share: true });
+  const two = (await ask(env, s)).owner;
+  expect(/^[0-9a-f]{16}$/.test(two) && two !== one, 'and somebody else is somebody else');
+}
+
 // ---------- who may ask ----------
 {
   const env = setup();

@@ -10,6 +10,7 @@
 #include "audio.h"
 #include "liveplay.h"
 #include "effects.h"
+#include "far.h"
 #include "fleet.h"
 #include "fwupdate.h"
 #include "gameplay.h"
@@ -93,6 +94,7 @@ void setup() {
   state::begin();
   fleet::begin();                    // the logbook: counts this start (fleet.h)
   account::begin();                  // linking to its owner's account (account.h)
+  far::begin();                      // control from afar: the phones that may, if any (far.h)
   wallclock::begin();
   lights::begin();
   net::begin();
@@ -107,6 +109,7 @@ void loop() {
   net::loop();
   fwupdate::loop();
   fleet::loop();
+  far::loop();
   wallclock::loop();
   web::loop();
   gameplay::loop();

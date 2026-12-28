@@ -1,6 +1,6 @@
 // The three colors that prove somebody is standing in front of the stick: it shows them, and they
 // say which. Plain C++ with no Arduino in it, so test/fleet checks it on the computer.
-// (Control from afar pairs the same way, with the same rules: farwire.h on its branch.)
+// The same answer lets a phone in for control from afar (far.h).
 #pragma once
 #include <stdint.h>
 #include <string.h>

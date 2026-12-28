@@ -16,6 +16,9 @@ void phoneStop(uint32_t now);
 void fromStick(JsonObjectConst m);
 // The `show` object for the app and /api/system.
 void json(JsonObject o, uint32_t now);
+// The same in parts (pieces.h): everything but the list of songs, and the songs one at a time.
+void jsonHead(JsonObject o, uint32_t now);
+bool songJson(int i, JsonObject s);
 // A song is playing and its time is inside it.
 bool active(uint32_t now);
 void loadSongs();          // at start-up: the stick's stored songs (songstore.h) or the firmware's

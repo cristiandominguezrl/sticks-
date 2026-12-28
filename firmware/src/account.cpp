@@ -4,6 +4,7 @@
 
 #include "colorcheck.h"
 #include "dmx.h"
+#include "far.h"
 #include "fleet.h"
 #include "fleetlog.h"
 #include "fwupdate.h"
@@ -43,6 +44,18 @@ void statusJson(JsonObject o) {
   o["showing"] = check.showing(now);
   if (check.showing(now)) o["seconds"] = check.showLeftS(now);
   if (check.locked(now)) o["locked"] = check.lockLeftS(now);
+#ifdef FAR_BENCH
+#ifdef STICK_RELEASE_BUILD
+#error "FAR_BENCH tells the colors to anyone on the network: never in a release"
+#endif
+  // A bench build only (set in the environment of one build, never in platformio.ini): the colors are
+  // also told to whoever asks, so a test can link a stick nobody is looking at.
+  if (check.showing(now)) {
+    char digits[colorcheck::CODE_LEN + 1] = "";
+    for (int i = 0; i < colorcheck::CODE_LEN; i++) digits[i] = (char)('0' + check.code[i]);
+    o["code"] = digits;
+  }
+#endif
 }
 
 static const char* show(JsonObject out) {
@@ -62,7 +75,7 @@ static const char* show(JsonObject out) {
   return "";
 }
 
-static const char* answer(const char* code, JsonObject out) {
+static const char* answer(const char* code, JsonObjectConst phone, JsonObject out) {
   uint32_t now = millis(), before = check.misses;
   int r = check.answer(code, now);
   showUntil = 0;
@@ -73,15 +86,21 @@ static const char* answer(const char* code, JsonObject out) {
   if (r < 0) return "noColors";
   if (r == 0) { if (check.locked(now)) out["seconds"] = check.lockLeftS(now); return "wrongColors"; }
   char ticket[fleet::TICKET_SIZE];
-  if (!fleet::ticket(ticket, sizeof(ticket))) return "failed";
+  uint32_t number = 0;
+  if (!fleet::ticket(ticket, sizeof(ticket), &number)) return "failed";
   out["ticket"] = (char*)ticket;               // as a char*, ArduinoJson keeps a copy
+  if (!phone.isNull()) {
+    JsonObject far_ = out["far"].to<JsonObject>();
+    const char* err = far::add(phone, number, far_);
+    if (err[0]) far_["error"] = err;
+  }
   return "";
 }
 
 const char* command(JsonObjectConst in, JsonObject out) {
   const char* action = in["action"] | "";
   if (!strcmp(action, "show")) return show(out);
-  if (!strcmp(action, "answer")) return answer(in["code"] | "", out);
+  if (!strcmp(action, "answer")) return answer(in["code"] | "", in["far"], out);
   if (!strcmp(action, "stop")) { check.stop(); showUntil = 0; return ""; }
   return "badRequest";
 }

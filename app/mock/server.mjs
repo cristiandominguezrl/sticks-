@@ -29,6 +29,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(HERE, '..', 'web');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? dflt : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const PORT = Number(arg('port', 8794));
+const FAR = arg('far', '');
 const COUNT = Number(arg('sticks', 10));
 const MISSING = String(arg('missing', '7')).split(',').map(Number).filter(Boolean);
 const SLOW = String(arg('slow', '9')).split(',').map(Number).filter(Boolean);
@@ -726,7 +727,11 @@ const server = http.createServer(async (req, res) => {
       if (m.code !== '215') { l.locked = ++l.misses < 3 ? 0 : now + (30 << (l.misses - 3)) * 1000; return json(res, 200, { ok: false, error: 'wrongColors', seconds: left(l.locked) || undefined }); }
       l.misses = 0;
       later(20000, () => { l.linked = l.share = true; });      // as if its owner had gone through sticks.party
-      return json(res, 200, { ok: true, ticket: linkTicket(st, l) });
+      // --far <address>: whoever plays the sticks' side of control from afar lets the phone in (the
+      // iPhone app's repository has one); without it the answer is that of firmware that has none
+      let far = null;
+      if (m.far && FAR) far = await fetch(`http://${FAR}/stick/${st.id}/let-in`, { method: 'POST', body: JSON.stringify(m.far) }).then((r) => r.json(), () => ({ error: 'failed' }));
+      return json(res, 200, { ok: true, ticket: linkTicket(st, l), ...(far ? { far } : {}) });
     }
     if (p === '/api/ota' && req.method === 'POST') {
       const st = byId(url.searchParams.get('id'));

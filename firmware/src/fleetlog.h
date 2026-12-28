@@ -253,6 +253,46 @@ class Reply {
 inline bool answerOk(const char* body) { return body && strstr(body, "\"ok\":true") != nullptr; }
 // "linked":true: the stick is linked to an account. "share":true or false: whether it may report.
 inline bool answerHas(const char* body, const char* what) { return body && strstr(body, what) != nullptr; }
+// "owner":"<16 hex digits>": a name for whoever the stick is linked to, that says nothing about them and is
+// another one on every stick. False when the answer has none.
+inline bool answerOwner(const char* body, char out[17]) {
+  static const char KEY[] = "\"owner\":\"";
+  out[0] = 0;
+  const char* p = body ? strstr(body, KEY) : nullptr;
+  if (!p) return false;
+  p += sizeof(KEY) - 1;
+  for (int i = 0; i < 16; i++) if (!((p[i] >= '0' && p[i] <= '9') || (p[i] >= 'a' && p[i] <= 'f'))) return false;
+  if (p[16] != '"') return false;
+  memcpy(out, p, 16);
+  out[16] = 0;
+  return true;
+}
+// Which phones may still control the stick from afar (far.h) after the server has said how it is linked.
+// Unlinked: none, once nobody is in the middle of linking it again. Somebody else's: only those let
+// in with the latest ticket.
+class Owner {
+ public:
+  char name[17] = "";              // whose it is, as last heard; kept across restarts, like the two below
+  uint32_t ticket = 0;             // the latest one given out
+  bool leaving = false;            // it was unlinked, and its phones are still to be forgotten
+  // `was`, `is`: linked before this answer and by it. True when something is to be written down.
+  // `before`: phones let in with a ticket below this are to be forgotten (0: none).
+  bool heard(bool was, bool is, const char* now, uint32_t& before) {
+    before = 0;
+    if (!is) {
+      if (!was || leaving) return false;
+      return leaving = true;
+    }
+    bool news = leaving;
+    leaving = false;
+    if (now[0] && strcmp(now, name)) {
+      if (name[0]) before = ticket;
+      memcpy(name, now, sizeof(name));
+      news = true;
+    }
+    return news;
+  }
+};
 inline uint32_t answerNumber(const char* body, const char* key) {
   const char* p = body ? strstr(body, key) : nullptr;
   if (!p) return 0;
