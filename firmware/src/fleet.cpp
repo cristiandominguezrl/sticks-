@@ -333,7 +333,7 @@ static void worker(void*) {
     reporting = share && !asks.wanted();
     asked = choice;
   }
-  const Result r = reporting ? report() : question();
+  Result r = reporting ? report() : question();
   uint32_t now = millis();
   const uint32_t spare = uxTaskGetStackHighWaterMark(nullptr);   // the least stack this task ever had left
   bool same, before;
@@ -341,6 +341,7 @@ static void worker(void*) {
     Guard lock;
     before = isLinked;
     same = asked == choice;                          // switched by hand meanwhile: that goes before this answer
+    if (!r.why && !reporting) r.share = shareAfter(share, before, r.linked, r.share);
   }
   if (!r.why && same) {
     heardOwner(r, before);

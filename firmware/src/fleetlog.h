@@ -151,6 +151,13 @@ inline bool ticketSettled(uint32_t given, uint32_t used, bool linked, bool share
   return used ? used == given : share || !before;
 }
 
+// Whether the stick may report after an answer to its question. `may`: before it. `before`: linked before
+// it. A stick switched on by hand and linked to nobody (POST /api/fleet) hears "not linked" when a ticket
+// was given out and not used yet: that is no news, and does not switch it off.
+inline bool shareAfter(bool may, bool before, bool linked, bool share) {
+  return linked || before ? share : may;
+}
+
 // A stick that has handed out a ticket asks the server whether it is linked now: often at first,
 // while its owner is signing in, then less and less, and after some two hours no more.
 class Asks {

@@ -349,6 +349,8 @@ int main(int argc, char** argv) {
     expect(!ticketSettled(12, 11, true, true, true) && !ticketSettled(12, 13, true, true, false), "linked with another ticket: this one was not used");
     expect(!ticketSettled(12, 12, false, true, true) && !ticketSettled(12, 0, false, false, false), "not linked: nothing was used");
     expect(ticketSettled(12, 0, true, true, true) && ticketSettled(12, 0, true, false, false) && !ticketSettled(12, 0, true, false, true), "a server that names no ticket: a new link, or one that may report");
+    expect(shareAfter(true, false, false, false) && !shareAfter(false, false, false, false), "a stick switched on by hand stays on while its ticket is unused");
+    expect(!shareAfter(true, true, false, false) && !shareAfter(true, false, true, false) && shareAfter(false, false, true, true), "unlinked, or linked and not allowed: off; linked and allowed: on");
     // whose it is, and the phones that go with them (far.h)
     char who[17];
     expect(answerOwner("{\"ok\":true,\"linked\":true,\"next\":1800,\"owner\":\"0123456789abcdef\"}", who) && !strcmp(who, "0123456789abcdef"), "the owner's name is read");
