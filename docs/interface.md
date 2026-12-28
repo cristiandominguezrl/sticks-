@@ -27,7 +27,7 @@ The messages the phone app and a stick send each other.
 - There is no login or PIN: anyone on the Wi-Fi can control the sticks.
 - All messages are JSON text.
 
-This page describes firmware 0.9.44. See [the firmware](../firmware/src/web.cpp) for the
+This page describes firmware 0.9.45. See [the firmware](../firmware/src/web.cpp) for the
 controller implementation and [the mock server](../app/mock/server.mjs) for the simulated
 sticks. The interface is version 2. Older controllers may omit newer fields.
 
@@ -53,7 +53,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
   "sticks": [
     {
       "id": "a0b76530c1f4", "slot": 1, "name": "Stick 1", "online": true, "seenAgo": 0,
-      "rssi": -48, "ip": "192.168.8.101", "fw": "0.9.44", "group": "main", "leds": 389, "direction": "up",
+      "rssi": -48, "ip": "192.168.8.101", "fw": "0.9.45", "group": "main", "leds": 389, "direction": "up",
       "uptime": 2880, "restarts": 0, "own": { "color": "pink" }
     }
   ],
@@ -117,7 +117,7 @@ when the lights change. Favorites and Scenes were browser features and are no lo
 
 ### Effect IDs
 
-The [effect library](../app/web/js/effects.js) defines the IDs and color palette. In 0.9.44
+The [effect library](../app/web/js/effects.js) defines the IDs and color palette. In 0.9.45
 the stick understands these values for `effect`.
 
 | Type | IDs |
@@ -171,7 +171,7 @@ The app opens `ws://<stick>/ws?c=<clientId>`. `clientId` is a short id the app m
 phone. When the connection opens the app sends `{"t":"hello","c":"p-3fa9c1"}` and the stick
 answers with a `hello` that carries the whole state.
 
-Every message has a `t` field that names its type. In 0.9.44, a message from the app may be
+Every message has a `t` field that names its type. In 0.9.45, a message from the app may be
 up to 6144 bytes. Keep messages for earlier releases within 2048 bytes.
 
 ### Stick to app
