@@ -114,6 +114,18 @@ static void transmit() {
     else ++updateErrors;
     return;
   }
+  // A long stick is always sent this way: the whole strip in one go by the chip's own memory
+  // transfer. strip.show() refills a small buffer every 40 microseconds from an interrupt, and one
+  // that comes late (the radio, a write to flash) sends wrong colours down the rest of the strip.
+  // Should it fail, the strip is sent the old way until the count changes.
+  static size_t sentLeds = 0;
+  static bool dmaFailed = false;
+  const size_t leds = strip.numPixels();
+  if (sentLeds != leds) { updateOutput.release(); sentLeds = leds; dmaFailed = false; }
+  if (longStick && !dmaFailed) {
+    if (updateOutput.send(strip.getPixels(), leds)) return;
+    dmaFailed = true;
+  }
   if (updateOutput.release()) strip.show();
 }
 void updateStats(uint32_t& frames, uint32_t& errors) {
