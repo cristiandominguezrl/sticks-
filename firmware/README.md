@@ -294,6 +294,7 @@ Most tests have a `run.sh` in [`test/`](test/). See the
 | `live` | The show made from the microphone: the listening and the rules that pick what to show | A C++ compiler and ArduinoJson |
 | `parade` | Song rendering, cue timing and pad effects. The full suite needs external song data. | A C++ compiler and Python 3 |
 | `node test/parade/pads.mjs` | Compares the Live pad animations in the browser and firmware without any songs | Node and a C++ compiler |
+| `level` | Where a stick's lights are (the usual sizes of the two builds, a stick's own sizes) and the level lines: sticks of different builds show them at the same heights, and nothing is drawn past the strip | A C++ compiler |
 | `recall` | Scene settings and individual overrides for groups of 1–32 sticks, including stale and invalid commands | A C++ compiler and ArduinoJson |
 | `update` | Router connection and retry timing, update light patterns and strip output | A C++ compiler |
 | `games` | The games' rules, tick by tick, against a reference version of each game, and the room with pretend phones. Needs the reference games, which are not in this repository yet | Node, a C++ compiler and ArduinoJson |

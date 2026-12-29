@@ -46,6 +46,9 @@ jobs:
       - name: Sticks find each other and stay in step
         run: firmware/test/mesh/run.sh
 
+      - name: Where a stick's lights are, and level lines
+        run: firmware/test/level/run.sh
+
       - name: Lighting desk packets and channels
         run: firmware/test/dmx/run.sh
 
