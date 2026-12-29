@@ -86,7 +86,8 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `supply` | number | Current budget in milliamps |
 | `webdog` | object | Local web server health checks, including `probes`, `misses` and `serverRestarts` |
 | `mended` | number | Values the guard before the LEDs had to put right since the start. More than 0 means an effect went wrong; the LED stayed dark |
-| `stopped` | object | Empty unless the stick ever restarted by itself after a hang or a crash. Then `at` is the part of the main loop it was in the last time (`lights`, `net`, `web`...) and `count` how many times it happened |
+| `stopped` | object | Empty unless the stick ever restarted by itself after a hang or a crash. Then `at` is the part of the main loop it was in the last time (`lights`, `net`, `web`...) and `count` how many times it happened, and `crash` what is known about it: the reset reasons, the version, and for a crash in the program its task and addresses |
+| `link` | object | How the link to the router has held since the start: `drops`, the Wi-Fi driver's `reason` for the last one, `radioStarts` (radio started afresh to get back) and `offMs` (how long the last loss took) |
 | `log` | object | This stick's logbook, kept through restarts and updates: `on` and `lit` (seconds powered and seconds showing light, over its whole life), `fx`, `song`, `game` and `desk` (the lit seconds, by what was showing), `starts` (how many times it started, by cause: `power`, `restart`, `crash`, `brownout`, `other`) and `last` (the cause of this start). See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
 | `draw_ms` | number | How long this stick takes to work out one frame, in milliseconds, smoothed. Firmware 0.9.8 and later |
 | `stream` | object | Live frames on this stick: `{ "on", "frames", "dropped", "bad", "seq", "ago", "max" }`. See [Live frames](#live-frames). Firmware 0.9.1 and later |

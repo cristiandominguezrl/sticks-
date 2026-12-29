@@ -781,6 +781,10 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
   } else if (!strcmp(t, "webtest")) {   // bench only: stops this stick's web server to test the watchdog
     if (onTargets(false, m["id"], fromPhone, [](Stick&) {})) wdStopTest = true;
 #endif
+#ifdef STICK_LINK_TEST
+  } else if (!strcmp(t, "linktest")) {   // bench only: loses the router, to try the way back (net.cpp)
+    if (onTargets(false, m["id"], fromPhone, [](Stick&) {})) net::linkTest(m["kind"] | 0);
+#endif
   } else if (!strcmp(t, "restart")) {
     bool me = onTargets(isAll(m["id"]), m["id"], fromPhone, [](Stick&) {});
     if (me) net::restartSoon(isAll(m["id"]) ? 1200 : 800);   // long enough to pass it on first

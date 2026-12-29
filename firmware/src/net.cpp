@@ -62,6 +62,16 @@ static uint32_t freshAt = 0;
 static uint32_t readyUntil = 0;                 // "Get this phone ready" is on until then (readyTick)
 static volatile uint32_t drops = 0;             // times the router's link was lost since the start
 static volatile uint8_t dropReason = 0;         // the Wi-Fi driver's reason for the last one
+// Bench builds only (-DSTICK_LINK_TEST), to try each way back on a real stick: 1 the router is lost
+// and no look for home sees it, 2 the link is up but nothing comes through, 3 the router is lost,
+// no set's network is saved and asking again does not help. Over once the radio is started afresh.
+#ifdef STICK_LINK_TEST
+static volatile uint8_t testAsked = 0;
+static uint8_t testing = 0;
+void linkTest(int kind) { testAsked = kind; }
+#else
+static const uint8_t testing = 0;
+#endif
 static uint32_t radioStarts = 0, offMs = 0;     // radio started again to get back; how long the last loss took
 // With only the set's network to look for, a stick looks for that one name on its channel, which
 // takes under half a second, instead of scanning every channel, which takes about seven.
@@ -236,7 +246,7 @@ static void claimSoon();
 
 static bool haveSetNet() {
   state::lock();
-  bool have = state::setNet() != nullptr;
+  bool have = state::setNet() != nullptr && testing != 3;
   state::unlock();
   return have;
 }
@@ -402,6 +412,9 @@ static HostLook hostLook = LOOK_NONE;
 static uint32_t dupAt = 0, homeAt = 0;
 static uint8_t homeRound = 0;
 static void leaveHosting() {
+#ifdef STICK_LINK_TEST
+  testing = 0;
+#endif
   WiFi.scanDelete();
   dns.stop();
   WiFi.softAPdisconnect(true);
@@ -488,7 +501,7 @@ static void hostTick(uint32_t now) {
       for (int s = 0; s < state::savedCount; s++)
         if (!state::isSetNet(state::saved[s].ssid) && WiFi.SSID(i) == state::saved[s].ssid) { home = true; break; }
     state::unlock();
-    if (home) {
+    if (home && testing != 1) {
       Serial.println("home is back in range: leaving the set's network");
       benchEvent('B');
       benchAway = false;              // a bench run that let the host listen for home: home it is
@@ -629,7 +642,7 @@ static void listen() {
     state::sticks.receive(packet, len, (uint32_t)udp.remoteIP(), millis());
     state::unlock();
     benchHeard((uint32_t)udp.remoteIP());
-    if (udp.remoteIP() != WiFi.localIP()) linkGuard.heard(millis());
+    if (udp.remoteIP() != WiFi.localIP() && testing != 2) linkGuard.heard(millis());
   }
 }
 
@@ -700,6 +713,9 @@ static void rejoin() {
   state::unlock();
   if (!w.ssid[0]) return;
   radioStarts++;
+#ifdef STICK_LINK_TEST
+  testing = 0;
+#endif
   freshRadio();
   WiFi.begin(w.ssid, w.pass);
   lastTry = millis();
@@ -712,7 +728,7 @@ static void pingEnd(esp_ping_handle_t h, void*) {
   uint32_t got = 0;
   esp_ping_get_profile(h, ESP_PING_PROF_REPLY, &got, sizeof(got));
   esp_ping_delete_session(h);
-  ping = got ? PING_ANSWERED : PING_SILENT;
+  ping = got && testing != 2 ? PING_ANSWERED : PING_SILENT;
 }
 static void askRouter() {
   IPAddress gw = WiFi.gatewayIP();
@@ -735,9 +751,7 @@ static void linkTick(uint32_t now) {
   if (!linkGuard.ask(now)) return;
   if (was != PING_SILENT) { askRouter(); return; }
   Serial.println("joined, but neither the router nor a stick answers: joining again");
-  linkGuard.rejoined(now);
-  drops = drops + 1;
-  dropReason = 0;
+  linkGuard.rejoined(now);          // counted as a drop when the loop sees the link go
   rejoin();
 }
 
@@ -977,6 +991,13 @@ void loop() {
   static uint32_t dnsCheckedAt = 0;
   if (millis() - dnsCheckedAt >= 1000) { dnsCheckedAt = millis(); keepIPv4NameServers(); }
   if (benchAsked && !benching) benchBegin();
+#ifdef STICK_LINK_TEST
+  if (testAsked) {
+    testing = testAsked;
+    testAsked = 0;
+    if (testing != 2) { WiFi.setAutoReconnect(false); WiFi.disconnect(); }
+  }
+#endif
   benchTick(millis());
   if (benchSilent) {                 // a bench run's host, switched off: lights only
     state::lock();
@@ -1060,7 +1081,7 @@ void loop() {
     rejoin();
   } else if (!up && !benchAway && millis() - lastTry > 10000) {
     lastTry = millis();
-    WiFi.reconnect();
+    if (!testing) WiFi.reconnect();
   }
   if (up) linkTick(millis());
 }

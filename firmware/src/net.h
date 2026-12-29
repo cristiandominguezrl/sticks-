@@ -59,6 +59,9 @@ void describe();                  // update the "_sticks._tcp" record when the s
 // out of range; `homeAfter` > 0: after that many seconds a host may listen for home and go back.
 void bench(uint32_t secs, bool away, uint32_t dropAt, bool live = false, uint32_t homeAfter = 0);
 void benchJson(JsonObject o);
+#ifdef STICK_LINK_TEST
+void linkTest(int kind);
+#endif
 void linkJson(JsonObject o);        // how the link to the router has held since the start, for /api/system     // the last run's record, if any
 
 }  // namespace net
