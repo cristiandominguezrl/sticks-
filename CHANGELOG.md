@@ -20,6 +20,14 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.48](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.48)
+
+2026-12-29. A stick plays a full scored song by itself.
+
+- A stick can now play a full scored song by itself: the score player is built into every firmware, for songs put into the stick's own storage.
+- Scores can place light on named sticks and at true heights on both wood and PVC sticks, so a line stays level across a mixed row.
+- New in scores: dotted fills, single lights that twinkle on their own clocks, and rings that taper and tilt.
+
 ## [0.9.47](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.47)
 
 2026-12-29. A guard before the LEDs, and a restart if a stick hangs.
