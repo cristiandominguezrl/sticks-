@@ -1,7 +1,7 @@
 # Publishes the wording of the changelog on sticks.party/firmware/ (AIL-345).
 #
-# The Release workflow adds each new release to the list on the site by itself. This one is for
-# rewording: edit firmware/changelog.json, merge, then run "Changelog" from the Actions tab.
+# The Publish workflow adds each new release to the list on the site by itself, and brings over
+# the notes when a release is reworded. This one is for rewording many at once: edit firmware/changelog.json, merge, then run "Changelog" from the Actions tab.
 #
 #   releases.json             becomes the rows of firmware/changelog.json, newest first. A row that
 #                             names a published build gets that build's file, size and signature
@@ -13,7 +13,7 @@
 # artifact of the run, so it can be undone.
 #
 # Secrets: CLOUDFLARE_API_TOKEN (R2 write on the sticks-firmware bucket only) and
-# CLOUDFLARE_ACCOUNT_ID, the same two the Release workflow uses.
+# CLOUDFLARE_ACCOUNT_ID.
 name: Changelog
 
 on:
