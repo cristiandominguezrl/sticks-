@@ -191,6 +191,8 @@ class Ear {
   float loudNow() const { return clampf(wide_ / ref_, 0.0f, 1.5f); }         // over 50 ms
   float part(int b) const { return clampf(band_[b] / bref_[b], 0.0f, 1.0f); }   // 0 low, 1 middle, 2 high
   float partNow(int b) const { return clampf(quick_[b] / bref_[b], 0.0f, 1.5f); }
+  // how sharply a part rose in the newest block (0 low, 1 middle, 2 high): what a clap or a hat is read from
+  float rose(int b) const { const uint8_t* h = b == 0 ? lowFlux_ : (b == 1 ? midFlux_ : highFlux_); return h[(at_ - 1 + HIST) % HIST] / 85.0f; }
   float bassBefore() const { return clampf(bassSlow_ / bref_[0], 0.0f, 1.0f); }   // the low part over the last seconds
 
   // A kick the director takes as the first beat after a breakdown: the beat grid is moved onto it

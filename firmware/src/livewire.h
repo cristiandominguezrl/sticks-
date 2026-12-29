@@ -6,6 +6,11 @@
 // next, where the beat is on the shared clock and how the music feels. Every stick, the listening
 // one included, draws from that (Wire). Nothing here touches hardware; test/live runs it.
 //
+// From 0.9.49 the show is Auto DJ (src/dj.h, src/djlooks.h): the message also says which family
+// and variation of looks is on, how big, in which two colours and where the phrase began, and
+// each kick, clap and hat goes out as it is heard ({t:"lk"}, {t:"le"}). A stick on an older
+// firmware ignores what it does not know and draws the cue.
+//
 // The effect ids this adds to the scene's `effect` (11 characters at most, model.h):
 //   live        the music-driven show: needs the microphone (the scene's `audio`)
 //   s-<name>    one show effect, held: s-helix, s-rain, ... (LIBRARY below). With the microphone
@@ -15,6 +20,7 @@
 #include <ArduinoJson.h>
 
 #include "live.h"
+#include "djlooks.h"
 
 namespace livewire {
 
@@ -30,7 +36,33 @@ struct Wire {
   uint8_t drive = 90, detail = 0;   // for a held look (live::Show)
   uint16_t rate = 1024;
   int32_t runQ = 0;
+  // Auto DJ's looks (src/djlooks.h); `looks` false when the listening stick's firmware has none
+  bool looks = false, land = false, flashed = false;
+  uint8_t scene = 0, tier = 0, family = 0, var = 0;
+  uint32_t anchor = 0;        // the beat the phrase began on
+  uint32_t flashClock = 0;    // when the whole line last flashed, on the shared clock
+  uint8_t A[3] = {0, 0, 0}, B[3] = {0, 0, 0};
+  uint16_t kickN = 0;         // the count of the kick at kickClock
 };
+
+// The kicks, claps and hats the looks answer, newest first, each with when it was (shared clock),
+// how strong (0..255) and its count, which every stick of the group has the same.
+struct Hits {
+  static const int KEEP = 6;
+  uint32_t clock[KEEP] = {0}; uint8_t level[KEEP] = {0}; uint16_t n[KEEP] = {0};
+  int have = 0;
+  void push(uint32_t c, uint8_t l, uint16_t count) {
+    if (have && n[0] == count) return;                               // the same one, heard twice
+    for (int i = KEEP - 1; i > 0; i--) { clock[i] = clock[i - 1]; level[i] = level[i - 1]; n[i] = n[i - 1]; }
+    clock[0] = c; level[0] = l; n[0] = count;
+    if (have < KEEP) have++;
+  }
+  void into(djlooks::Ring& r, uint32_t now, double t) const {
+    for (int i = 0; i < have; i++) { r.e[i].t = t - (double)(int32_t)(now - clock[i]); r.e[i].lvl = level[i] / 255.0f; r.e[i].n = n[i]; }
+    r.count = have;
+  }
+};
+enum { HIT_KICK = 0, HIT_CLAP = 1, HIT_HAT = 2, HIT_KINDS = 3 };
 
 // ---------- on the wire: {t:"lv"} ----------
 inline void cueOut(JsonArray a, const live::LiveCue& c) {
@@ -63,6 +95,14 @@ inline void toJson(const Wire& w, JsonObject m) {
   f.add(w.drive); f.add(w.detail); f.add(w.rate); f.add(w.runQ);
   cueOut(m["c"].to<JsonArray>(), w.cur);
   if (w.hasNext) cueOut(m["x"].to<JsonArray>(), w.next);
+  if (w.looks) {
+    JsonArray z = m["z"].to<JsonArray>();
+    z.add(w.scene); z.add(w.land ? 3 : w.tier); z.add(w.family); z.add(w.var); z.add(w.anchor);
+    for (int j = 0; j < 3; j++) z.add(w.A[j]);
+    for (int j = 0; j < 3; j++) z.add(w.B[j]);
+    z.add(w.kickN);
+    if (w.flashed) z.add(w.flashClock);
+  }
 }
 inline bool fromJson(JsonObjectConst m, Wire& w) {
   Wire in;
@@ -76,12 +116,39 @@ inline bool fromJson(JsonObjectConst m, Wire& w) {
   JsonArrayConst f = m["f"].as<JsonArrayConst>();
   in.kick = f[0] | 0; in.bass = f[1] | 0; in.high = f[2] | 0; in.loud = f[3] | 0; in.cls = f[4] | 0;
   in.drive = f[5] | 90; in.detail = f[6] | 0; in.rate = f[7] | 1024; in.runQ = f[8] | 0;
+  JsonArrayConst z = m["z"].as<JsonArrayConst>();
+  if (z.size() >= 12) {
+    const int scene = z[0] | 0, tier = z[1] | 0, family = z[2] | 0, var = z[3] | 0;
+    if (scene >= 0 && scene <= 2 && tier >= 0 && tier <= 3 && family >= 0 && family < djlooks::FAMILY_COUNT && var >= 0 && var < 6) {
+      in.looks = true;
+      in.scene = (uint8_t)scene; in.land = tier == 3; in.tier = (uint8_t)(tier == 3 ? 2 : tier); in.family = (uint8_t)family; in.var = (uint8_t)var;
+      in.anchor = z[4] | 0u;
+      for (int j = 0; j < 3; j++) { in.A[j] = (uint8_t)(z[5 + j] | 0); in.B[j] = (uint8_t)(z[8 + j] | 0); }
+      in.kickN = (uint16_t)(z[11] | 0);
+      in.flashed = z.size() >= 13;
+      in.flashClock = z[12] | 0u;
+    }
+  }
   in.valid = true;
   w = in;
   return true;
 }
 // A kick between beats: {t:"lk", c: clock, l: level}
-inline void kickIn(JsonObjectConst m, Wire& w) { w.kickClock = m["c"] | w.kickClock; w.kick = m["l"] | w.kick; }
+inline void kickIn(JsonObjectConst m, Wire& w) { w.kickClock = m["c"] | w.kickClock; w.kick = m["l"] | w.kick; w.kickN = m["n"] | w.kickN; }
+
+// What Auto DJ's looks are drawn from, at shared-clock time `clock`.
+inline void stageAt(const Wire& w, const Hits hits[HIT_KINDS], uint32_t clock, djlooks::Stage& s) {
+  s = djlooks::Stage();
+  s.t = (double)clock;
+  s.beatMs = w.periodMs;
+  s.bp = (double)w.beat + (double)(int32_t)(clock - w.beatClock) / w.periodMs;
+  s.anchor = (double)w.anchor;
+  s.scene = w.scene; s.tier = w.tier; s.land = w.land; s.family = w.family; s.var = w.var; s.dark = w.dark;
+  s.drive = w.drive / 255.0f; s.bass = w.bass / 255.0f; s.high = w.high / 255.0f; s.loud = w.loud / 255.0f;
+  for (int j = 0; j < 3; j++) { s.A[j] = w.A[j] / 255.0f; s.B[j] = w.B[j] / 255.0f; }
+  hits[HIT_KICK].into(s.kick, clock, s.t); hits[HIT_CLAP].into(s.clap, clock, s.t); hits[HIT_HAT].into(s.hat, clock, s.t);
+  s.flashT = w.flashed ? s.t - (double)(int32_t)(clock - w.flashClock) : -1e9;
+}
 
 // The show as live::prep() takes it, for shared-clock time `clock`; `*b` is where that is, in the
 // show's blocks (8 ms).

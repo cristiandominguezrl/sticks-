@@ -12,7 +12,7 @@ void heard(const float* block);            // one block of sound (128 samples, -
 void loop();                               // main loop, without the lock: passes the show on to the group
 
 // --- every stick, with the state lock held ---
-void fromStick(JsonObjectConst m);         // {t:"lv"} and {t:"lk"} from the listening stick
+void fromStick(JsonObjectConst m);         // {t:"lv"}, {t:"lk"} and {t:"le"} from the listening stick
 // The frame for scene effect `effectId` at `atMs` (millis()): false when it is not one of ours.
 // `hasColor`/`rgb`: the scene's colour; `seconds`: the shared effect time; `mic`: the scene listens.
 bool select(const char* effectId, uint32_t atMs, bool hasColor, const float rgb[3], float seconds, bool mic, int participants, float place);
