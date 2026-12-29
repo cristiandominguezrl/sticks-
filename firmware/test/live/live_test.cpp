@@ -257,6 +257,20 @@ int main() {
     check(livewire::fromJson(back.as<JsonObjectConst>(), r) && !r.looks, "a family this firmware does not have falls back to the cue");
   }
 
+  // 5b. what the coming beat will have, told from the bar before
+  {
+    livewire::Ahead ah;
+    check(ah.kickOn(10) && !ah.clapOn(10) && !ah.hatAfter(10), "with nothing known yet a beat has its kick and nothing else");
+    for (uint32_t b = 100; b < 108; b++) ah.heard(b, 0.8f, b % 4 == 1 || b % 4 == 3 ? 0.9f : 0.3f, 0.5f);      // four on the floor, a clap on 2 and 4
+    check(ah.kickOn(108) && ah.kickOn(109), "four on the floor: every beat is told its kick");
+    check(!ah.clapOn(108) && ah.clapOn(109) && !ah.clapOn(110) && ah.clapOn(111), "the clap is told on the beats that had it a bar ago");
+    check(ah.hatAfter(108), "and the hat between the beats");
+    for (uint32_t b = 108; b < 116; b++) ah.heard(b, b % 2 ? 0.0f : 0.8f, 0.2f, 0.0f);                           // a kick on every other beat
+    check(ah.kickOn(116) && !ah.kickOn(117), "a beat is told no kick when the beat two before it had none");
+    ah.forget();
+    check(ah.kickOn(117), "and after the tempo was lost nothing is assumed");
+  }
+
   // 6. every look, every size, any music: light between 0 and 1, never a value that is not a number
   {
     uint32_t seed = 99;

@@ -64,6 +64,35 @@ struct Hits {
 };
 enum { HIT_KICK = 0, HIT_CLAP = 1, HIT_HAT = 2, HIT_KINDS = 3 };
 
+// Which hits the coming beat will have, told before it falls. A hit that is only shown once it
+// has been heard is late: by the time it takes to hear it, to tell the group and to light the
+// strip. Music repeats, so while the tempo is held the listening stick says ahead of each beat
+// what the beat a bar earlier had, and the hit is drawn on the beat. What the music does off that
+// pattern is still shown as it is heard (src/liveplay.cpp).
+struct Ahead {
+  static const int BARS = 8;                 // beats remembered
+  float kick[BARS] = {0}, snare[BARS] = {0}, hat[BARS] = {0};
+  bool known[BARS] = {false};
+  void heard(uint32_t beat, float k, float s, float h) { const int i = beat % BARS; kick[i] = k; snare[i] = s; hat[i] = h; known[i] = true; }
+  void forget() { for (int i = 0; i < BARS; i++) known[i] = false; }
+  bool was(uint32_t beat) const { return known[beat % BARS]; }
+  // the beat has its kick if the beat two before had one (or, when that is not known, this place in the bar)
+  bool kickOn(uint32_t beat) const {
+    const bool barAgo = was(beat - 4) && kick[(beat - 4) % BARS] > 0.3f, before = was(beat - 2) && kick[(beat - 2) % BARS] > 0.3f;
+    if (!was(beat - 4) && !was(beat - 2)) return true;
+    return was(beat - 2) ? before : barAgo;                   // when the kick stops, the telling stops two beats on
+  }
+  // a clap or snare: this place in the bar had a clear rise in the middle part a bar ago, clearer than the beat after it
+  bool clapOn(uint32_t beat) const {
+    if (!was(beat - 4) || !was(beat - 3)) return false;
+    const float s = snare[(beat - 4) % BARS];
+    return s > 0.4f && s > 1.3f * snare[(beat - 3) % BARS];
+  }
+  // a hat between the beats: the last beat had a rise in the high part
+  bool hatAfter(uint32_t beat) const { return was(beat - 1) && hat[(beat - 1) % BARS] > 0.2f; }
+};
+const int AHEAD_MS = 30;                     // a told hit is shown this much before the beat: a frame and the strip's own time
+
 // ---------- on the wire: {t:"lv"} ----------
 inline void cueOut(JsonArray a, const live::LiveCue& c) {
   a.add(c.seq); a.add(c.cue.effect); a.add(c.cue.set); a.add(c.cue.group); a.add(c.cue.speed); a.add(c.cue.brightness);

@@ -23,6 +23,11 @@ static livewire::Hits hits[livewire::HIT_KINDS];
 static uint16_t counts[livewire::HIT_KINDS] = {0, 0, 0};
 static uint32_t lastClap = 0, lastHat = 0, lastCur = 0;
 struct Pending { uint8_t kind, level; uint16_t n; uint32_t clock; };
+static livewire::Ahead ahead;              // what the last beats had, for telling the next one's hits before it falls
+static uint32_t kickWas[2] = {0, 0}, kicksTold = 0;
+static bool told[livewire::HIT_KINDS] = {false, false, false};
+static uint32_t toldAt[livewire::HIT_KINDS] = {0, 0, 0};
+static uint8_t lastKickLevel = 200;
 static Pending pend[4];                    // claps and hats heard and not yet passed on (lock)
 static int pendN = 0;
 
@@ -40,14 +45,53 @@ void heard(const float* block) {
   // the block just heard ended now: other blocks are 8 ms apart from it
   const float blocksNow = (float)hearing->blocks();
   const uint32_t blocks = hearing->blocks();
-  const bool kick = hearing->kickNow();
-  if (kick) { outbox.kickClock = clock; outbox.kick = s.feel.kick; outbox.kickN = ++counts[livewire::HIT_KICK]; }
-  // a clap or a snare is a sharp rise in the middle part, a hat one in the high part
+  outbox.periodMs = s.period * 8.0f;
+  // The hits of the coming beat are told before it falls (livewire::Ahead); what is heard off
+  // that pattern is told as it is heard.
+  if (hearing->accentReady() && hearing->locked()) { const ear::Accent& a = hearing->accent(); 
+    // a quiet room gives the hats no sharp rise: a beat whose high part is well up counts as having them
+    ahead.heard(a.index, a.kick, a.snare, a.hat > 0.2f ? a.hat : (a.high > 0.35f ? 0.25f : a.hat));
+  }
+  if (!hearing->locked()) ahead.forget();
+  const uint32_t gap = (uint32_t)(outbox.periodMs * 0.3f);            // two hits of a kind closer than this are one
+  auto near = [&](uint32_t a, uint32_t b) { const int32_t d = (int32_t)(a - b); return (uint32_t)(d < 0 ? -d : d) < gap; };
+  // the newest told kick may be the next beat's: the one heard now is compared with the last two
+  auto kickNear = [&](uint32_t c) { return (kicksTold > 0 && near(c, kickWas[0])) || (kicksTold > 1 && near(c, kickWas[1])); };
+  bool kick = false;
   int extra = -1;
-  if (hearing->rose(1) > 0.22f && blocks - lastClap > 22) { lastClap = blocks; extra = livewire::HIT_CLAP; }
-  else if (hearing->rose(2) > 0.08f && blocks - lastHat > 22) { lastHat = blocks; extra = livewire::HIT_HAT; }
+  uint32_t extraClock = clock;
   uint8_t extraLevel = 255;
-  if (extra == livewire::HIT_CLAP) { const float r = hearing->rose(1); extraLevel = (uint8_t)(255 * (r > 0.6f ? 1.0f : 0.55f + 0.75f * r)); }
+  if (hearing->beatNow() && hearing->locked() && director->scene() == dj::S_GROOVE) {
+    // a beat is announced only 16 ms before it falls, too late to reach the group in time: the
+    // kick and the clap told here are those of the beat after it, the hat the one between the two
+    const uint32_t beatNo = hearing->beat().index + 1;
+    const float periodMs = hearing->periodBlocks() * 8.0f;
+    const uint32_t thisBeat = clock + (uint32_t)(int32_t)lroundf(((float)hearing->beat().block - blocksNow) * 8.0f);
+    const uint32_t at = thisBeat + (uint32_t)lroundf(periodMs) - livewire::AHEAD_MS;
+    if (ahead.kickOn(beatNo) && !kickNear(at)) {
+      kick = true; kickWas[1] = kickWas[0]; kickWas[0] = at; kicksTold++;
+      outbox.kickClock = at; outbox.kick = lastKickLevel; outbox.kickN = ++counts[livewire::HIT_KICK];
+    }
+    if (ahead.clapOn(beatNo) && !(told[livewire::HIT_CLAP] && near(at, toldAt[livewire::HIT_CLAP]))) { extra = livewire::HIT_CLAP; extraClock = at; extraLevel = 230; }
+    else if (ahead.hatAfter(beatNo - 1)) { extra = livewire::HIT_HAT; extraClock = thisBeat + (uint32_t)(periodMs * 0.5f) - livewire::AHEAD_MS; }
+  }
+  if (hearing->kickNow()) {
+    lastKickLevel = s.feel.kick;
+    // while the beats are told ahead, a kick off the beat has to be a strong one: a bass note is not a kick
+    const bool telling = hearing->locked() && director->scene() == dj::S_GROOVE;
+    if (!kick && !kickNear(clock) && (!telling || hearing->kickLevel() >= 0.6f)) {
+      kick = true; kickWas[1] = kickWas[0]; kickWas[0] = clock; kicksTold++;
+      outbox.kickClock = clock; outbox.kick = s.feel.kick; outbox.kickN = ++counts[livewire::HIT_KICK];
+    }
+  }
+  // a clap or a snare is a sharp rise in the middle part, a hat one in the high part
+  if (extra < 0) {
+    if (hearing->rose(1) > 0.22f && blocks - lastClap > 22 && !(told[livewire::HIT_CLAP] && near(clock, toldAt[livewire::HIT_CLAP]))) {
+      lastClap = blocks; extra = livewire::HIT_CLAP;
+      const float r = hearing->rose(1); extraLevel = (uint8_t)(255 * (r > 0.6f ? 1.0f : 0.55f + 0.75f * r));
+    } else if (hearing->rose(2) > 0.08f && blocks - lastHat > 22 && !(told[livewire::HIT_HAT] && near(clock, toldAt[livewire::HIT_HAT]))) { lastHat = blocks; extra = livewire::HIT_HAT; }
+  }
+  if (extra >= 0) { told[extra] = true; toldAt[extra] = extraClock; }
   if (s.cur.seq != lastCur) { lastCur = s.cur.seq; if (s.cur.cue.set & parade::FX_HIT) { outbox.flashed = true; outbox.flashClock = clock; } }
   const live::LiveCue& newest = s.hasNext ? s.next : s.cur;
   const bool news = s.beat != lastBeat || newest.seq != lastSeq || s.dark != lastDark;
@@ -70,10 +114,10 @@ void heard(const float* block) {
   if (news || kick || extra >= 0) {
     state::lock();
     wire = outbox; wireAt = now;
-    if (kick) hits[livewire::HIT_KICK].push(clock, outbox.kick, outbox.kickN);
+    if (kick) hits[livewire::HIT_KICK].push(outbox.kickClock, outbox.kick, outbox.kickN);
     if (extra >= 0) {
-      hits[extra].push(clock, extraLevel, ++counts[extra]);
-      if (pendN < 4) { pend[pendN].kind = (uint8_t)extra; pend[pendN].clock = clock; pend[pendN].level = extraLevel; pend[pendN].n = counts[extra]; pendN++; }
+      hits[extra].push(extraClock, extraLevel, ++counts[extra]);
+      if (pendN < 4) { pend[pendN].kind = (uint8_t)extra; pend[pendN].clock = extraClock; pend[pendN].level = extraLevel; pend[pendN].n = counts[extra]; pendN++; }
     }
     state::unlock();
   }
