@@ -2247,7 +2247,9 @@ STICKS_PREP void confettiPrep(const Ctx& c, float* buf) {
     const int32_t cyc = (int32_t)cf;
     const float life = 0.6f + 0.5f * hash(h, cyc, 603);
     if (a > life || hashU(h, cyc + 7 * c.k, 604) >= chance(0.85)) continue;
-    const float x = a / life, env = powf(sinf(PI_F * x), 0.6f);
+    // PI_F is a hair over pi, so at x = 1 the sine is a hair under 0 and its power is not a number,
+    // which the strip shows as one turn of full white, even at brightness 0 (a stick that is off).
+    const float x = a / life, env = powf(fmaxf(0.0f, sinf(PI_F * x)), 0.6f);
     const float glints = 2.0f + flo(3.0f * hash(h, cyc, 605));      // 2 to 4 as it tumbles
     const float g = cosf(TAU * (glints * x * rf + hash(h, cyc, 606)));
     const float gl = g > 0.0f ? g * g * g * g : 0.0f;
