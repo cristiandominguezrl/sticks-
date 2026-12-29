@@ -72,6 +72,27 @@ struct Own {
   }
 };
 
+// Where a stick's lights are: the first lit LED's height above the floor and the lit length, in
+// millimetres. `set`: measured on this stick (the app's Align screen), not the usual for its build.
+struct Body {
+  int16_t firstMm;
+  uint16_t litMm;
+  bool set;
+};
+static const int BODY_MIN_MM = 100, BODY_MAX_MM = 5000;   // the lit length; the first light is within +-BODY_MAX_MM
+
+// The usual body from the number of LEDs, for the two builds there are: a PVC stick (5 ft, two
+// reels, about 597 LEDs 1.983 mm apart up the stick, the strip ending 6 mm under the top) and a
+// wood stick (4 ft, about 400 LEDs 2.46 mm apart, ending 25 mm under the top). The strip is taken
+// to end where it does on those and to start as far down as its LEDs reach.
+inline Body usualBody(int leds) {
+  if (leds < 1) leds = 1;
+  int len = leds >= 500 ? (leds * 1983 + 500) / 1000 : (leds * 2460 + 500) / 1000;
+  if (len < 1) len = 1;
+  if (len > BODY_MAX_MM) len = BODY_MAX_MM;
+  return Body{(int16_t)((leds >= 500 ? 1518 : 1194) - len), (uint16_t)len, false};
+}
+
 // One stick: this one, or another one it has heard from.
 struct Stick {
   char id[13] = "";             // Wi-Fi MAC as 12 hex digits; never changes
@@ -79,6 +100,11 @@ struct Stick {
   uint8_t slot = 0;             // the number written on the stick; 0 = not numbered yet
   uint16_t leds = 0;
   bool startsAtBottom = true;   // which end pixel 0 is at
+  // Where its lights are, in millimetres: how high the first lit LED is above the floor the stick
+  // stands on (a base that lifts it counts), and how long the lit part is. litMm 0 = not set: the
+  // usual for its build is taken (body()). Set from the app's Align screen (docs/interface.md).
+  int16_t firstMm = 0;
+  uint16_t litMm = 0;
   char fw[24] = "";                         // e.g. "0.9.13-dmx-groups"
   char group[9] = "main";       // its group's id (model::DEFAULT_GROUP until it is put in another)
   char groupName[21] = "Sticks";
@@ -106,6 +132,8 @@ struct Stick {
   uint16_t dmxAddress = 0;
   uint8_t deskState = 0;        // 0 no desk, 1 waiting (Desk mode, dark), 2 live, 3 holding after the signal went
   uint16_t dmxStart() const { return dmxAddress ? dmxAddress : dmxp::autoAddress(slot); }
+
+  Body body() const { return litMm ? Body{firstMm, litMm, true} : usualBody(leds); }
 
   bool defaultName() const {
     char d[21];

@@ -65,7 +65,14 @@ let readyTimer = null;   // sticks say which group they were lent from (docs/int
 
 // ---------- state ----------
 
-const LEDS = [389, 389, 389, 300, 389, 389, 240, 389, 389, 300];   // sticks differ in length
+const LEDS = String(arg('leds', '') === true ? '' : arg('leds', '')).split(',').map(Number).filter(Boolean);   // --leds 597,400: the LED counts, in turn
+if (!LEDS.length) LEDS.push(389, 389, 389, 300, 389, 389, 240, 389, 389, 300);   // sticks differ in length
+// Where a stick's lights are when nothing is set (firmware/src/model.h, usualBody). --no-lights: sticks on firmware from before Align
+const NO_LIGHTS = !!arg('no-lights', false);
+const usualLights = (leds) => {
+  const pvc = leds >= 500, length = Math.max(1, Math.min(5000, Math.floor((Math.max(1, leds) * (pvc ? 1983 : 2460) + 500) / 1000)));
+  return { first: (pvc ? 1518 : 1194) - length, length, set: false };
+};
 const RSSI = [-48, -52, -57, -61, -55, -63, -72, -59, -80, -66];
 const hex = (n) => n.toString(16).padStart(2, '0');
 const makeId = (k) => `a0b7653${(0xc1 + k).toString(16).padStart(3, '0')}${hex((k * 73 + 0xf4) & 255)}`;   // the same ids as before for the first 62
@@ -76,7 +83,7 @@ function makeStick(k, slot) {
   return {
     id: makeId(k), slot, name: `Stick ${slot}`, online: false, lastSeen: Date.now() - 3 * 86400000,
     rssi: RSSI[k % 10], ip: `192.168.8.${101 + k}`, fw: LATEST,
-    leds: BIG.includes(slot) ? 988 : LEDS[k % 10], direction: 'up', own: {}, stream: false, dmx: { desk: 'off', mode: 'standard', universe: 1, address: deskDefault(slot), auto: true, state: 'off', on: false }, upSince: Date.now() - (38 + k * 3) * 60000, restarts: 0,
+    leds: BIG.includes(slot) ? 988 : LEDS[k % LEDS.length], direction: 'up', ...(NO_LIGHTS ? {} : { lights: usualLights(BIG.includes(slot) ? 988 : LEDS[k % LEDS.length]) }), own: {}, stream: false, dmx: { desk: 'off', mode: 'standard', universe: 1, address: deskDefault(slot), auto: true, state: 'off', on: false }, upSince: Date.now() - (38 + k * 3) * 60000, restarts: 0,
     ota: `/api/ota?id=${makeId(k)}`, group: 'main', ...(FROM ? { from: null } : {}),
   };
 }
@@ -389,6 +396,7 @@ function command(m, by, client) {
       break;
     }
     case 'hit': return hit(m);
+    case 'level': G.level = m.on ? { lines: (Array.isArray(m.lines) ? m.lines : []).slice(0, 4).map(Number), pick: String(m.pick || '') } : null; break;
     case 'test': G.test = !!m.on; sendGroup(gid, { t: 'test', on: G.test }); break;
     case 'rename': if (st) { st.name = String(m.name || '').trim().slice(0, 20) || `Stick ${st.slot}`; broadcast({ t: 'stick', id: st.id, patch: { name: st.name }, ...tag }); } break;
     case 'slot': {
@@ -458,7 +466,13 @@ function command(m, by, client) {
       if (!st) break;
       if (Number.isFinite(m.leds)) st.leds = clamp(Math.round(m.leds), 1, 1200);
       if (m.direction === 'up' || m.direction === 'down') st.direction = m.direction;
-      broadcast({ t: 'stick', id: st.id, patch: { leds: st.leds, direction: st.direction }, ...tag });
+      if (st.lights && 'lights' in m) {
+        const l = m.lights;
+        if (l === null) st.lights = usualLights(st.leds);
+        else if (l && Number.isInteger(l.first) && Number.isInteger(l.length) && Math.abs(l.first) <= 5000 && l.length >= 100 && l.length <= 5000) st.lights = { first: l.first, length: l.length, set: true };
+        else return false;
+      } else if (st.lights && !st.lights.set) st.lights = usualLights(st.leds);
+      broadcast({ t: 'stick', id: st.id, patch: { leds: st.leds, direction: st.direction, ...(st.lights ? { lights: st.lights } : {}) }, ...tag });
       break;
     }
     case 'dmx': {

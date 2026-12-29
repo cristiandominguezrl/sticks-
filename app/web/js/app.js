@@ -15,6 +15,7 @@ import { initGames, setGamesLink, gamesMessage, gamesOpened, gamesRoute, gamesLi
 import { qrImg, wifiCode } from './qr.js';
 import * as account from './account.js';
 import { keepPlace } from './place.js';
+import { openAlign, canAlign } from './align.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -512,6 +513,7 @@ function renderGroups() {
   if (title.dataset.drawn !== head) { title.innerHTML = head; title.dataset.drawn = head; }
   $('[data-act="group-rename"]').hidden = !many;
   $('.list-head [data-act="lineup"]').textContent = many ? 'Order' : 'Set the order';
+  $('.list-head [data-act="align"]').hidden = !canAlign();
   $('.list-head').classList.toggle('is-many', many);
   const awayBox = $('.away[data-away]'), away = many ? awayHTML(mine) : '';   // not the row of sticks, which carries data-away too
   if (awayBox.dataset.drawn !== away) { awayBox.innerHTML = away; awayBox.dataset.drawn = away; }
@@ -2702,6 +2704,7 @@ app.addEventListener('click', async (e) => {
     case 'wifi-show': { const i = $('#wifi-pass'); i.type = i.type === 'password' ? 'text' : 'password'; el.textContent = i.type === 'password' ? 'Show' : 'Hide'; break; }
     case 'wifi-done': setup.stage = 'list'; setup.own = null; setup.pick = false; setup.offer = null; setup.lostName = ''; go('/effects/sticks'); break;
     case 'lineup': openLineup(); break;
+    case 'align': openAlign({ openSheet, esc }); break;
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
     // The name is plain text until the pencil is tapped: a touch on the name changes nothing.

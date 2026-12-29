@@ -705,6 +705,20 @@ static float foot(int i) {
   return x < 0.07f ? 1.0f : x < 0.13f ? (0.13f - x) / 0.06f : 0.0f;
 }
 
+// Level lines (src/level.h) in place of the effect while the app's Align screen asks for them.
+// A stick a lighting desk owns shows only the desk.
+static bool levelShown(uint32_t now) {
+  if (dmx::owned()) return false;
+  state::lock();
+  if (state::levelUntil && (int32_t)(state::levelUntil - now) <= 0) state::levelUntil = 0;
+  const bool on = state::levelUntil != 0;
+  const level::Lines lines = state::levelLines;
+  const model::Body body = state::me.body();
+  state::unlock();
+  if (on) level::paint(lines, body, count, frame);
+  return on;
+}
+
 static void drawStatus() {
   if (status == SETUP) {
     // waiting to be given a Wi-Fi: a soft yellow light walks up the stick over a faint glow
@@ -1007,6 +1021,8 @@ void loop() {
     drawFailed(dt);
   } else if (status != RUNNING && !playsWithoutWifi() && !dmx::owned()) {
     drawStatus();
+  } else if (levelShown(now)) {
+    // drawn above: level lines, in place of the effect
   } else if (identifyLeft > 0) {
     // three flashes, 1.5 a second: slow enough to be safe for everyone
     identifyLeft -= dt;
