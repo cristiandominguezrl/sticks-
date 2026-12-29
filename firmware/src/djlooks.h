@@ -169,7 +169,9 @@ inline void prep(const Stage& S, int k, int n, int leds, Frame& f) {
   const float size = SIZE[tier];
   f.master = MASTER[tier];
   if (turn && inPhrase >= 31.0) f.master *= 0.15f;            // the last beat of the phrase: nearly black
-  const float step = (float)S.beatMs * 0.045f;                // a stick's delay behind its inner neighbour
+  // a stick's delay behind its inner neighbour: the whole line is through within a sixth of a beat,
+  // so that a long line still lands on the beat
+  const float step = (float)S.beatMs * (rings > 4 ? 0.16f / (rings - 1) : 0.045f);
   f.lid = f.second ? f.B : f.pale;
 
   // what each kick does on this stick
@@ -180,11 +182,11 @@ inline void prep(const Stage& S, int k, int n, int leds, Frame& f) {
       case ARCH: amp = 1 - 0.6f * d; break;
       case VALLEY: amp = 0.4f + 0.6f * d; delay = (rings - 1 - ring) * step; break;
       case ALT: amp = ((k + e.n) & 1) ? 1.0f : 0.14f; delay = 0; break;
-      case WALK: { const int span = 2 * (n - 1); int w = span ? e.n % span : 0; if (w >= n) w = span - w; const int far = abs(k - w); amp = far == 0 ? 1.0f : (far == 1 ? 0.6f : (far == 2 ? 0.3f : 0.14f)); delay = far * step; break; }
-      case SIDE: { const float xx = (e.n & 1) ? 1 - x : x; amp = 0.3f + 0.7f * (1 - xx); delay = xx * (n - 1) * step * 0.8f; break; }
+      case WALK: { const int span = 2 * (n - 1); int w = span ? e.n % span : 0; if (w >= n) w = span - w; const int far = abs(k - w); amp = far == 0 ? 1.0f : (far == 1 ? 0.6f : (far == 2 ? 0.3f : 0.14f)); delay = (far < 3 ? far : 3) * step; break; }
+      case SIDE: { const float xx = (e.n & 1) ? 1 - x : x; amp = 0.3f + 0.7f * (1 - xx); delay = xx * (float)S.beatMs * 0.16f; break; }
       default: amp = 0.85f; delay = 0; break;
     }
-    if (V.k == K_COMET) delay *= 2.2f;
+    if (V.k == K_COMET) delay *= 1.6f;
     const double age = S.t - e.t - delay;
     if (age < 0 || age > 1400) continue;
     const float a = (float)age, lvl = 0.6f + 0.4f * e.lvl;
