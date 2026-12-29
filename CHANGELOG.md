@@ -20,6 +20,13 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.51](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.51)
+
+DATE. Steadier lights, and a microphone that misses no sound.
+
+- Lights no longer blink or show wrong colors, such as green pixels, while the Wi-Fi is busy. Long strips showed it most.
+- The microphone no longer misses short pieces of sound while a stick is busy, so Auto DJ hears the tempo better.
+
 ## [0.9.50](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.50)
 
 2026-12-29. Restarts that finish, a way back to the Wi-Fi, and favorite songs.

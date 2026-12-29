@@ -76,9 +76,9 @@ sticks.party. The phone can stand in:
 
 Older sticks have no Update screen yet. They need one last update from a file:
 
-1. Download `sticks-0.9.50.bin` onto the phone or computer, from the
-   [releases page](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.50) or from
-   `https://sticks.party/firmware/sticks-0.9.50.bin`.
+1. Download `sticks-0.9.51.bin` onto the phone or computer, from the
+   [releases page](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.51) or from
+   `https://sticks.party/firmware/sticks-0.9.51.bin`.
 2. On the sticks' Wi-Fi, open `http://sticks.local`, go to the Sticks tab, and under Firmware choose
    the update file.
 3. Update all the sticks. After that, updates are one tap.
@@ -107,7 +107,7 @@ For whoever maintains the firmware. Publishing a release on GitHub does the rest
 ([`release.yml`](../.github/workflows/release.yml)):
 
 1. Set `FW_VERSION` in [`firmware/platformio.ini`](../firmware/platformio.ini) and commit.
-2. Publish a GitHub release with the tag `v` and that version, for example `v0.9.50`. Lines of
+2. Publish a GitHub release with the tag `v` and that version, for example `v0.9.51`. Lines of
    the description that start with `- ` become the "what is new" list in the app and on the
    website. Tick "pre-release" for a test version.
 3. The workflow builds the firmware with no Wi-Fi login and no songs in it, signs it, attaches it
