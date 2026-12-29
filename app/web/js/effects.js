@@ -12,6 +12,7 @@
 import { SHOW_EFFECTS, LIVE_EFFECT } from './showlib.js';
 import * as V2 from './fx2.js';
 import * as Kinetic from './kinetic.js';
+import * as Dark from './darkroom.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -594,6 +595,21 @@ export const EFFECTS = [
   { id: 'eclipse', name: 'Eclipse', group: 'kinetic', fn: Kinetic.eclipse, v2: true },
   { id: 'imprint', name: 'Imprint', group: 'kinetic', fn: Kinetic.imprint, v2: true },
   { id: 'refrain', name: 'Refrain', group: 'audio', fn: Kinetic.refrain, v2: true },
+  // Dark Room: mostly black, white unless a color is chosen. flash: the effect has quick flashes.
+  { id: 'swell', name: 'Swell', group: 'dark', fn: Dark.swell, v2: true },
+  { id: 'gather', name: 'Gather', group: 'dark', fn: Dark.gather, v2: true },
+  { id: 'arch', name: 'Arch', group: 'dark', fn: Dark.arch, v2: true },
+  { id: 'lighthouse', name: 'Lighthouse', group: 'dark', fn: Dark.lighthouse, v2: true },
+  { id: 'unison', name: 'Unison', group: 'dark', fn: Dark.unison, v2: true },
+  { id: 'morse', name: 'Morse', group: 'dark', fn: Dark.morse, v2: true },
+  { id: 'plumb', name: 'Plumb', group: 'dark', fn: Dark.plumb, v2: true },
+  { id: 'loom', name: 'Loom', group: 'dark', fn: Dark.loom, v2: true },
+  { id: 'arrival', name: 'Arrival', group: 'dark', fn: Dark.arrival, v2: true },
+  { id: 'duet', name: 'Duet', group: 'dark', fn: Dark.duet, v2: true },
+  { id: 'shutter', name: 'Shutter', group: 'dark', fn: Dark.shutter, v2: true, flash: true },
+  { id: 'flashbulbs', name: 'Flashbulbs', group: 'dark', fn: Dark.flashbulbs, v2: true, flash: true },
+  { id: 'blackout', name: 'Blackout', group: 'audio', fn: Dark.blackout, v2: true },
+  { id: 'surge', name: 'Surge', group: 'audio', fn: Dark.surge, v2: true, flash: true },
 ];
 
 // Cues play once, over whatever effect is showing. Each stick starts its part a little later than

@@ -13,7 +13,7 @@
 // Inputs are rounded to float first, so the JS (double) and the C++ (float)
 // see identical inputs and any difference comes from the arithmetic.
 
-import { writeFileSync } from 'node:fs';
+import { openSync, writeSync, closeSync } from 'node:fs';
 import { EFFECTS, PALETTE } from '../../../app/web/js/effects.js';
 
 const outPath = process.argv[2];
@@ -127,5 +127,8 @@ EFFECTS.forEach((effect, ei) => {
   }
 });
 
-writeFileSync(outPath, lines.join('\n') + '\n');
+// Written in pieces: the whole file is longer than one string may be.
+const fd = openSync(outPath, 'w');
+for (let j = 0; j < lines.length; j += 50000) writeSync(fd, lines.slice(j, j + 50000).join('\n') + '\n');
+closeSync(fd);
 console.log(`${lines.length - 1} vectors -> ${outPath}`);

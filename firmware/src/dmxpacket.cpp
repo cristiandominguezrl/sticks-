@@ -15,7 +15,9 @@ const Numbered EFFECTS[] = {
   {32, "beatrelay"}, {33, "beatripple"},
 };
 const int EFFECT_COUNT = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
-const char* const NOT_ON_DESK[] = {"insync", "livingday", "celebrate", "orrery", "locksmith", "murmur", "counter", "eclipse", "imprint", "refrain"};
+const char* const NOT_ON_DESK[] = {"insync", "livingday", "celebrate", "orrery", "locksmith", "murmur", "counter", "eclipse", "imprint", "refrain",
+                                   "swell", "gather", "arch", "lighthouse", "unison", "morse", "plumb", "loom", "arrival", "duet",
+                                   "shutter", "flashbulbs", "blackout", "surge"};
 const int NOT_ON_DESK_COUNT = sizeof(NOT_ON_DESK) / sizeof(NOT_ON_DESK[0]);
 
 const char* const PALETTE_IDS[PALETTE_COUNT] = {"pink", "yellow", "cyan", "lime", "orange", "violet"};

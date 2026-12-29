@@ -81,6 +81,7 @@
 .fx-jump [data-family][aria-current=true] {color:var(--dark);transform:rotate(-1.5deg)}
 .fx-jump [data-family=classic][aria-current=true] {background:var(--pink)}
 .fx-jump [data-family=kinetic][aria-current=true] {background:var(--cyan)}
+.fx-jump [data-family=dark][aria-current=true] {background:#fff}
 .fx-jump [data-family=holiday][aria-current=true] {background:var(--lime)}
 .fx-jump [data-family=show][aria-current=true] {background:var(--orange)}
 .effect-pages.effect-list {
@@ -101,8 +102,11 @@
 .fx-head span {color:var(--ink-3);font-weight:800;font-variant-numeric:tabular-nums}
 .fx-head[data-family=classic] b {background:var(--pink)}
 .fx-head[data-family=kinetic] b {background:var(--cyan);transform:rotate(1deg)}
+.fx-head[data-family=dark] b {background:#fff}
 .fx-head[data-family=holiday] b {background:var(--lime)}
 .fx-head[data-family=show] b {background:var(--orange);transform:rotate(1deg)}
 /* The list needs the room: a shorter preview, and no name row, since the lit tile names it. */
 #device #s-effects.is-listing .deck:not(.is-zoom) .stage--effects {--stk-h:clamp(64px,calc(100cqh - 700px),104px)}
 #device #s-effects.is-listing .current-effect {display:none}
+/* An effect with quick flashes says so under its name. */
+.fx[data-flash] span::after {content:"Flashes";display:block;font-size:10px;font-weight:600;letter-spacing:.04em;opacity:.62;margin-top:2px}

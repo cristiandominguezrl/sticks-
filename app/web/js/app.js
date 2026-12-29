@@ -677,7 +677,7 @@ let listing = false;
 const jump = $('[data-fx-jump]');
 // Favorites repeat a dozen effects at the top. The music family listens when one of its effects is picked.
 // Home is Living Day, the one effect that follows the clock: it keeps its own card with the hours it runs to.
-const FAMILIES = [['hero', 'Favorites'], ['classic', 'Classics'], ['kinetic', 'Kinetic'], ['holiday', 'Holidays'], ['show', 'Show'], ['home', 'Home'], ['music', 'Follows the music']];
+const FAMILIES = [['hero', 'Favorites'], ['classic', 'Classics'], ['kinetic', 'Kinetic'], ['dark', 'Dark Room'], ['holiday', 'Holidays'], ['show', 'Show'], ['home', 'Home'], ['music', 'Follows the music']];
 const family = (fx) => (fx.id === 'livingday' ? 'home' : fx.group !== 'hero' && fx.group !== 'music' && fx.group !== 'home' && FAMILIES.some(([key]) => key === fx.group) ? fx.group : 'classic');
 // A heading sticks to the top of the list, so its family's tiles say where the family starts.
 const families = () => $$('.fx-grid[data-family]', pages);
@@ -770,7 +770,7 @@ function showPageLabel(page) {
   pager.hidden=picks.length<=pageSize;
   $('[data-page-prev]').disabled=pageIndex===0;
   $('[data-page-next]').disabled=end===picks.length;
-  const labels={kinetic:'Kinetic',holiday:'Holidays',show:'Show'};
+  const labels={kinetic:'Kinetic',dark:'Dark Room',holiday:'Holidays',show:'Show'};
   const group=labels[picks[start]?.group];
   const prefix=library==='all' && group && group===labels[picks[end-1]?.group] ? group+' · ' : '';
   $('[data-page-count]').textContent=prefix+(start+1)+'–'+end+' of '+picks.length;
@@ -831,6 +831,7 @@ function buildTiles(reset = false) {
     b.type = 'button'; b.className = fx.name.length > 10 ? 'fx fx--long' : 'fx'; b.dataset.fx = fx.id;
     b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<canvas aria-hidden="true"></canvas><span>${fx.name}</span>`;
+    if (fx.flash) b.dataset.flash = '';   // quick flashes: the tile says so
     if (fx.id === 'livingday' && (library === 'home' || into.dataset.family === 'home')) {
       b.classList.add('fx-day');
       $('span', b).insertAdjacentHTML('beforeend', '<small>First Light at wake</small><small data-day-hours></small>');

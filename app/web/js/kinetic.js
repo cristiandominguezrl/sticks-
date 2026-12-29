@@ -10,7 +10,7 @@ const blend = (a, b, f) => a + (b - a) * f;
 
 // Flat or rounded strokes with antialiased edges. Overlap keeps each channel's
 // strongest sample. Even when two paths coincide their highlights keep color.
-function stroke(f, y, radius, edge, ink, power, pearl = 0) {
+export function stroke(f, y, radius, edge, ink, power, pearl = 0) {
   if (power <= 0 || radius <= 0) return;
   const a = max(0, ceil((y - radius) * H)), b = min(H, floor((y + radius) * H));
   const col = f.col || ink, w = min(edge, radius);
@@ -26,7 +26,7 @@ function stroke(f, y, radius, edge, ink, power, pearl = 0) {
   }
 }
 
-function drawing(period, paint) {
+export function drawing(period, paint) {
   const f = new Frame(LEN);
   let level = 1;
   return (s, i, n, c, out) => {

@@ -45,10 +45,11 @@ does not measure the lights.
 | Favorites | Twelve to try first. The app picks them; they are also in their own families |
 | Classics | 21 effects such as Rainbow, Comet, Ping Pong and Fire |
 | Kinetic | Six moving drawings that use the whole row of sticks |
+| Dark Room | Twelve effects that start from black, in white and one or two colors |
 | Holidays | Seven calm scenes for low light |
 | Show | The 21 looks that light shows and Auto DJ are made of |
 | Home | Living Day, which follows the time of day |
-| Follows the music | Auto DJ and seven effects that move on the beat |
+| Follows the music | Auto DJ and nine effects that move on the beat |
 
 Every effect is described on the [effects page](../docs/effects.md). To the beat makes any effect
 move with the music that the listening stick hears.
@@ -252,7 +253,7 @@ can reuse unchanged files while checking the page for updates each time.
 | `web/js/viewport.js` | Keeps the bottom bar within the visible window when the phone rotates or the app reopens |
 | `web/js/store.js` | State, controller connections and updates. See [Interface](../docs/interface.md) |
 | `web/js/update-watch.js` | Checks after a connection, a change to the list of sticks or a return to the app |
-| `web/js/effects.js`, `web/js/fx2.js`, `web/js/kinetic.js` | Effect calculations |
+| `web/js/effects.js`, `web/js/fx2.js`, `web/js/kinetic.js`, `web/js/darkroom.js` | Effect calculations |
 | `web/js/showfx.js`, `web/js/showlib.js` | Show effects for songs and live playback |
 | `web/js/live.js`, `web/js/live-storage.js` | Pads, playback and saved libraries |
 | `web/js/pad-layout.js`, `web/js/pad-feedback.js`, `web/js/hits.js` | Pad assignments, gestures and animations |

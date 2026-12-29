@@ -17,7 +17,7 @@
   const fxList = M2.EFFECTS.filter((e) => e.group !== 'sync');
   const v1ById = Object.fromEntries(M1.EFFECTS.map((e) => [e.id, e]));
   const kinetic = () => !v1ById[S.fx];
-  const label = () => S.fx === 'refrain' ? 'Refrain' : 'Kinetic';
+  const label = () => S.fx === 'refrain' ? 'Refrain' : fxList.find((e) => e.id === S.fx)?.group === 'dark' ? 'Dark Room' : 'Kinetic';
   const viewMode = () => kinetic() ? 'v2' : S.view;
   const hasV2 = (e) => v1ById[e.id] && String(v1ById[e.id].fn) !== String(e.fn);
 
@@ -59,13 +59,13 @@
     };
   }
   const fxLabel = (e) => `${e.name}${hasV2(e) ? '<span class="v2">V2</span>' : ''}<span class="dot" data-fx="${e.id}"></span>`;
-  for (const [box, g] of [['fxMain', undefined], ['fxHoliday', 'holiday'], ['fxAudio', 'audio'], ['fxKinetic', 'kinetic']]) {
+  for (const [box, g] of [['fxMain', undefined], ['fxHoliday', 'holiday'], ['fxAudio', 'audio'], ['fxKinetic', 'kinetic'], ['fxDark', 'dark']]) {
     const list = fxList.filter((e) => e.group === g);
     buttons($(box), list, 'fx', fxLabel);
   }
   const pressFx = () => { for (const b of document.querySelectorAll('.fx button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.fx)); };
   // one press state across the three effect rows, and the note box follows the effect
-  for (const id of ['fxMain', 'fxHoliday', 'fxAudio', 'fxKinetic']) $(id).addEventListener('click', () => { pressFx(); openNote(); });
+  for (const id of ['fxMain', 'fxHoliday', 'fxAudio', 'fxKinetic', 'fxDark']) $(id).addEventListener('click', () => { pressFx(); openNote(); });
   buttons($('stick'), Object.entries(STICKS).map(([id, s]) => ({ id, name: s.name })), 'stick');
   buttons($('count'), [1, 2, 3, 4].map((k) => ({ id: k, name: String(k) })), 'count');
   buttons($('view'), [{ id: 'both', name: 'Side by side' }, { id: 'v1', name: 'Now' }, { id: 'v2', name: 'V2' }], 'view');

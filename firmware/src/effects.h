@@ -112,7 +112,7 @@ struct Effect {
 #endif
 template <Fn PIXEL> STICKS_FLATTEN void flat(float s, int i, int n, const Ctx& c, float out[3]) { PIXEL(s, i, n, c, out); }
 
-static const int COUNT = 43;
+static const int COUNT = 57;
 
 // ---------------------------------------------------------------- helpers
 
@@ -1833,6 +1833,7 @@ STICKS_SHORT(meter)
 
 #include "fx2.h"  // the V2 effects, in namespace fx::v2
 #include "kinetic.h"
+#include "darkroom.h"
 
 namespace fx {
 
@@ -1883,6 +1884,20 @@ static const Effect EFFECTS[COUNT] = {
   {"eclipse", "Eclipse", kinetic::eclipse, false, kinetic::eclipsePrep, flat<kinetic::eclipse>, true},
   {"imprint", "Imprint", kinetic::imprint, false, kinetic::imprintPrep, flat<kinetic::imprint>, true},
   {"refrain", "Refrain", kinetic::refrain, true, kinetic::refrainPrep, flat<kinetic::refrain>, true},
+  {"swell", "Swell", dark::swell, false, dark::swellPrep, flat<dark::swell>, true},
+  {"gather", "Gather", dark::gather, false, dark::gatherPrep, flat<dark::gather>, true},
+  {"arch", "Arch", dark::arch, false, dark::archPrep, flat<dark::arch>, true},
+  {"lighthouse", "Lighthouse", dark::lighthouse, false, dark::lighthousePrep, flat<dark::lighthouse>, true},
+  {"unison", "Unison", dark::unison, false, dark::unisonPrep, flat<dark::unison>, true},
+  {"morse", "Morse", dark::morse, false, dark::morsePrep, flat<dark::morse>, true},
+  {"plumb", "Plumb", dark::plumb, false, dark::plumbPrep, flat<dark::plumb>, true},
+  {"loom", "Loom", dark::loom, false, dark::loomPrep, flat<dark::loom>, true},
+  {"arrival", "Arrival", dark::arrival, false, dark::arrivalPrep, flat<dark::arrival>, true},
+  {"duet", "Duet", dark::duet, false, dark::duetPrep, flat<dark::duet>, true},
+  {"shutter", "Shutter", dark::shutter, false, dark::shutterPrep, flat<dark::shutter>, true},
+  {"flashbulbs", "Flashbulbs", dark::flashbulbs, false, dark::flashbulbsPrep, flat<dark::flashbulbs>, true},
+  {"blackout", "Blackout", dark::blackout, true, dark::blackoutPrep, flat<dark::blackout>, true},
+  {"surge", "Surge", dark::surge, true, dark::surgePrep, flat<dark::surge>, true},
 };
 
 // ---------------------------------------------------------------- cues
