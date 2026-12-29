@@ -4,7 +4,7 @@
 #include <esp_heap_caps.h>
 #include "pearlwire.h"
 
-// Update indicator only. Both strip senders call this on core 1 with the
+// Every frame of the strip goes out here. Both strip senders call this on core 1 with the
 // stripio mutex held, never inside the short progress snapshot critical section.
 // A single DMA transaction replaces thousands of time-critical software refills.
 namespace pearlwire {
