@@ -271,6 +271,23 @@ int main() {
     check(ah.kickOn(117), "and after the tempo was lost nothing is assumed");
   }
 
+  // 5c. a kick that was told ahead is not told again when it is heard, also after a kick off the beat
+  {
+    livewire::Told told;
+    const uint32_t beat = 480, gap = 144;
+    int doubles = 0, count = 0;
+    for (uint32_t b = 0; b < 64; b++) {
+      const uint32_t t = 100000 + b * beat;
+      told.add(t + beat - livewire::AHEAD_MS); count++;                    // at beat b the kick of beat b + 1 is told
+      if (!told.near(t + 8, gap)) { told.add(t + 8); count++; doubles++; }   // the kick of beat b is heard
+      if (b % 8 == 3 && !told.near(t + beat / 2, gap)) { told.add(t + beat / 2); count++; }   // and now and then one off the beat
+    }
+    check(doubles == 1, "only the first kick, which nobody told ahead, is told as it is heard");
+    check(count == 64 + 1 + 8, "one kick a beat and the eight off the beat");
+    livewire::Told wrap; wrap.add(0xFFFFFFF0u);
+    check(wrap.near(5, gap) && !wrap.near(400, gap), "and the clock may wrap");
+  }
+
   // 6. every look, every size, any music: light between 0 and 1, never a value that is not a number
   {
     uint32_t seed = 99;

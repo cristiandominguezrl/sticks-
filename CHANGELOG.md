@@ -20,6 +20,15 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.50](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.50)
+
+2026-12-29. Restarts that finish, a way back to the Wi-Fi, and favorite songs.
+
+- A stick whose microphone is on no longer crashes while it restarts, after an update or otherwise.
+- A stick that loses its router keeps finding its way back: it no longer stays on a network of its own that nobody joined, and it joins again when its Wi-Fi is on but nothing comes through.
+- Songs: tap the star beside a song to mark it as a favorite, and switch the list to Favorites to see and play only those. Favorites are kept on the phone or browser you marked them on.
+- If a stick ever crashes, its system information now says where.
+
 ## [0.9.49](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.49)
 
 2026-12-29. A stick plays a full scored song by itself, a new Auto DJ, Dark Room and Align.

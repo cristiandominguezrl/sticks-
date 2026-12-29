@@ -93,3 +93,21 @@
 #device #s-live .live-title, #device #s-live .live-sub {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #device #s-live .live-now {min-height:48px}
 #device #s-pad-settings .page-title {margin-top:10px}
+
+/* song favorites */
+#device #s-live .song-row {grid-template-columns:40px minmax(0,1fr) auto}
+#device #s-live .song-star {display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;background:none;color:var(--ink-3)}
+#device #s-live .song-star svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#device #s-live .song-star[aria-pressed="true"] {color:var(--yellow)}
+#device #s-live .song-star[aria-pressed="true"] svg {fill:currentColor}
+#device #s-live .song-star:focus-visible {outline:2.5px solid #fff;outline-offset:-2px;border-radius:10px}
+#device #s-live .song-filter {display:grid;grid-template-columns:1fr 1fr;margin:4px 0 10px}
+#device #s-live .song-nofav {margin:18px 4px;color:var(--ink-2);font-size:16px}
+html.ios #device #s-live .song-filter {margin:4px 14px 10px}
+html.ios #device #s-live .song-nofav {margin:18px 18px}
+html.ios #device #s-live .song-row {padding-left:6px}
+html.ios #device #s-live .song-star[aria-pressed="true"] {color:var(--tint)}
+@container (max-width:365px) {
+  #device #s-live .song-row {grid-template-columns:34px minmax(0,1fr) auto}
+  #device #s-live .song-star {width:34px}
+}

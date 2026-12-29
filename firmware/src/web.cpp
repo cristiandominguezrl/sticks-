@@ -237,6 +237,7 @@ static void systemJson(JsonObject o, bool lists = true) {
   o["heapBlock"] = ESP.getMaxAllocHeap();
   JsonObject wd = o["webdog"].to<JsonObject>();
   wd["probes"] = wdProbes; wd["misses"] = wdMisses; wd["serverRestarts"] = wdServerRestarts; wd["heard"] = wdHeard; wd["loop"] = wdLastLoop; wd["own"] = wdLastOwn;
+  net::linkJson(o["link"].to<JsonObject>());   // how the link to the router has held
   networkJson(o["network"].to<JsonObject>());
   gamesJson(o);
   state::unlock();
@@ -779,6 +780,10 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
 #ifndef STICK_RELEASE_BUILD
   } else if (!strcmp(t, "webtest")) {   // bench only: stops this stick's web server to test the watchdog
     if (onTargets(false, m["id"], fromPhone, [](Stick&) {})) wdStopTest = true;
+#endif
+#ifdef STICK_LINK_TEST
+  } else if (!strcmp(t, "linktest")) {   // bench only: loses the router, to try the way back (net.cpp)
+    if (onTargets(false, m["id"], fromPhone, [](Stick&) {})) net::linkTest(m["kind"] | 0);
 #endif
   } else if (!strcmp(t, "restart")) {
     bool me = onTargets(isAll(m["id"]), m["id"], fromPhone, [](Stick&) {});

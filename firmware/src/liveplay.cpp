@@ -24,7 +24,7 @@ static uint16_t counts[livewire::HIT_KINDS] = {0, 0, 0};
 static uint32_t lastClap = 0, lastHat = 0, lastCur = 0;
 struct Pending { uint8_t kind, level; uint16_t n; uint32_t clock; };
 static livewire::Ahead ahead;              // what the last beats had, for telling the next one's hits before it falls
-static uint32_t kickWas[2] = {0, 0}, kicksTold = 0;
+static livewire::Told kicksTold;            // the kicks told lately, so that one heard is not told a second time
 static bool told[livewire::HIT_KINDS] = {false, false, false};
 static uint32_t toldAt[livewire::HIT_KINDS] = {0, 0, 0};
 static uint8_t lastKickLevel = 200;
@@ -55,8 +55,7 @@ void heard(const float* block) {
   if (!hearing->locked()) ahead.forget();
   const uint32_t gap = (uint32_t)(outbox.periodMs * 0.3f);            // two hits of a kind closer than this are one
   auto near = [&](uint32_t a, uint32_t b) { const int32_t d = (int32_t)(a - b); return (uint32_t)(d < 0 ? -d : d) < gap; };
-  // the newest told kick may be the next beat's: the one heard now is compared with the last two
-  auto kickNear = [&](uint32_t c) { return (kicksTold > 0 && near(c, kickWas[0])) || (kicksTold > 1 && near(c, kickWas[1])); };
+  auto kickNear = [&](uint32_t c) { return kicksTold.near(c, gap); };
   bool kick = false;
   int extra = -1;
   uint32_t extraClock = clock;
@@ -69,7 +68,7 @@ void heard(const float* block) {
     const uint32_t thisBeat = clock + (uint32_t)(int32_t)lroundf(((float)hearing->beat().block - blocksNow) * 8.0f);
     const uint32_t at = thisBeat + (uint32_t)lroundf(periodMs) - livewire::AHEAD_MS;
     if (ahead.kickOn(beatNo) && !kickNear(at)) {
-      kick = true; kickWas[1] = kickWas[0]; kickWas[0] = at; kicksTold++;
+      kick = true; kicksTold.add(at);
       outbox.kickClock = at; outbox.kick = lastKickLevel; outbox.kickN = ++counts[livewire::HIT_KICK];
     }
     if (ahead.clapOn(beatNo) && !(told[livewire::HIT_CLAP] && near(at, toldAt[livewire::HIT_CLAP]))) { extra = livewire::HIT_CLAP; extraClock = at; extraLevel = 230; }
@@ -80,7 +79,7 @@ void heard(const float* block) {
     // while the beats are told ahead, a kick off the beat has to be a strong one: a bass note is not a kick
     const bool telling = hearing->locked() && director->scene() == dj::S_GROOVE;
     if (!kick && !kickNear(clock) && (!telling || hearing->kickLevel() >= 0.6f)) {
-      kick = true; kickWas[1] = kickWas[0]; kickWas[0] = clock; kicksTold++;
+      kick = true; kicksTold.add(clock);
       outbox.kickClock = clock; outbox.kick = s.feel.kick; outbox.kickN = ++counts[livewire::HIT_KICK];
     }
   }

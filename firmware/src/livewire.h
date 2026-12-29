@@ -91,6 +91,21 @@ struct Ahead {
   // a hat between the beats: the last beat had a rise in the high part
   bool hatAfter(uint32_t beat) const { return was(beat - 1) && hat[(beat - 1) % BARS] > 0.2f; }
 };
+// The kicks told lately. A kick is told a beat ahead, so when it is then heard, the newest one
+// told is already the next beat's, and a kick off the beat may have been told in between: the one
+// heard is compared with the last six. (0.9.49 kept two. One kick off the beat pushed the right
+// one out, the kick on the next beat was then told twice, which pushed the next one out too, and
+// so on: about one kick in four was a double.)
+struct Told {
+  static const int KEEP = 6;
+  uint32_t at[KEEP] = {0};
+  int n = 0;
+  void add(uint32_t clock) { for (int i = KEEP - 1; i > 0; i--) at[i] = at[i - 1]; at[0] = clock; if (n < KEEP) n++; }
+  bool near(uint32_t clock, uint32_t gap) const {
+    for (int i = 0; i < n; i++) { const int32_t d = (int32_t)(clock - at[i]); if ((uint32_t)(d < 0 ? -d : d) < gap) return true; }
+    return false;
+  }
+};
 const int AHEAD_MS = 30;                     // a told hit is shown this much before the beat: a frame and the strip's own time
 
 // ---------- on the wire: {t:"lv"} ----------

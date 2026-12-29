@@ -6,11 +6,15 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <Update.h>
 #include <esp_netif.h>
 #include <esp_wifi.h>
 #include <lwip/dns.h>
+#include <ping/ping_sock.h>
 
 #include "lights.h"
+#include "linkguard.h"
+#include "loopwatch.h"
 #include "pair.h"
 #include "state.h"
 #include "web.h"
@@ -50,6 +54,25 @@ static const int HOST_GUESTS = 7;
 static const uint32_t HOST_WAIT_MS = 6000;      // per number above 1: stick 1 hosts first
 static const uint32_t HOST_LOST_MS = 6000;      // the set's network gone this long: look again
 static uint32_t hostAt = 0, downSince = 0;
+// Getting back to the router after losing it (linkguard.h), and what /api/system says about it.
+static linkguard::Host hostGuard;
+static linkguard::Link linkGuard;
+static const uint32_t FRESH_EVERY_MS = 120000;  // the router gone, no set's network: start the radio again this often
+static uint32_t freshAt = 0;
+static uint32_t readyUntil = 0;                 // "Get this phone ready" is on until then (readyTick)
+static volatile uint32_t drops = 0;             // times the router's link was lost since the start
+static volatile uint8_t dropReason = 0;         // the Wi-Fi driver's reason for the last one
+// Bench builds only (-DSTICK_LINK_TEST), to try each way back on a real stick: 1 the router is lost
+// and no look for home sees it, 2 the link is up but nothing comes through, 3 the router is lost,
+// no set's network is saved and asking again does not help. Over once the radio is started afresh.
+#ifdef STICK_LINK_TEST
+static volatile uint8_t testAsked = 0;
+static uint8_t testing = 0;
+void linkTest(int kind) { testAsked = kind; }
+#else
+static const uint8_t testing = 0;
+#endif
+static uint32_t radioStarts = 0, offMs = 0;     // radio started again to get back; how long the last loss took
 // With only the set's network to look for, a stick looks for that one name on its channel, which
 // takes under half a second, instead of scanning every channel, which takes about seven.
 static const uint32_t QUICK_FIRST_MS = 2500;    // stick 1 looks this long before it hosts
@@ -223,7 +246,15 @@ static void claimSoon();
 
 static bool haveSetNet() {
   state::lock();
-  bool have = state::setNet() != nullptr;
+  bool have = state::setNet() != nullptr && testing != 3;
+  state::unlock();
+  return have;
+}
+
+static bool haveRouter() {
+  state::lock();
+  bool have = false;
+  for (int i = 0; i < state::savedCount; i++) if (!state::isSetNet(state::saved[i].ssid)) have = true;
   state::unlock();
   return have;
 }
@@ -269,6 +300,7 @@ static void startHosting() {
   lights::joined();
   benchEvent('H');
   benchHostedAt = millis();
+  hostGuard.started(millis());
   Serial.printf("hosting \"%s\" at %s\n", ssid, WiFi.softAPIP().toString().c_str());
 }
 
@@ -379,8 +411,27 @@ enum HostLook { LOOK_NONE, LOOK_DUP, LOOK_HOME };
 static HostLook hostLook = LOOK_NONE;
 static uint32_t dupAt = 0, homeAt = 0;
 static uint8_t homeRound = 0;
+static void leaveHosting() {
+#ifdef STICK_LINK_TEST
+  testing = 0;
+#endif
+  WiFi.scanDelete();
+  dns.stop();
+  WiFi.softAPdisconnect(true);
+  current = JOINING;
+  hostLook = LOOK_NONE;
+  lookEverywhere();
+}
 static void hostTick(uint32_t now) {
   if (hostLook == LOOK_NONE) {
+    if (hostGuard.leave(now, WiFi.softAPgetStationNum()) && haveRouter()) {
+      Serial.println("hosting for a while and not home: looking everywhere with a fresh radio");
+      hostGuard.left();
+      radioStarts++;
+      benchEvent('L');
+      leaveHosting();
+      return;
+    }
     if (now - dupAt >= DUP_LOOK_MS) {
       dupAt = now;
       char ssid[33] = "";
@@ -408,6 +459,7 @@ static void hostTick(uint32_t now) {
       else if (!ch) ch = COMMON[turn % 3];
       WiFi.scanDelete();
       if (WiFi.scanNetworks(true, false, false, 250, ch) == WIFI_SCAN_RUNNING) hostLook = LOOK_HOME;
+      else hostGuard.looked(false);
     }
     return;
   }
@@ -415,6 +467,7 @@ static void hostTick(uint32_t now) {
   if (n == WIFI_SCAN_RUNNING) return;
   HostLook was = hostLook;
   hostLook = LOOK_NONE;
+  if (was == LOOK_HOME) hostGuard.looked(n >= 0);
   if (n < 0) { WiFi.scanDelete(); return; }
   if (was == LOOK_DUP) {
     uint8_t mine[6];
@@ -448,15 +501,11 @@ static void hostTick(uint32_t now) {
       for (int s = 0; s < state::savedCount; s++)
         if (!state::isSetNet(state::saved[s].ssid) && WiFi.SSID(i) == state::saved[s].ssid) { home = true; break; }
     state::unlock();
-    if (home) {
+    if (home && testing != 1) {
       Serial.println("home is back in range: leaving the set's network");
       benchEvent('B');
       benchAway = false;              // a bench run that let the host listen for home: home it is
-      WiFi.scanDelete();
-      dns.stop();
-      WiFi.softAPdisconnect(true);
-      current = JOINING;
-      lookEverywhere();
+      leaveHosting();
       return;
     }
   }
@@ -593,6 +642,7 @@ static void listen() {
     state::sticks.receive(packet, len, (uint32_t)udp.remoteIP(), millis());
     state::unlock();
     benchHeard((uint32_t)udp.remoteIP());
+    if (udp.remoteIP() != WiFi.localIP() && testing != 2) linkGuard.heard(millis());
   }
 }
 
@@ -653,6 +703,63 @@ static void freshRadio() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(ownName);
   WiFi.setAutoReconnect(true);
+}
+
+// Joins the router in use again, on a radio started afresh. The lights keep running.
+static void rejoin() {
+  state::Wifi w;
+  state::lock();
+  w = state::wifi;
+  state::unlock();
+  if (!w.ssid[0]) return;
+  radioStarts++;
+#ifdef STICK_LINK_TEST
+  testing = 0;
+#endif
+  freshRadio();
+  WiFi.begin(w.ssid, w.pass);
+  lastTry = millis();
+}
+
+// Is the router still there? Asked only when a stick that heard others hears none (linkguard.h).
+enum Ping { PING_NONE, PING_ASKED, PING_ANSWERED, PING_SILENT };
+static volatile Ping ping = PING_NONE;
+static void pingEnd(esp_ping_handle_t h, void*) {
+  uint32_t got = 0;
+  esp_ping_get_profile(h, ESP_PING_PROF_REPLY, &got, sizeof(got));
+  esp_ping_delete_session(h);
+  ping = got && testing != 2 ? PING_ANSWERED : PING_SILENT;
+}
+static void askRouter() {
+  IPAddress gw = WiFi.gatewayIP();
+  esp_ping_config_t c = ESP_PING_DEFAULT_CONFIG();
+  IP_ADDR4(&c.target_addr, gw[0], gw[1], gw[2], gw[3]);
+  c.count = 4;
+  esp_ping_callbacks_t cb = {};
+  cb.on_ping_end = pingEnd;
+  esp_ping_handle_t h = nullptr;
+  if (esp_ping_new_session(&c, &cb, &h) != ESP_OK) { linkGuard.answered(millis()); return; }   // no memory for it: next time
+  ping = PING_ASKED;
+  if (esp_ping_start(h) != ESP_OK) { ping = PING_NONE; esp_ping_delete_session(h); }
+}
+static void linkTick(uint32_t now) {
+  if (ping == PING_ASKED) return;
+  Ping was = ping;
+  ping = PING_NONE;
+  if (current != ONLINE || away() || benching || phoneBusy || readyUntil || Update.isRunning()) return;
+  if (was == PING_ANSWERED) linkGuard.answered(now);
+  if (!linkGuard.ask(now)) return;
+  if (was != PING_SILENT) { askRouter(); return; }
+  Serial.println("joined, but neither the router nor a stick answers: joining again");
+  linkGuard.rejoined(now);          // counted as a drop when the loop sees the link go
+  rejoin();
+}
+
+void linkJson(JsonObject o) {
+  o["drops"] = drops;
+  o["reason"] = dropReason;
+  o["radioStarts"] = radioStarts;
+  o["offMs"] = offMs;
 }
 
 static void benchEnd() {
@@ -785,6 +892,7 @@ uint32_t association() { return associations.load(); }
 static void radioEvent(arduino_event_id_t id, arduino_event_info_t info) {
   if (id == ARDUINO_EVENT_WIFI_STA_CONNECTED) ++associations;
   if (id == ARDUINO_EVENT_WIFI_STA_GOT_IP) noteDhcpDns();
+  if (id == ARDUINO_EVENT_WIFI_STA_DISCONNECTED && current == ONLINE) dropReason = info.wifi_sta_disconnected.reason;
 #ifdef STICK_RADIO_LOG
   if (id == ARDUINO_EVENT_WIFI_SCAN_DONE)
     Serial.printf("[radio %lu] scan done: status %u, %u networks, %ld ms after start\n", millis(), info.wifi_scan_done.status,
@@ -841,7 +949,6 @@ String hostIp() { return current == ONLINE && away() ? WiFi.gatewayIP().toString
 // (one radio, one channel), on its own addresses so the two networks never mix.
 static const uint32_t READY_MS = 120000;
 static volatile bool readyAsked = false;
-static uint32_t readyUntil = 0;
 void awayReady() { readyAsked = true; }
 uint32_t readyLeft() { return readyUntil ? (readyUntil - millis()) / 1000 + 1 : 0; }
 static void readyTick(uint32_t now) {
@@ -880,10 +987,17 @@ static void readyTick(uint32_t now) {
 }
 
 void loop() {
-  if (restartAt && (int32_t)(millis() - restartAt) >= 0) { state::saveNow(); fleet::saveNow(); ESP.restart(); }
+  if (restartAt && (int32_t)(millis() - restartAt) >= 0) { state::saveNow(); fleet::saveNow(); loopwatch::at(loopwatch::RESTART); ESP.restart(); }
   static uint32_t dnsCheckedAt = 0;
   if (millis() - dnsCheckedAt >= 1000) { dnsCheckedAt = millis(); keepIPv4NameServers(); }
   if (benchAsked && !benching) benchBegin();
+#ifdef STICK_LINK_TEST
+  if (testAsked) {
+    testing = testAsked;
+    testAsked = 0;
+    if (testing != 2) { WiFi.setAutoReconnect(false); WiFi.disconnect(); }
+  }
+#endif
   benchTick(millis());
   if (benchSilent) {                 // a bench run's host, switched off: lights only
     state::lock();
@@ -921,12 +1035,14 @@ void loop() {
   bool up = WiFi.status() == WL_CONNECTED;
   if (up && current == JOINING) {
     current = ONLINE;
+    if (downSince) { offMs = millis() - downSince; downSince = 0; }
+    linkGuard.joined(millis());
     everOnline = true;
     hostAt = 0;
     if (phase == TRYING && strcmp(candidates[candidateAt].ssid, state::wifi.ssid))
       state::rememberWifi(candidates[candidateAt].ssid, candidates[candidateAt].pass, true);
     phase = IDLE;
-    if (!state::isSetNet(WiFi.SSID().c_str())) { awayMode = false; state::rememberHomeChannel(WiFi.channel()); }
+    if (!state::isSetNet(WiFi.SSID().c_str())) { awayMode = false; hostGuard.home(); state::rememberHomeChannel(WiFi.channel()); }
     WiFi.setSleep(false);          // answer at once: a sleeping radio would delay the heartbeats
     udp.begin(STICKS_PORT);
     pair::begin();
@@ -941,7 +1057,9 @@ void loop() {
   } else if (!up && current == ONLINE) {
     // the router went away: keep the lights running and keep trying
     current = JOINING;
-    lastTry = downSince = millis();
+    lastTry = freshAt = millis();
+    downSince = lastTry | 1;
+    drops = drops + 1;
     benchEvent('D');
   } else if (!up && everOnline && state::isSetNet(state::wifi.ssid) && millis() - downSince > HOST_LOST_MS) {
     // the stick hosting the set's network went off: look again, and host it if no one else does
@@ -957,10 +1075,15 @@ void loop() {
     awayMode = true;
   } else if (!up && !everOnline) {
     choose(millis());
+  } else if (!up && !benchAway && millis() - freshAt > FRESH_EVERY_MS) {
+    // no set's network to fall back on, and asking again is not getting through: start the radio again
+    freshAt = millis();
+    rejoin();
   } else if (!up && !benchAway && millis() - lastTry > 10000) {
     lastTry = millis();
-    WiFi.reconnect();
+    if (!testing) WiFi.reconnect();
   }
+  if (up) linkTick(millis());
 }
 
 // Keeps the background search for saved networks out of the way while the app uses the radio.

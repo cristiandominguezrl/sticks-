@@ -15,7 +15,7 @@ show worked out for a song.
 
 ## Where this stands
 
-Frames from a computer have been in the firmware since 0.9.1, and are in the current version, 0.9.45.
+Frames from a computer have been in the firmware since 0.9.1, and are in the current version, 0.9.50.
 Sticks! Composer, the Mac app that writes and plays shows, is coming soon and is not available yet.
 Until then, any program can send frames in the format below.
 
