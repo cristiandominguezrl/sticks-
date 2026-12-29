@@ -20,6 +20,12 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.46](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.46)
+
+2026-12-28. A fix for Confetti.
+
+- Confetti no longer flashes a short white ring now and then, which also showed on sticks that were off.
+
 ## [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45)
 
 2026-12-28. Accounts, and control from anywhere.

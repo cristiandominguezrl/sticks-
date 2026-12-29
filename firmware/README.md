@@ -41,7 +41,7 @@ The program that runs on the controller board inside each stick, an Adafruit Spa
 
 ## Where this stands
 
-The current version is [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45).
+The current version is [0.9.46](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.46).
 It includes the control app. See the [changelog](../CHANGELOG.md) for earlier releases.
 
 | | Part | Where it stands |
