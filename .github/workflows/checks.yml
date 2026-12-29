@@ -88,6 +88,7 @@ jobs:
           for test in app/test/*.mjs; do node "$test"; done
           firmware/test/update/run.sh
           firmware/test/recall/run.sh
+          firmware/test/link/run.sh
           node firmware/test/parade/pads.mjs
 
       - name: Keep the built firmware

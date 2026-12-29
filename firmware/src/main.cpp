@@ -83,6 +83,7 @@ static void follow() {
 }
 
 void setup() {
+  loopwatch::starting();
   Serial.begin(115200);
 #ifdef STICK_RADIO_LOG
   esp_log_level_set("*", ESP_LOG_WARN);

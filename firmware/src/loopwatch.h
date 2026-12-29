@@ -23,10 +23,11 @@ namespace loopwatch {
 const uint32_t HANG_S = 30;
 
 enum Stage : uint8_t {
-  SETUP, BUTTON, NET, UPDATE, FLEET, FAR, CLOCK, WEB, GAME, PAIR, AUDIO, LIVE, SONG, FOLLOW, STATE, LIGHTS, IDLE,
+  SETUP, BUTTON, NET, UPDATE, FLEET, FAR, CLOCK, WEB, GAME, PAIR, AUDIO, LIVE, SONG, FOLLOW, STATE, LIGHTS, IDLE, RESTART,
   STAGES
 };
 
+void starting();              // first thing in setup(): a crash from here on counts as one while starting
 void begin();                 // in setup(), after fleet::begin(): reads the note of the last start
 void arm();                   // at the end of setup(): from here the loop has to report in
 void at(Stage s);             // the loop is about to run this part

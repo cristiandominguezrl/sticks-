@@ -2,6 +2,8 @@
 
 #include <Preferences.h>
 #include <driver/i2s.h>
+#include <esp_system.h>
+#include <soc/dport_reg.h>
 
 #include "liveplay.h"
 #include "state.h"
@@ -71,6 +73,13 @@ void begin() {
   note.begin("sticks-mic", false);
 }
 
+// The microphone's samples are written straight into memory by the chip, and a restart does not
+// stop that (esp_restart resets the serial ports, timers and SPI, not I2S). Until the new start
+// switches it off, sound would be written over the starting firmware. So it is switched off first.
+#ifndef STICK_MIC_LEFT_ON              // a bench build leaves it on, to see what that does
+static void offBeforeRestart() { DPORT_SET_PERI_REG_MASK(DPORT_PERIP_RST_EN_REG, DPORT_I2S0_RST); }
+#endif
+
 static void start() {
   tried = true;
   if (note.getBool("starting", false)) { Serial.println("microphone: the last attempt did not finish; left off"); note.putBool("starting", false); status_ = "skipped"; return; }
@@ -92,6 +101,9 @@ static void start() {
   pins.data_out_num = I2S_PIN_NO_CHANGE;
   pins.data_in_num = STICK_MIC_SD;
   ready = i2s_driver_install(I2S_NUM_0, &config, 0, nullptr) == ESP_OK && i2s_set_pin(I2S_NUM_0, &pins) == ESP_OK;
+#ifndef STICK_MIC_LEFT_ON
+  esp_register_shutdown_handler(offBeforeRestart);
+#endif
   startedAt = millis();
   status_ = ready ? "on" : "failed";
   Serial.printf("microphone: %s\n", ready ? "on" : "could not start");
@@ -112,6 +124,9 @@ void loop() {
   state::lock();
   bool listening = state::scene.audio && state::sticks.isLeader() && state::sticks.anyAwake() && !state::sticks.settling(millis());
   state::unlock();
+#ifdef STICK_MIC_ALWAYS                // a bench build: the microphone runs on a stick that follows too
+  listening = true;
+#endif
   if (listening && !tried) start();
   if (!ready) return;
   // it has run for a few seconds without trouble: clear the note

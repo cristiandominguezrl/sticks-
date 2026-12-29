@@ -237,6 +237,7 @@ static void systemJson(JsonObject o, bool lists = true) {
   o["heapBlock"] = ESP.getMaxAllocHeap();
   JsonObject wd = o["webdog"].to<JsonObject>();
   wd["probes"] = wdProbes; wd["misses"] = wdMisses; wd["serverRestarts"] = wdServerRestarts; wd["heard"] = wdHeard; wd["loop"] = wdLastLoop; wd["own"] = wdLastOwn;
+  net::linkJson(o["link"].to<JsonObject>());   // how the link to the router has held
   networkJson(o["network"].to<JsonObject>());
   gamesJson(o);
   state::unlock();
