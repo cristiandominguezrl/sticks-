@@ -26,7 +26,6 @@ What changed in each version of the Sticks! firmware and app, newest first.
 
 - A stick whose microphone is on no longer crashes while it restarts, after an update or otherwise.
 - A stick that loses its router keeps finding its way back: it no longer stays on a network of its own that nobody joined, and it joins again when its Wi-Fi is on but nothing comes through.
-- Auto DJ no longer shows some kicks twice.
 - Songs: tap the star beside a song to mark it as a favorite, and switch the list to Favorites to see and play only those. Favorites are kept on the phone or browser you marked them on.
 - If a stick ever crashes, its system information now says where.
 
