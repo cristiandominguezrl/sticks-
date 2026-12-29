@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "0.9.46",
+      "date": "2026-12-28",
+      "notes": [
+        "Confetti no longer flashes a short white ring now and then, which also showed on sticks that were off."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.46"
+    },
+    {
       "version": "0.9.45",
       "date": "2026-12-28",
       "notes": [
