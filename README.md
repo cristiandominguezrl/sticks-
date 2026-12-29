@@ -98,7 +98,7 @@ How the app and a stick talk is written down in [`docs/interface.md`](docs/inter
 
 ## But you can build your own!
 
-The current version is [0.9.45](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.45),
+The current version is [0.9.46](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.46),
 with the web app inside the firmware. See the [changelog](CHANGELOG.md) for what changed
 in each version and [firmware](firmware/#putting-a-released-version-on-a-board) for first-time installation.
 
