@@ -8,7 +8,7 @@ namespace liveshow {
 bool known(const char* effectId);          // "live" or one of the s-<name> show effects
 
 // --- the stick that listens ---
-void heard(const float* block);            // one block of sound (128 samples, -1..1), from audio.cpp
+void heard(const float* block, uint32_t endedAt);   // endedAt: millis() at the end of the block            // one block of sound (128 samples, -1..1), from audio.cpp
 void loop();                               // main loop, without the lock: passes the show on to the group
 
 // --- every stick, with the state lock held ---

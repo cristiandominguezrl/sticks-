@@ -33,16 +33,16 @@ static int pendN = 0;
 
 bool known(const char* effectId) { return livewire::known(effectId); }
 
-void heard(const float* block) {
+void heard(const float* block, uint32_t endedAt) {
   if (!hearing) { hearing = new ear::Ear(); director = new dj::Director((int)(esp_random() % 36)); }
   hearing->hear(block);
   director->heard(*hearing);
   const live::Show& s = director->show();
   const uint32_t now = millis();
   state::lock();
-  const uint32_t clock = state::sticks.clock(now);
+  const uint32_t clock = state::sticks.clock(endedAt);
   state::unlock();
-  // the block just heard ended now: other blocks are 8 ms apart from it
+  // `clock` is when the block just heard ended: other blocks are 8 ms apart from it
   const float blocksNow = (float)hearing->blocks();
   const uint32_t blocks = hearing->blocks();
   outbox.periodMs = s.period * 8.0f;

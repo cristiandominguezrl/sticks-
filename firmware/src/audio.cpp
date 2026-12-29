@@ -56,6 +56,15 @@ static bool tried = false;
 static const char* status_ = "off";          // off, on, failed, or skipped (the last attempt did not finish)
 static float lastLoud = 0, peak = 0;
 static uint32_t blocks = 0;
+// When the block just read ended (millis). After a slow turn of the loop several are read at once,
+// and only the newest of them ended now.
+static uint32_t blockAt = 0;
+// How much sound may wait while the loop does something else: QUEUE blocks of 8 ms. With 6, a slow
+// turn of the loop lost sound (about one block in twelve with the show on), and since time is
+// counted in blocks the music then seemed faster than it was: the hits told ahead fell at the
+// wrong moment and were told again when heard.
+static const int QUEUE = 16;
+static uint32_t lost = 0, longest = 0, lookedAt = 0;   // blocks that did not fit, the longest wait between two looks, the last look
 
 const char* status() { return status_; }
 float level() { return lastLoud; }
@@ -68,6 +77,8 @@ float sure() { return sureness; }
 float standOut() { float v = standout; standout = 0; return v; }   // most a sound stood out from the usual level since last asked
 float channelLevel(int c);
 uint32_t blocksRead() { return blocks; }
+uint32_t blocksLost() { return lost; }
+uint32_t longestGapMs() { uint32_t g = longest; longest = 0; return g; }
 
 void begin() {
   note.begin("sticks-mic", false);
@@ -92,7 +103,7 @@ static void start() {
   // differs between versions of the ESP32 software; the silent one is ignored below.
   config.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
   config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-  config.dma_buf_count = 6;
+  config.dma_buf_count = QUEUE;
   config.dma_buf_len = BLOCK;
   i2s_pin_config_t pins = {};
   pins.mck_io_num = I2S_PIN_NO_CHANGE;
@@ -134,11 +145,26 @@ void loop() {
 
   // Everything that has arrived is taken, without waiting, so the lights never stall on the
   // microphone and a beat is not left sitting in the queue while a frame is sent to the strip.
+  const uint32_t look = millis();
+  if (listening && lookedAt) {
+    const uint32_t waited = look - lookedAt;
+    if (waited > longest) longest = waited;
+    if (waited > QUEUE * 8) lost += (waited - QUEUE * 8 + 7) / 8;
+  }
+  lookedAt = listening ? look : 0;
   static int32_t samples[BLOCK * 2];
-  for (int turn = 0; turn < 6; turn++) {
+  for (int turn = 0; turn < QUEUE; turn++) {
     size_t got = 0;
-    if (i2s_read(I2S_NUM_0, samples, sizeof(samples), &got, 0) != ESP_OK || got < sizeof(samples)) return;
-    if (listening) hear(samples);
+    if (i2s_read(I2S_NUM_0, samples, sizeof(samples), &got, 0) != ESP_OK || got < sizeof(samples)) {
+      // nothing is waiting: the block last read ended within the last 8 ms
+      const int32_t off = (int32_t)(look - 4 - blockAt);
+      if (turn) blockAt = off > 12 || off < -12 ? look - 4 : blockAt + off / 4;
+      return;
+    }
+    blockAt += 8;
+    if (!listening) continue;
+    if ((int32_t)(look - blockAt) < 0 || look - blockAt > QUEUE * 8) blockAt = look;
+    hear(samples);
   }
 }
 
@@ -263,7 +289,7 @@ static void hear(const int32_t* samples) {
   {
     static float mono[BLOCK];
     for (int i = 0; i < BLOCK; i++) mono[i] = (samples[i * 2 + use] >> 8) / 8388608.0f;
-    liveshow::heard(mono);
+    liveshow::heard(mono, blockAt);
   }
 
   // Three followers: the low part over about 20 ms (quick), over about half a second (usual), and
