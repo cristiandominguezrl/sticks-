@@ -10,6 +10,7 @@
 #include "audio.h"
 #include "effects.h"
 #include "lights.h"
+#include "loopwatch.h"
 #include "liveplay.h"
 #include "net.h"
 #include "pair.h"
@@ -226,6 +227,8 @@ static void systemJson(JsonObject o, bool lists = true) {
   if (lists) parade::json(o["show"].to<JsonObject>(), millis());
   liveshow::json(o["live"].to<JsonObject>());
   o["fps"] = lround(lights::rate() * 10) / 10.0;   // strip updates a second, measured
+  o["mended"] = lights::mended();    // values the guard before the LEDs had to put right; more than 0 means an effect went wrong
+  loopwatch::json(o["stopped"].to<JsonObject>());   // where the loop was the last time the stick stopped by itself (loopwatch.h)
   o["blur"] = lights::blur();          // pictures averaged into each frame (motion blur on a long stick)
   o["draw_ms"] = lround(lights::drawMs() * 10) / 10.0;   // smoothed time to work out a frame
   o["supply"] = state::supplyMa;     // mA the power supply can give; the strip is dimmed to stay under it

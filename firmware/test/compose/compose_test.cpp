@@ -299,6 +299,69 @@ static void testBrightnessAfterLimit() {
   CHECK(compose::paintEffect(L, 0, n, B) == 0.0f, "line-up colours report no effect light");
 }
 
+// The guard before the LEDs (0.9.47). An effect that goes wrong (0.9.45's Confetti gave "not a
+// number" for one LED now and then) must give a dark LED, never a white one, at any brightness, and
+// a stick that is off must not work its effect out at all.
+static int brokenCalls = 0;
+static void brokenFx(float, int i, int, const fx::Ctx&, float out[3]) {
+  brokenCalls++;
+  const float bad[6] = {NAN, -1.0f, INFINITY, -INFINITY, 1e9f, 1e6f};
+  out[0] = i % 7 < 6 ? bad[i % 7] : 0.5f;     // six kinds of wrong, then one sound LED
+  out[1] = 1.5f;                              // over 1 is meant: the output caps it
+  out[2] = 0.25f;
+}
+static void testGuard() {
+  CHECK(compose::fit(NAN) == 0 && compose::fit(-0.5f) == 0 && compose::fit(INFINITY) == 0 && compose::fit(1e9f) == 0, "a value that is not a brightness is dark");
+  CHECK(compose::fit(0.0f) == 0 && compose::fit(0.3f) == 0.3f && compose::fit(1.0f) == 1 && compose::fit(3.2f) == 1, "a brightness is kept, and capped at full");
+  const fx::Effect broken = {"broken", "Broken", brokenFx, false, nullptr, brokenFx, false};
+  const int n = 70;
+  for (float gain : {1.0f, 0.5f, 0.01f}) {
+    compose::Look L;
+    L.cur = L.prev = &broken;
+    L.gain = gain;
+    const uint32_t before = compose::mended();
+    compose::paint(L, 0, n, B);
+    int wrong = 0, lost = 0;
+    for (int i = 0; i < n; i++) {
+      const float want = i % 7 < 6 ? 0.0f : 0.5f * gain;
+      if (!(B[i * 3] == want)) wrong++;
+      if (!(B[i * 3 + 1] == 1.5f * gain) || !(B[i * 3 + 2] == 0.25f * gain)) lost++;
+    }
+    CHECK(wrong == 0, "every wrong value is dark and every sound one kept (gain %g: %d wrong)", (double)gain, wrong);
+    CHECK(lost == 0, "the guard leaves sound values as they were (gain %g: %d changed)", (double)gain, lost);
+    CHECK(compose::mended() - before == 60, "the guard counts what it put right (gain %g: %u)", (double)gain, (unsigned)(compose::mended() - before));
+    // and through the blur of a long stick
+    compose::render(L, 3, 0.032f, n, B, ACC);
+    int odd = 0;
+    for (int k = 0; k < n * 3; k++) if (!(B[k] >= 0.0f && B[k] <= 2.0f)) odd++;
+    CHECK(odd == 0, "a blurred frame holds only brightnesses (gain %g: %d odd)", (double)gain, odd);
+  }
+  // off: nothing is worked out, and nothing is lit
+  compose::Look L;
+  L.cur = L.prev = &broken;
+  L.gain = 0;
+  brokenCalls = 0;
+  memset(B, 0x7f, sizeof(B));
+  const uint32_t before = compose::mended();
+  const float full = compose::paint(L, 0, n, B);
+  int lit = 0;
+  for (int k = 0; k < n * 3; k++) if (B[k] != 0.0f) lit++;
+  CHECK(brokenCalls == 0, "a stick that is off does not work its effect out (%d calls)", brokenCalls);
+  CHECK(lit == 0 && full == 0.0f, "a stick that is off lights nothing (%d values lit)", lit);
+  CHECK(compose::mended() == before, "and there is nothing to put right");
+  // every real effect, off, at any time: dark, with no value put right
+  int litReal = 0;
+  for (int e = 0; e < fx::COUNT; e++) {
+    compose::Look R;
+    R.cur = R.prev = &fx::EFFECTS[e];
+    R.gain = 0; R.c.t = 3.1f * e;
+    compose::paint(R, 0, N_SHORT, B);
+    for (int k = 0; k < N_SHORT * 3; k++) if (B[k] != 0.0f) litReal++;
+  }
+  CHECK(litReal == 0, "every effect is dark when the stick is off (%d values lit)", litReal);
+  puts("guard: wrong values dark, sound ones kept, off draws nothing");
+}
+
 static void testOrderBands() {
   compose::Look L;
   L.test = true;
@@ -322,6 +385,7 @@ int main() {
   testTimeShift();
   testSpeedZero();
   testBrightnessAfterLimit();
+  testGuard();
   if (failures) { printf("%d check(s) failed\n", failures); return 1; }
   puts("compose: all checks passed");
   return 0;

@@ -52,6 +52,9 @@ jobs:
       - name: Living Day stays under the current limit
         run: firmware/test/livingday/run.sh
 
+      - name: The guard before the LEDs, and a frame is composed as before
+        run: firmware/test/compose/run.sh
+
       - name: Effects loop without jumps
         run: firmware/test/loops/run.sh --check
 

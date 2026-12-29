@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "0.9.47",
+      "date": "2026-12-29",
+      "notes": [
+        "A value an effect gets wrong now gives a dark LED, never a white one. This is the kind of fault behind the white flashes that 0.9.46 fixed in Confetti, now caught for every effect.",
+        "A stick that is off no longer works its effect out, and sends its dark strip twice a second.",
+        "A stick whose main loop stops restarts by itself after 30 seconds. Where it was shows in the system information."
+      ],
+      "github": "https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.47"
+    },
+    {
       "version": "0.9.46",
       "date": "2026-12-28",
       "notes": [

@@ -39,6 +39,7 @@ void celebrate(int form, const float rgb[3], uint32_t atClock);
 void preview(float minutes, float rate);
 void probe(float out[5], bool brightest);   // what the strip was last sent, or the brightest frame since last asked
 float rate();                     // strip updates a second, measured
+uint32_t mended();                // values the guard before the LEDs put right since the start (src/compose.h); 0 when every effect is sound
 int blur();                       // pictures averaged into each frame: 1 on a short stick, up to 3 on a long one
 float drawMs();                   // smoothed time to work out one frame, ms
 void failed();                    // two red pulses at the bottom: the Wi-Fi could not be joined, or an update failed

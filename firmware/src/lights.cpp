@@ -150,6 +150,14 @@ static volatile int countN = 0;
 static volatile uint32_t countAt = 0;
 static int countLen = 0;                    // a comet waiting for its turn in a sweep along the line
 
+// A strip that is dark and was sent dark is not sent again at once: twice a second is enough to put
+// out an LED that a glitch on the wire lit. A stick that is off then leaves the wire and the main
+// loop alone. Anything else that writes to the strip clears `stripDark`, so the next dark frame goes
+// out straight away.
+static const uint32_t DARK_EVERY_MS = 500;
+static bool stripDark = false;
+static uint32_t darkAt = 0;
+
 void resize() {
   state::lock();
   count = constrain((int)state::me.leds, 1, model::MAX_LEDS);
@@ -168,6 +176,7 @@ void resize() {
   strip.updateLength(count);
   strip.clear();
   countLen = 0;
+  stripDark = false;
 }
 
 void begin() {
@@ -496,6 +505,9 @@ static void prepEffect(float dt, const uint32_t* at) {
   c.t = together ? shared + apart : t;
   if (desk) gain = target;                       // a desk's dimmer is followed at once, as on any fixture
   else gain += (target - gain) * min(1.0f, dt * 14);
+  // Off is off: the fade down ends at nothing (it would only ever come near it), and from there the
+  // effect is not worked out (compose::paintEffect). Under 0.003 the strip is sent no light anyway.
+  if (!(target > 0) && !(gain > 0.003f)) gain = 0;
     // times since the beats are made floats before any sign change: negating the unsigned number
   // itself gives a huge positive one, which once turned the whole strip white
   uint32_t nowMs = at ? *at : millis();
@@ -750,7 +762,7 @@ static float currentLimit() {
   float supply = state::supplyMa;
   state::unlock();
   float sum = 0;
-  for (int i = 0; i < count * 3; i++) { float v = min(1.0f, frame[i]); sum += v * v; }
+  for (int i = 0; i < count * 3; i++) { float v = compose::fit(frame[i]); sum += v * v; }
   sum = compose::fullDemand(sum, effectFull, frameGain);   // the limit as at full brightness (0.9.13)
   float need = sum * MA_PER_CHANNEL + count * MA_IDLE_PER_LED + MA_CONTROLLER;
   float budget = supply - count * MA_IDLE_PER_LED - MA_CONTROLLER;
@@ -790,12 +802,15 @@ static inline uint8_t toByte(float v, uint32_t phase) {
 // second, so one bright thing passing does not make the whole strip jump.
 static float limitNow = 1;
 static uint32_t limitAt = 0;
+uint32_t mended() { return compose::mended(); }
 
 static void show(bool steady = false) {
   state::lock();
   bool bottomFirst = state::me.startsAtBottom;
   state::unlock();
+  compose::mend(frame, count * 3);   // whatever drew this frame (src/compose.h, "the guard before the LEDs")
   float need = currentLimit();
+  if (!compose::meant(need)) need = 0;   // a limit that is not a number dims to nothing, never to full
   uint32_t ms = millis();
   float since = min(0.1f, (ms - limitAt) / 1000.0f);
   limitAt = ms;
@@ -806,7 +821,7 @@ static void show(bool steady = false) {
   float sr = 0, sg = 0, sb = 0, top = 0;
   for (int i = 0; i < count; i++) {
     // gamma 2: LEDs are linear, eyes are not
-    float r = min(1.0f, frame[i * 3]), g = min(1.0f, frame[i * 3 + 1]), b = min(1.0f, frame[i * 3 + 2]);
+    float r = compose::fit(frame[i * 3]), g = compose::fit(frame[i * 3 + 1]), b = compose::fit(frame[i * 3 + 2]);
     int px = bottomFirst ? i : count - 1 - i;
     sr += r * r * limit; sg += g * g * limit; sb += b * b * limit; top = max(top, max(r, max(g, b)) * limit);
     uint32_t ph = ((uint32_t)i * 2654435761u) >> 30;
@@ -818,7 +833,11 @@ static void show(bool steady = false) {
     probe_[0] = sr / count; probe_[1] = sg / count; probe_[2] = sb / count; probe_[3] = top; probe_[4] = limit;
     if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
   }
+  const bool dark = !(top > 0);
+  if (dark && stripDark && ms - darkAt < DARK_EVERY_MS) return;   // dark already, and told so lately
   send();
+  stripDark = dark;
+  if (dark) darkAt = ms;
 }
 
 // Live frames from a computer (src/livestream.cpp). While they arrive they replace the effect, its colour
@@ -853,6 +872,7 @@ static bool showStream(uint32_t now, bool updating) {
   probe_[0] = sr / count / 255; probe_[1] = sg / count / 255; probe_[2] = sb / count / 255; probe_[3] = top / 255; probe_[4] = limit;
   if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
   send();
+  stripDark = false;
   return true;
 }
 
@@ -890,6 +910,7 @@ static bool showGame(uint32_t now, bool updating) {
   probe_[0] = sr / count / 255; probe_[1] = sg / count / 255; probe_[2] = sb / count / 255; probe_[3] = top / 255; probe_[4] = limit;
   if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
   send();
+  stripDark = false;
   return true;
 }
 
@@ -969,6 +990,7 @@ void loop() {
     for (int k = 1; k <= 4; k++) if (n - 1 - k >= 0) strip.setPixelColor(n - 1 - k, 0, 0, 12 + (4 - k) * 14);
     strip.setPixelColor(n - 1, 0, 255, 60);
     transmit();
+    stripDark = false;
     return;
   }
   if (countLen) { waitSent(); strip.clear(); transmit(); resize(); }   // put out anything lit past the saved count
