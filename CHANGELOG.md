@@ -20,6 +20,14 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.47](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.47)
+
+2026-12-29. A guard before the LEDs, and a restart if a stick hangs.
+
+- A value an effect gets wrong now gives a dark LED, never a white one. This is the kind of fault behind the white flashes that 0.9.46 fixed in Confetti, now caught for every effect.
+- A stick that is off no longer works its effect out, and sends its dark strip twice a second.
+- A stick whose main loop stops restarts by itself after 30 seconds. Where it was shows in the system information.
+
 ## [0.9.46](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.46)
 
 2026-12-28. A fix for Confetti.

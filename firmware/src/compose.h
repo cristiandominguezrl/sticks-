@@ -67,6 +67,26 @@ struct Look {
 
 inline float cap99(float a) { return (99.0f < a) ? 99.0f : a; }   // as std::min(a, 99.0f)
 
+// The guard before the LEDs (0.9.47). An effect is a great deal of arithmetic, and one wrong step
+// (the root of a number a hair under zero, a division by nothing) gives a value that is not a
+// number, or a huge or a negative one. Sent on, "not a number" came out of std::min(1.0f, v) as 1:
+// full white, at any brightness, also on a stick that is off (the Confetti flash of 0.9.45). A
+// negative value was squared into light. So a value that cannot be meant is shown as dark, here
+// and nowhere else: an effect that goes wrong loses a pixel for a frame and lights nothing.
+//   fit(v)    the value as the strip may be sent it, 0..1
+//   mend()    puts 0 where a frame holds a value that cannot be meant, and counts them (mended())
+// Values a little over 1 are meant (a hot pixel) and are left to the cap at 1. Over WILD they are
+// not: no picture adds up to that.
+const float WILD = 64.0f;
+inline bool meant(float v) { return v >= 0.0f && v <= WILD; }          // false for not-a-number too
+inline float fit(float v) { return meant(v) ? (v < 1.0f ? v : 1.0f) : 0.0f; }
+inline uint32_t& mended() { static uint32_t count = 0; return count; }  // values put right since the start
+STICKS_HOT void mend(float* p, int n) {
+  uint32_t bad = 0;
+  for (int k = 0; k < n; k++) if (!meant(p[k])) { p[k] = 0.0f; bad++; }
+  if (bad) mended() += bad;
+}
+
 // The effect at o seconds after the reference instant, written over out (r, g, b per LED, 0..1).
 // Returns the light the effect would draw at full brightness: the sum over LEDs and colours of
 // v * v, v being the value before the brightness setting, capped at 1 (see fullDemand below).
@@ -99,6 +119,13 @@ STICKS_HOT float paintEffect(const Look& L, float o, int n, float* out) {
               || ((L.testBands & 4) && fabsf(y - .24f) < .049f);
       for (int k=0; k<3; k++) out[i*3+k] = gap ? 0 : L.testRgb[k] * (L.testBands ? .46f : .85f);
     }
+    return 0.0f;
+  }
+  // Off (0.9.47): at no brightness the effect is not worked out at all. Dark is then dark whatever
+  // the effect would have done, and a stick that is off does none of the work. (!(level > 0): a
+  // brightness that is not a number is dark too.)
+  if (!(level > 0.0f)) {
+    for (int k = 0; k < n * 3; k++) out[k] = 0.0f;
     return 0.0f;
   }
   // the per-frame values of each effect, worked out once for this picture: a V2 effect's take up to
@@ -186,6 +213,7 @@ inline float paint(const Look& L, float o, int n, float* out) {
   const float full = paintEffect(L, o, n, out);
   paintCue(L, o, n, out);
   paintComet(L, o, n, out);
+  mend(out, n * 3);               // before a blur squares it or anything is drawn over it
   return full;
 }
 

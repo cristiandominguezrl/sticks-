@@ -9,6 +9,7 @@
 #include "account.h"
 #include "audio.h"
 #include "liveplay.h"
+#include "loopwatch.h"
 #include "effects.h"
 #include "far.h"
 #include "fleet.h"
@@ -93,6 +94,7 @@ void setup() {
   pinMode(STICK_BUTTON_PIN, INPUT_PULLUP);
   state::begin();
   fleet::begin();                    // the logbook: counts this start (fleet.h)
+  loopwatch::begin();                // where the loop was, if the last start followed a hang or a crash (loopwatch.h)
   account::begin();                  // linking to its owner's account (account.h)
   far::begin();                      // control from afar: the phones that may, if any (far.h)
   wallclock::begin();
@@ -102,19 +104,22 @@ void setup() {
   gameplay::begin();
   audio::begin();
   Serial.printf("Sticks! %s  id %s  %u LEDs\n", FW_VERSION, state::me.id, state::me.leds);
+  loopwatch::arm();                  // from here a loop that stops restarts the stick
 }
 
 void loop() {
-  button();
-  net::loop();
-  fwupdate::loop();
-  fleet::loop();
-  far::loop();
-  wallclock::loop();
-  web::loop();
-  gameplay::loop();
-  pair::loop();
-  audio::loop();
+  using namespace loopwatch;
+  alive();
+  at(BUTTON); button();
+  at(NET); net::loop();
+  at(UPDATE); fwupdate::loop();
+  at(FLEET); fleet::loop();
+  at(FAR); far::loop();
+  at(CLOCK); wallclock::loop();
+  at(WEB); web::loop();
+  at(GAME); gameplay::loop();
+  at(PAIR); pair::loop();
+  at(AUDIO); audio::loop();
   float level;
   // while a parade song plays, its own beats drive the music effects and the microphone is ignored
   if (audio::takeBeat(&level)) {
@@ -123,11 +128,12 @@ void loop() {
     state::unlock();
     if (!show) web::beat(level);
   }
-  liveshow::loop();
-  parade::loop();
-  follow();
-  state::loop();
+  at(LIVE); liveshow::loop();
+  at(SONG); parade::loop();
+  at(FOLLOW); follow();
+  at(STATE); state::loop();
   if (web::resizeWanted) { web::resizeWanted = false; lights::resize(); }
-  lights::loop();
+  at(LIGHTS); lights::loop();
+  at(IDLE);
   delay(1);
 }
