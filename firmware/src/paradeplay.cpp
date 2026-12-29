@@ -233,6 +233,11 @@ static void s2Prep(float tSec, int pixels) {
   // the stick's own body, for layers placed by true height and dotted ones
   score2::bodyOf(pixels, s2work);
   score2::bodyOf(pixels, s2workOld);
+  {
+    // sizes set on this stick (the app's Align screen) win over the guess from its LEDs
+    const model::Body b = state::me.body();
+    if (b.set) { s2work.botMm = s2workOld.botMm = b.firstMm; s2work.lenMm = s2workOld.lenMm = b.litMm; }
+  }
   score2::render(packOf(s2.song, s2.from), s2.pos, s2.n, pixels, s2.t + off, s2work, s2buf.out);
   if (s2.from >= 0 && s2.mix < score2::ONE) {
     // The song before, carried on at its own time and in its own colours, fading out. Its picture
