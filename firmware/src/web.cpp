@@ -400,7 +400,7 @@ static int sleepTime(JsonVariantConst v) {
 
 // Commands for a whole group. Passed on by a stick in another group, they are not for this one.
 static bool groupWide(const char* t, JsonDocument& m) {
-  static const char* const WIDE[] = {"set", "global", "match", "sweep", "cue", "celebrate", "test", "level", "sync-check", "recall", "renumber", "order", "beat", "group-name", "shows", "hits", "lv", "lk"};
+  static const char* const WIDE[] = {"set", "global", "match", "sweep", "cue", "celebrate", "test", "level", "sync-check", "recall", "renumber", "order", "beat", "group-name", "shows", "hits", "lv", "lk", "le"};
   for (const char* w : WIDE) if (!strcmp(t, w)) return true;
   return isAll(m["target"]) || isAll(m["id"]);
 }
@@ -887,7 +887,7 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
   } else if (!strcmp(t, "hits")) {
     if (!fromPhone) parade::hitFromStick(m.as<JsonObjectConst>());
     else known = false;
-  } else if (!strcmp(t, "lv") || !strcmp(t, "lk")) {
+  } else if (!strcmp(t, "lv") || !strcmp(t, "lk") || !strcmp(t, "le")) {
     // the music-driven show, from the stick that listens (src/liveplay.h)
     if (!fromPhone) liveshow::fromStick(m.as<JsonObjectConst>());
     else known = false;
