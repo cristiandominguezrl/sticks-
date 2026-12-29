@@ -98,6 +98,8 @@ static pearl::Transfer readTransfer() {
   return s;
 }
 static pearlwire::Output updateOutput;
+static volatile bool wireOld = false;           // the memory transfer failed: strip.show() sends the strip
+bool steadyWire() { return !wireOld; }
 static uint32_t session = 0;
 static std::atomic<uint32_t> updateFrames{0}, updateErrors{0};
 static void transmit() {
@@ -113,6 +115,17 @@ static void transmit() {
     if (updateOutput.send(strip.getPixels(),strip.numPixels())) ++updateFrames;
     else ++updateErrors;
     return;
+  }
+  // The whole strip goes out in one memory transfer. strip.show() refills a small buffer every 40
+  // microseconds from an interrupt, and one that comes late (the radio, a write to flash) sends
+  // wrong colours down the rest of the strip. Should the transfer fail, the strip is sent the old
+  // way until the count changes.
+  static size_t sentLeds = 0;
+  const size_t leds = strip.numPixels();
+  if (sentLeds != leds) { updateOutput.release(); sentLeds = leds; wireOld = false; }
+  if (!wireOld) {
+    if (updateOutput.send(strip.getPixels(), leds)) return;
+    wireOld = true;
   }
   if (updateOutput.release()) strip.show();
 }

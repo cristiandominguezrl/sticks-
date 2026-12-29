@@ -232,6 +232,7 @@ static void systemJson(JsonObject o, bool lists = true) {
   o["mended"] = lights::mended();    // values the guard before the LEDs had to put right; more than 0 means an effect went wrong
   loopwatch::json(o["stopped"].to<JsonObject>());   // where the loop was the last time the stick stopped by itself (loopwatch.h)
   o["blur"] = lights::blur();          // pictures averaged into each frame (motion blur on a long stick)
+  o["wire"] = lights::steadyWire() ? "dma" : "rmt";   // how the strip is sent: in one memory transfer, or refilled from an interrupt
   o["draw_ms"] = lround(lights::drawMs() * 10) / 10.0;   // smoothed time to work out a frame
   o["supply"] = state::supplyMa;     // mA the power supply can give; the strip is dimmed to stay under it
   o["heap"] = ESP.getFreeHeap();     // bytes free now, the fewest since the start, and the largest piece
