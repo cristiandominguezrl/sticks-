@@ -1,5 +1,5 @@
-// The Sticks! release key (public half). Builds signed with the private half, kept as a GitHub
-// secret, are the only ones a stick downloads or (as a release build) accepts from the app.
+// The Sticks! release key (public half). Builds signed with the private half, kept on the
+// maintainer's computer, are the only ones a stick downloads or (as a release build) accepts from the app.
 #pragma once
 #include <stdint.h>
 static const char FW_PUBLIC_KEY[] =

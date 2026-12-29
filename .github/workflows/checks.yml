@@ -79,6 +79,9 @@ jobs:
           firmware/test/pieces/run.sh
           node far/test/relay.test.mjs
 
+      - name: Only a signed release from this repository reaches the website
+        run: node firmware/feed/test/feed.test.mjs
+
       - name: App scripts parse
         run: |
           for f in app/web/js/*.js app/mock/server.mjs; do node --check "$f"; done
