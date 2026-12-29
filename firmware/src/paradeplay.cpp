@@ -1,6 +1,7 @@
 #include "paradeplay.h"
 
 #include <Arduino.h>
+#include <new>
 
 #include "effects.h"
 #include "lights.h"
@@ -11,6 +12,17 @@
 // The songs baked into this firmware are one of two sets (PARADE_SET at build time, see
 // firmware/parade/README.md): the cue shows, or the Composer scores. Only a set with score2 songs
 // in it (PARADE_SCORE2, from src/parade_data.h) has src/score2.h and what belongs to it here.
+// STICK_SONG_PLAYER (platformio.ini): the score2 player is part of the firmware whatever songs it
+// holds, so a score2 song put into the stick's own storage (songstore.h) plays.
+#if defined(STICK_SONG_PLAYER) && STICK_SONG_PLAYER && !PARADE_SCORE2
+#undef PARADE_SCORE2
+#define PARADE_SCORE2 1
+// internal RAM has no room for the player's loops beside the effects' (they overflow it by 11 KB
+// in 0.9.47): here they run from flash. A build with score2 songs baked in keeps them in RAM.
+#ifndef S2_FLASH
+#define S2_FLASH 1
+#endif
+#endif
 #if PARADE_SCORE2
 #include "score2.h"
 #endif
@@ -146,7 +158,11 @@ static struct {
 static struct { int32_t* acc = nullptr; uint16_t* field = nullptr; uint16_t* out = nullptr; uint16_t* old = nullptr; int pixels = 0; } s2buf;
 // the picture in s2buf.out, and the old song's in s2buf.old: which frame, song and size they are
 static struct { bool valid = false; uint32_t frame = 0; int song = -1, pixels = 0, oldSong = -1; } s2drawn;
-static score2::Work s2work, s2workOld;   // the song's and the song before's: each keeps its own palette and places
+// the song's and the song before's: each keeps its own palette and places. On the heap, taken
+// with the first picture (s2Room): 10 KB that a stick which plays no such song keeps free.
+static score2::Work* s2works = nullptr;
+#define s2work (s2works[0])
+#define s2workOld (s2works[1])
 static score2::Load s2load;
 
 // How long the pictures take (the last second, and the worst frame since the song was started),
@@ -177,6 +193,7 @@ static void s2Count(uint32_t now) {
 }
 
 static bool s2Room(int pixels) {
+  if (!s2works && !(s2works = new (std::nothrow) score2::Work[2])) return false;
   if (s2buf.pixels == pixels && s2buf.acc) return true;
   free(s2buf.acc); free(s2buf.field); free(s2buf.out); free(s2buf.old);
   s2buf.acc = (int32_t*)malloc(sizeof(int32_t) * pixels * 3);
@@ -213,6 +230,14 @@ static void s2Prep(float tSec, int pixels) {
   s2work.acc = s2workOld.acc = s2buf.acc;
   s2work.field = s2workOld.field = s2buf.field;
   s2work.skip = s2workOld.skip = score2::skipFor(s2load.level);
+  // the stick's own body, for layers placed by true height and dotted ones
+  score2::bodyOf(pixels, s2work);
+  score2::bodyOf(pixels, s2workOld);
+  {
+    // sizes set on this stick (the app's Align screen) win over the guess from its LEDs
+    const model::Body b = state::me.body();
+    if (b.set) { s2work.botMm = s2workOld.botMm = b.firstMm; s2work.lenMm = s2workOld.lenMm = b.litMm; }
+  }
   score2::render(packOf(s2.song, s2.from), s2.pos, s2.n, pixels, s2.t + off, s2work, s2buf.out);
   if (s2.from >= 0 && s2.mix < score2::ONE) {
     // The song before, carried on at its own time and in its own colours, fading out. Its picture

@@ -93,7 +93,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `dmx` | object | A lighting desk on this stick: `{ "state", "protocol", "universe", "address", "mode", "packets", "others", "bad", "polls", "ago", "channels" }`. See [Lighting desks](#lighting-desks). Firmware 0.9.13-dmx and later |
 | `clock` | object | Living Day uses `known`, `now`, `source`, `zone`, `rule`, `minutes`, `day`, `wake` and `bed`. Wake and bed times use minutes from midnight, or `null` for the defaults. `known` is `true` when it has both the time and a time zone; `now` is seconds since 1970 or `null`; `source` is `"internet"`, `"phone"` or `"none"`; `minutes` is minutes since local midnight or `null`. Set with the `clock` command. From 0.9.15 |
 | `show` | object | Songs and pads: the songs this stick has, the one playing, and the pads. See the `show` message below, and [Songs](../firmware/parade/). Also `stored` (`true` when the songs come from the stick's own storage), and then `crc` and `storedBytes`; `storeRoom`, the bytes of storage there are; `storeError`, why a stored file is not used. From 0.9.21; the storage fields from 0.9.34 |
-| `live` | object | The show made from the microphone, for checking it from outside: whether this stick is listening, the tempo it hears and how sure it is, and the effect it has chosen. From 0.9.21 |
+| `live` | object | The show made from the microphone, for checking it from outside: whether this stick is listening, the tempo it hears and how sure it is, and the effect it has chosen. From 0.9.21. From 0.9.49 also `family`, `look`, `size` (0 small to 3 a landing), `scene` (0 still, 1 no kick, 2 a kick), `phrase`, and the counts of `kicks`, `claps` and `hats` this stick has drawn from |
 | `game` | object | [Games on the sticks](#games-on-the-sticks): `{ "on", "host", "lanes", "sent", "ago", "shared", "learned", "records" }`. `on` is `true` while a game has this stick, `host` while this stick runs one; `records` holds the house record of each board. From 0.9.28 |
 | `games` | string | The address of a games program on a computer, while one is on. See `POST /api/games`. From 0.9.22 |
 | `mic` | object | The microphone, for checking it from outside: `status` (`off`, `on`, `failed`, `skipped`), loudness now and at its peak, the usual level, and the tempo heard |
@@ -147,6 +147,7 @@ the stick understands these values for `effect`.
 | `fw` | string | Firmware version |
 | `leds` | number | Number of LEDs on the strip, 1 to 1200 |
 | `direction` | string | `"up"` if pixel 0 is at the bottom of the stick, `"down"` if it is at the top |
+| `lights` | object | Where the stick's lights are, in millimetres: `{ "first", "length", "set" }`. `first` is the height of the first lit LED above the floor the stick stands on (a base that lifts the stick counts), `length` the lit length. `set` is `true` once they were set on this stick (the app's Align screen); until then they are the usual for its build, worked out from `leds`. A stick on firmware from before Align does not send it |
 | `uptime` | number | Seconds since the stick started |
 | `restarts` | number | Count of restarts. The firmware always sends `0`; a stick's own starts are counted in its `log` (top level) |
 | `stream` | boolean | `true` while the stick shows live frames from a computer. Other sticks learn it from the heartbeat, so it can lag by half a second. Firmware 0.9.1 and later |
@@ -220,7 +221,7 @@ A command is for the group of the stick that gets it. It may also carry `group`,
 [group id](#group-id): a stick in another group answers `nack` and does nothing. The app sends
 `group` with every command to a stick that reports API 2, so a command never lands in the wrong
 group after a stick was moved. `"all"` in `set`, `restart` and the commands without an `id`
-(`global`, `match`, `sweep`, `cue`, `celebrate`, `test`, `sync-check`, `recall`, `order`, `renumber`) mean every stick of that group,
+(`global`, `match`, `sweep`, `cue`, `celebrate`, `test`, `level`, `sync-check`, `recall`, `order`, `renumber`) mean every stick of that group,
 not of the network.
 
 | `t` | Other fields | What it does | Example |
@@ -234,6 +235,7 @@ not of the network.
 | `sweep` | | Runs a comet across the line, stick by stick | `{"t":"sweep","seq":18}` |
 | `cue` | `kind` | Plays a cue once on every stick, over the effect. `kind` is `run`, `wave`, `burst` or `pop`. The stick that gets it picks a start time 200 ms ahead on the shared clock and passes that on, so all sticks start together | `{"t":"cue","kind":"run","seq":19}` |
 | `test` | `on`, `marks` | Show colors and dark bands. The optional list of IDs sorted by hardware ID keeps each mark stable while the user moves sticks. | `{"t":"test","on":true,"seq":33}` |
+| `level` | `on`, `lines`, `pick` | Level lines: every stick of the group lights a thin line at each height in `lines` (up to four, millimetres above the floor) and is dark elsewhere. Each stick places them from its own `lights`, so sticks whose sizes are right show them level. `pick` is the id of the stick being moved: its lines are yellow, the others white. Renew every 2.5 s. It expires after 6.5 s to restore the scene if the phone disappears. | `{"t":"level","on":true,"lines":[400,1120],"pick":"…c1f4","seq":35}` |
 | `sync-check` | `on` | Run a temporary comet on the group clock. Renew every 2.5 s. It expires after 6.5 s to restore the scene if the phone disappears. | `{"t":"sync-check","on":true,"seq":34}` |
 | `recall` | `set`, `own` | Restore the base and overrides together on each stick. Key overrides by hardware ID. The group elects the microphone. | `{"t":"recall","set":{"on":true,"effect":"candle","color":"auto","brightness":0.35,"speed":1,"sync":true,"audio":false},"own":{},"seq":35}` |
 | `rename` | `id`, `name` | Up to 20 characters. An empty name goes back to `"Stick <number>"` | `{"t":"rename","id":"…c1f4","name":"Tall one","seq":20}` |
@@ -246,7 +248,7 @@ not of the network.
 | `preview` | `minutes`, `rate` | Preview Living Day at another time on the receiving stick. Use `-1` for `minutes` to stop. | `{"t":"preview","minutes":1290,"rate":60,"seq":37}` |
 | `group-name` | `name` | Renames the group, 1 to 20 characters. Its id stays. API 2 | `{"t":"group-name","name":"Living room","seq":30}` |
 | `count` | `id`, `n` | Used while counting a stick's LEDs. The stick lights its first `n` LEDs dimly, with a green light on the last one, and LEDs past its saved count can light. `n: 0` ends it; it also ends 10 seconds after the last message. Nothing is saved: send `hardware` for that | `{"t":"count","id":"…c1f4","n":212,"seq":23}` |
-| `hardware` | `id`, `leds`, `direction` | LED count (1 to 1200) and which end pixel 0 is at (`"up"` = bottom) | `{"t":"hardware","id":"…c1f4","leds":300,"direction":"up","seq":24}` |
+| `hardware` | `id`, `leds`, `direction`, `lights` | LED count (1 to 1200), which end pixel 0 is at (`"up"` = bottom), and where the lights are: `lights` is `{ "first", "length" }` in whole millimetres (`first` -5000 to 5000, `length` 100 to 5000), or `null` for the usual of the build. Any of the three may be left out | `{"t":"hardware","id":"…c1f4","lights":{"first":352,"length":1190},"seq":24}` |
 | `dmx` | `id`, `desk`, `mode`, `universe`, `address` | A lighting desk on one stick, or on every stick of the sender's group with `"id":"all"`. With `"id":"all"`, leave `address` out or send `0`: one address sent to all puts every stick on the same channels. `desk` is `"off"`, `"auto"` or `"desk"`; `mode` `"standard"` or `"extended"`; `universe` 1 to 63999 (Art-Net reaches only 1 to 32768); `address` the first channel, or `0` for the default for its number. Any may be left out; an address past the end of the universe for the mode is moved back. Look commands (`set` and the others) are taken but do not show on a stick in Desk mode. Firmware 0.9.13-dmx and later | `{"t":"dmx","id":"…c1f4","desk":"desk","mode":"standard","address":17,"seq":29}` |
 | `restart` | `id` | Restarts one stick, or all with `"id":"all"` | `{"t":"restart","id":"all","seq":25}` |
 | `reset` | `id`, `level` | `"settings"` clears the name and `own` values. `"wifi"` makes the stick forget the network and go back to setup | `{"t":"reset","id":"…c1f4","level":"settings","seq":26}` |

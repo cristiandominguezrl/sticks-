@@ -22,7 +22,7 @@ import re
 import sys
 
 FAST_ONLY = re.compile(r'^fx::(approx::|pix::|flat<)')
-V2 = re.compile(r'^fx::(flat<fx::)?(v2|kinetic)::')
+V2 = re.compile(r'^fx::(flat<fx::)?(v2|kinetic|dark)::')
 # effects whose arithmetic was changed on purpose since 0.9.8 (0.9.13: christmas, thanksgiving,
 # candle, valentine, newyear; the sparkle helper glint is inlined into them), and those new since
 # (livingday, with its helpers): not compared
@@ -59,6 +59,7 @@ def stub(src, dst):
     # the V2 effects stay where they are: point the copy's include at them
     s = s.replace('#include "fx2.h"', '#include "%s"' % os.path.join(os.path.dirname(os.path.abspath(src)), 'fx2.h'))
     s = s.replace('#include "kinetic.h"', '#include "%s"' % os.path.join(os.path.dirname(os.path.abspath(src)), 'kinetic.h'))
+    s = s.replace('#include "darkroom.h"', '#include "%s"' % os.path.join(os.path.dirname(os.path.abspath(src)), 'darkroom.h'))
     a, b = s.index('namespace approx {'), s.index('}  // namespace approx')
     decl = ('namespace approx {\nfloat sinCos(float x, bool cosine); float sin(float x); float cos(float x);\n'
             'float exp2(float y); float exp(float x); float log2(float x); float pow(float x, float y);\n'

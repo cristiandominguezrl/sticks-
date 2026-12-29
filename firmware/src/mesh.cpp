@@ -267,6 +267,7 @@ void Mesh::heartbeat(uint32_t now) {
   doc["n"] = me_->name;
   doc["l"] = me_->leds;
   doc["b"] = me_->startsAtBottom;
+  if (me_->litMm) { doc["lf"] = me_->firstMm; doc["ll"] = me_->litMm; }
   doc["f"] = me_->fw;
   doc["g"] = me_->group;
   doc["gn"] = me_->groupName;
@@ -379,6 +380,8 @@ void Mesh::onHeartbeat(JsonObjectConst m, uint32_t fromIp, uint32_t now) {
     copyText(p->name, sizeof(p->name), m["n"] | "");
     p->leds = m["l"] | 0;
     p->startsAtBottom = m["b"] | true;
+    p->litMm = m["ll"] | 0;
+    p->firstMm = p->litMm ? (m["lf"] | 0) : 0;
     p->deskMode = m["dd"] | 0;
     p->dmxMode = m["dm"] | 0;
     p->dmxUniverse = m["du"] | 1;
@@ -403,7 +406,7 @@ void Mesh::onHeartbeat(JsonObjectConst m, uint32_t fromIp, uint32_t now) {
       p->own.awake = !p->own.off && (o["awake"] | false);
     }
     bool identity = was.slot != p->slot || strcmp(was.name, p->name) || strcmp(was.group, p->group) || strcmp(was.groupName, p->groupName) || strcmp(was.from, p->from) || strcmp(was.fromName, p->fromName);
-    if (identity || was.leds != p->leds || was.startsAtBottom != p->startsAtBottom ||
+    if (identity || was.leds != p->leds || was.startsAtBottom != p->startsAtBottom || was.firstMm != p->firstMm || was.litMm != p->litMm ||
         was.deskMode != p->deskMode || was.dmxMode != p->dmxMode || was.dmxUniverse != p->dmxUniverse || was.dmxAddress != p->dmxAddress || strcmp(was.fw, p->fw) || !was.own.same(p->own)) rosterChanged_ = true;
     if (identity) memoryChanged_ = true;
   }

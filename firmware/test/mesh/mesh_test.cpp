@@ -178,6 +178,28 @@ static void testSpeedZero() {
   own.me.own.speed = -1;
   own.mesh->announce();
 
+  // where a stick's lights are (the app's Align screen): its own sizes reach the others, and a
+  // stick that has none set is the usual for its LEDs on every stick
+  own.me.firstMm = -40; own.me.litMm = 1190;
+  own.mesh->announce();
+  run(1500);
+  bool sized = true, usual = true;
+  for (auto& n : nodes) {
+    if (&n == &own || !n.on) continue;
+    model::Stick* p = n.mesh->find(own.me.id);
+    sized = sized && p && p->body().set && p->body().firstMm == -40 && p->body().litMm == 1190;
+    model::Stick* q = own.mesh->find(n.me.id);
+    usual = usual && q && !q->body().set && q->body().litMm == model::usualBody(389).litMm && q->body().firstMm == model::usualBody(389).firstMm;
+  }
+  check(sized, "a stick's own sizes (first light, lit length) reach the others");
+  check(usual, "a stick with no sizes set is the usual for its LEDs");
+  own.me.firstMm = 0; own.me.litMm = 0;
+  own.mesh->announce();
+  run(1500);
+  bool cleared = true;
+  for (auto& n : nodes) { if (&n == &own || !n.on) continue; model::Stick* p = n.mesh->find(own.me.id); cleared = cleared && p && !p->body().set; }
+  check(cleared, "and going back to the usual reaches them too");
+
   // the speed goes up again on another stick: everyone carries on from the frozen time
   Node& up = nodes[withSlot(6)];
   up.mesh->editScene(up.local(world));

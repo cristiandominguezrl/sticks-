@@ -22,6 +22,8 @@ uint16_t supplyMa = model::SHORT_SUPPLY_MA;
 bool testColors = false;
 int orderMark = -1;
 uint32_t syncStart = 0, syncUntil = 0;
+level::Lines levelLines;
+uint32_t levelUntil = 0;
 
 static Preferences prefs;
 static SemaphoreHandle_t mutex;
@@ -81,6 +83,10 @@ void begin() {
   if (!me.name[0]) me.nameFromSlot();
   me.leds = constrain(prefs.getUShort("leds", STICK_DEFAULT_LEDS), 1, model::MAX_LEDS);
   me.startsAtBottom = prefs.getBool("bottom", true);
+  me.litMm = prefs.getUShort("litmm", 0);
+  me.firstMm = prefs.getShort("firstmm", 0);
+  if (me.litMm && (me.litMm < model::BODY_MIN_MM || me.litMm > model::BODY_MAX_MM)) me.litMm = 0;
+  if (!me.litMm) me.firstMm = 0;
   me.deskMode = constrain(prefs.getUChar("dmxd", dmxp::OFF), dmxp::OFF, dmxp::DESK);
   me.dmxMode = constrain(prefs.getUChar("dmxm", dmxp::STANDARD), dmxp::STANDARD, dmxp::EXTENDED);
   me.dmxUniverse = constrain(prefs.getUShort("dmxu", 1), 1, dmxp::MAX_UNIVERSE);
@@ -133,6 +139,8 @@ void saveNow() {
   prefs.putString("name", me.name);
   prefs.putUShort("leds", me.leds);
   prefs.putBool("bottom", me.startsAtBottom);
+  prefs.putUShort("litmm", me.litMm);
+  prefs.putShort("firstmm", me.firstMm);
   prefs.putUChar("dmxd", me.deskMode);
   prefs.putUChar("dmxm", me.dmxMode);
   prefs.putUShort("dmxu", me.dmxUniverse);
@@ -287,6 +295,11 @@ void stickJson(JsonObject o, const model::Stick& s) {
   o["fw"] = s.fw;
   o["leds"] = s.leds;
   o["direction"] = s.startsAtBottom ? "up" : "down";
+  const model::Body body = s.body();
+  JsonObject lights = o["lights"].to<JsonObject>();
+  lights["first"] = body.firstMm;
+  lights["length"] = body.litMm;
+  lights["set"] = body.set;
   o["uptime"] = s.uptime;
   o["restarts"] = 0;
   o["stream"] = s.streaming && (self || s.online);

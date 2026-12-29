@@ -20,6 +20,21 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.49](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.49)
+
+2026-12-29. A stick plays a full scored song by itself, a new Auto DJ, Dark Room and Align.
+
+- A stick can now play a full scored song by itself: the score player is built into every firmware, for songs put into the stick's own storage.
+- Scores can place light on named sticks and at true heights on both wood and PVC sticks, so a line stays level across a mixed row.
+- New in scores: dotted fills, single lights that twinkle on their own clocks, and rings that taper and tilt.
+- Dark Room, a new family of twelve effects that start from black: Swell, Gather, Arch, Lighthouse, Unison, Morse, Plumb, Loom, Arrival, Duet, Shutter and Flashbulbs. They draw in white and one or two colors, or in the color you choose.
+- Two new effects that follow the music, Blackout and Surge. The app marks the effects with quick flashes (Shutter, Flashbulbs and Surge) with "Flashes".
+- Auto DJ is new. A stretch of music keeps one family of looks and two colours, and every 8 bars brings a new variation of it, so it changes with the music instead of every few seconds.
+- Six families made for it: Heartbeat, Rings, Tide, Comets, Weave and Bursts, six variations each. Each look answers the kick, the clap and the hats separately, on black.
+- Small music gets a small look, big music a big one, and the flash of the whole line is kept for a drop.
+- Auto DJ's hits land on the beat: the listening stick tells the group each beat's kick, clap and hat ahead of time.
+- Align: line the sticks up by eye in the app. Each stick keeps where its lights are, and level lines and scores use it.
+
 ## [0.9.47](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.47)
 
 2026-12-29. A guard before the LEDs, and a restart if a stick hangs.

@@ -400,7 +400,7 @@ static int sleepTime(JsonVariantConst v) {
 
 // Commands for a whole group. Passed on by a stick in another group, they are not for this one.
 static bool groupWide(const char* t, JsonDocument& m) {
-  static const char* const WIDE[] = {"set", "global", "match", "sweep", "cue", "celebrate", "test", "sync-check", "recall", "renumber", "order", "beat", "group-name", "shows", "hits", "lv", "lk"};
+  static const char* const WIDE[] = {"set", "global", "match", "sweep", "cue", "celebrate", "test", "level", "sync-check", "recall", "renumber", "order", "beat", "group-name", "shows", "hits", "lv", "lk", "le"};
   for (const char* w : WIDE) if (!strcmp(t, w)) return true;
   return isAll(m["target"]) || isAll(m["id"]);
 }
@@ -647,6 +647,20 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
       state::syncUntil = now + 6500;
     } else state::syncUntil = 0;
     pass = true;
+  } else if (!strcmp(t, "level")) {
+    // Level lines (src/level.h): {"t":"level","on":true,"lines":[400,1120],"pick":"<stick id>"}.
+    // The app repeats it every few seconds; the lines end when it stops or sends "on": false.
+    if (m["on"] | false) {
+      level::Lines l;
+      for (JsonVariantConst v : m["lines"].as<JsonArrayConst>()) {
+        if (l.n >= level::MAX_LINES) break;
+        if (v.is<int>()) l.mm[l.n++] = constrain(v.as<int>(), -model::BODY_MAX_MM, 2 * model::BODY_MAX_MM);
+      }
+      l.picked = !strcmp(m["pick"] | "", state::me.id);
+      state::levelLines = l;
+      state::levelUntil = (now + level::LEASE_MS) | 1;
+    } else state::levelUntil = 0;
+    pass = true;
   } else if (!strcmp(t, "test")) {
     state::testColors = m["on"] | false;
     state::orderMark = -1;
@@ -720,14 +734,26 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
       roster = true;
     }
   } else if (!strcmp(t, "hardware")) {
-    mine = onTargets(false, m["id"], fromPhone, [&](Stick& s) {
-      if (m["leds"].is<int>()) s.leds = constrain(m["leds"].as<int>(), 1, model::MAX_LEDS);
-      const char* d = m["direction"] | "";
-      if (!strcmp(d, "up")) s.startsAtBottom = true;
-      if (!strcmp(d, "down")) s.startsAtBottom = false;
-    });
-    if (mine) resizeWanted = true;
-    pass = roster = true;
+    // `lights`: where the stick's lights are, {"first": mm above the floor, "length": mm}, or null
+    // for the usual of its build (model::usualBody). Both numbers, or it is refused.
+    JsonVariantConst lt = m["lights"];
+    const bool usual = !lt.isUnbound() && lt.isNull();
+    const bool sized = lt["first"].is<int>() && lt["length"].is<int>();
+    const int first = lt["first"] | 0, length = lt["length"] | 0;
+    if (!lt.isUnbound() && !usual && !(sized && first >= -model::BODY_MAX_MM && first <= model::BODY_MAX_MM && length >= model::BODY_MIN_MM && length <= model::BODY_MAX_MM)) known = false;
+    else {
+      const bool strip = m["leds"].is<int>() || m["direction"].is<const char*>();
+      mine = onTargets(false, m["id"], fromPhone, [&](Stick& s) {
+        if (m["leds"].is<int>()) s.leds = constrain(m["leds"].as<int>(), 1, model::MAX_LEDS);
+        const char* d = m["direction"] | "";
+        if (!strcmp(d, "up")) s.startsAtBottom = true;
+        if (!strcmp(d, "down")) s.startsAtBottom = false;
+        if (usual) { s.firstMm = 0; s.litMm = 0; }
+        else if (sized) { s.firstMm = first; s.litMm = length; }
+      });
+      if (mine && strip) resizeWanted = true;
+      pass = roster = true;
+    }
   } else if (!strcmp(t, "dmx")) {
     // A lighting desk: `desk` ("off", "auto" or "desk"), `mode` ("standard" or "extended"),
     // `universe` (1 to 63999) and `address` (the first channel, or 0 for the default for the
@@ -861,7 +887,7 @@ static bool command(JsonDocument& m, const char* by, bool fromPhone, bool mate) 
   } else if (!strcmp(t, "hits")) {
     if (!fromPhone) parade::hitFromStick(m.as<JsonObjectConst>());
     else known = false;
-  } else if (!strcmp(t, "lv") || !strcmp(t, "lk")) {
+  } else if (!strcmp(t, "lv") || !strcmp(t, "lk") || !strcmp(t, "le")) {
     // the music-driven show, from the stick that listens (src/liveplay.h)
     if (!fromPhone) liveshow::fromStick(m.as<JsonObjectConst>());
     else known = false;

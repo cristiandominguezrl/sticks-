@@ -29,6 +29,7 @@ const int RATE = 16000;
 const int BLOCK = 128;                    // 8 ms
 const float BLOCK_MS = 8.0f;
 const int HIST = 1024;                    // blocks of history the tempo is read from: 8.2 s
+static_assert((HIST & (HIST - 1)) == 0, "the history is a ring whose size is a power of two");
 const int LAG_MIN = 38, LAG_MAX = 125;    // 304 ms to 1 s between beats: 197 down to 60 a minute
 const float LEAD = 2.0f;                  // blocks: a beat is announced this early
 const float FLOOR = 0.0006f;              // below this the room counts as quiet (measured on a Mini, 2026-11-26)
@@ -110,8 +111,8 @@ class Ear {
     // carries it here. Hats would put beats between the beats and count for little.
     const float rise = clampf(flux[0] + 0.6f * flux[1] + 0.1f * flux[2], 0.0f, 3.0f);
     // for where the beats fall the kick counts double: the bass between the kicks rises too
-    onset_[at_] = onset_[at_ + HIST] = rise;
-    phase_[at_] = phase_[at_ + HIST] = rise + flux[0];
+    onset_[at_] = rise;
+    phase_[at_] = rise + flux[0];
     lowFlux_[at_] = (uint8_t)(flux[0] * 85); midFlux_[at_] = (uint8_t)(flux[1] * 85); highFlux_[at_] = (uint8_t)(flux[2] * 85);
     at_ = (at_ + 1) % HIST;
     recent_ = rise > recent_ * 0.99f ? rise : recent_ * 0.99f;
@@ -191,6 +192,8 @@ class Ear {
   float loudNow() const { return clampf(wide_ / ref_, 0.0f, 1.5f); }         // over 50 ms
   float part(int b) const { return clampf(band_[b] / bref_[b], 0.0f, 1.0f); }   // 0 low, 1 middle, 2 high
   float partNow(int b) const { return clampf(quick_[b] / bref_[b], 0.0f, 1.5f); }
+  // how sharply a part rose in the newest block (0 low, 1 middle, 2 high): what a clap or a hat is read from
+  float rose(int b) const { const uint8_t* h = b == 0 ? lowFlux_ : (b == 1 ? midFlux_ : highFlux_); return h[(at_ - 1 + HIST) % HIST] / 85.0f; }
   float bassBefore() const { return clampf(bassSlow_ / bref_[0], 0.0f, 1.0f); }   // the low part over the last seconds
 
   // A kick the director takes as the first beat after a breakdown: the beat grid is moved onto it
@@ -248,9 +251,8 @@ class Ear {
 
   // The history compared with itself shifted by L blocks.
   float corr(int L) const {
-    const float* w = onset_ + at_;              // oldest first, HIST of them
     float sum = 0;
-    for (int i = L; i < HIST; i++) sum += w[i] * w[i - L];
+    for (int i = L; i < HIST; i++) sum += on(i) * on(i - L);
     return sum / (HIST - L);
   }
   // Ordinary tempos are preferred when half or double fits as well: centred on 125 a minute, where
@@ -268,8 +270,7 @@ class Ear {
     if (++scanL_ <= LAG_MAX) return;
     scanL_ = LAG_MIN;
     float power = 0;
-    const float* w = onset_ + at_;
-    for (int i = 0; i < HIST; i++) power += w[i] * w[i];
+    for (int i = 0; i < HIST; i++) power += on(i) * on(i);
     power /= HIST;
     if (power < 0.0005f) return;
     int best = 0;
@@ -310,8 +311,7 @@ class Ear {
   void follow() {
     if (lag_ <= 0) return;
     float power = 0;
-    const float* w = onset_ + at_;
-    for (int i = 0; i < HIST; i++) power += w[i] * w[i];
+    for (int i = 0; i < HIST; i++) power += on(i) * on(i);
     power /= HIST;
     const int c = (int)(lag_ + 0.5f);
     int best = c;
@@ -345,7 +345,6 @@ class Ear {
   // history at the beat's spacing. The newest two seconds count double: after a breakdown the beat
   // is where the kick is now.
   void place(bool fresh, bool snap = false) {
-    const float* w = phase_ + at_;
     const int steps = (int)(lag_ + 0.5f);
     int where = 0;
     float most = -1;
@@ -353,7 +352,7 @@ class Ear {
       float sum = 0;
       for (float back = (float)p; back < HIST - 2; back += lag_) {
         const int i = HIST - 1 - (int)(back + 0.5f);
-        const float v = w[i] + 0.5f * (w[i - 1] + (i + 1 < HIST ? w[i + 1] : 0));
+        const float v = ph(i) + 0.5f * (ph(i - 1) + (i + 1 < HIST ? ph(i + 1) : 0));
         sum += back < 250 ? 2 * v : v;
       }
       if (sum > most) { most = sum; where = p; }
@@ -387,7 +386,11 @@ class Ear {
   float dc_ = 0, lo1_ = 0, lo2_ = 0, m1_ = 0, m2_ = 0, h1_ = 0;
   float quick_[3] = {0, 0, 0}, usual_[3] = {0, 0, 0}, band_[3] = {0, 0, 0}, bref_[3] = {0.00002f, 0.00002f, 0.00002f};
   float bassSlow_ = 0, wide_ = 0, slow_ = 0, ref_ = FLOOR * 2, level_ = 0, recent_ = 0;
-  float onset_[2 * HIST] = {0}, phase_[2 * HIST] = {0};     // each written twice, so the last HIST lie in a row
+  // rings of HIST: the oldest is at at_. (Until 0.9.48 each was kept twice over so that the history
+  // lay in a row, which cost the listening stick 8 kB it needs elsewhere.)
+  float onset_[HIST] = {0}, phase_[HIST] = {0};
+  float on(int i) const { return onset_[(at_ + i) & (HIST - 1)]; }      // i: 0 the oldest, HIST - 1 the newest
+  float ph(int i) const { return phase_[(at_ + i) & (HIST - 1)]; }
   uint8_t lowFlux_[HIST] = {0}, midFlux_[HIST] = {0}, highFlux_[HIST] = {0};
   float raw_[LAG_MAX + 3] = {0}, comb_[LAG_MAX + 3] = {0};
   int scanL_ = LAG_MIN, rival_ = 0, rivalL_ = 0;

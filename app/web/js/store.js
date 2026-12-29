@@ -6,6 +6,7 @@ import { CUES, EFFECT_BY_ID, PALETTE, TAU, clamp, cueLength, cuePixel, hash } fr
 
 import {makeDeck} from './hits.js';
 import { far, farTakes, farQuiet, NEEDS_HOME } from './far.js';
+import { usual as usualLights } from './align-math.js';
 const liveDeck = makeDeck(), held = new Set();
 export const N = 180;               // pixels drawn per stick on screen (a real stick has more)
 export const LEDS_PER_TURN = 7.25;  // the strip is wound round the pipe
@@ -103,7 +104,7 @@ export function toast(text, opts = {}) { emit('toast', { text, ...opts }); }
 
 export function blank(id) {
   const st = {
-    id, num: 0, name: '', rssi: -60, fw: '', ip: '', leds: 0, direction: 'up',
+    id, num: 0, name: '', rssi: -60, fw: '', ip: '', leds: 0, direction: 'up', lights: null,
     online: false, checking: false, lastSeen: null, upSince: Date.now(), restarts: 0, own: {}, otaPath: '',
     // drawing
     col: new Float32Array(N * 3), seg: new Float32Array(SEG * 3),
@@ -127,6 +128,8 @@ function patch(st, p) {
   if ('stream' in p) st.stream = p.stream === true;
   if ('dmx' in p) st.dmx = p.dmx && typeof p.dmx === 'object' ? { ...p.dmx } : null;   // firmware 0.9.13-dmx and later
   if ('group' in p) st.group = p.group;
+  // where its lights are (js/align.js); a stick on older firmware says nothing and cannot be aligned
+  if ('lights' in p) st.lights = p.lights && p.lights.length > 0 ? { first: Number(p.lights.first) || 0, length: Number(p.lights.length), set: p.lights.set === true } : null;
   if ('from' in p) { st.from = p.from && p.from.id ? { id: p.from.id, name: p.from.name || '' } : null; st.tellsFrom = true; }
   for (const k of ['name', 'rssi', 'fw', 'ip', 'leds', 'direction', 'restarts']) if (k in p) st[k] = p[k];
   // sticks report ages in seconds; the app turns them into times on this phone's clock
@@ -278,7 +281,7 @@ let lastUnsent = -1e9, lastHomeOnly = -1e9;
 
 // What the sticks show is not changed from the app while a show plays: the commands that change
 // it are not sent. The controls are disabled as well; this is the second lock.
-const WHILE_SHOW = new Set(['set', 'global', 'match', 'useGroup', 'identify', 'fire', 'sweep', 'cue', 'test', 'count', 'hardware']);
+const WHILE_SHOW = new Set(['set', 'global', 'match', 'useGroup', 'identify', 'fire', 'sweep', 'cue', 'test', 'count', 'hardware', 'level']);
 const LIGHTS = new Set(['set', 'global', 'match', 'useGroup']);
 function send(m) {
   // From afar a stick takes only what changes the light (far.js). The rest is not sent, and a
@@ -918,6 +921,32 @@ export function renumber() { send({ t: 'renumber' }); }
 // While the owner counts a stick's LEDs: light the first n, with a green light on the last. 0 ends it.
 export function countLeds(id, n) { if (paused()) return; send({ t: 'count', id, n }); }
 export function setHardware(id, leds, direction) { if (paused()) return; send({ t: 'hardware', id, leds, direction }); }
+// Where a stick's lights are: { first, length } in millimetres, or null for the usual of its build.
+// `shown`: the caller has already put the new sizes on the stick here (js/align.js, while a button is held).
+export function setLights(id, lights, shown) {
+  const st = byId(id);
+  if (!st || !st.lights || paused()) return;
+  const set = lights ? { first: Math.round(lights.first), length: Math.round(lights.length) } : null;
+  if (!send({ t: 'hardware', id, lights: set })) return;
+  if (!shown) { st.lights = set ? { ...set, set: true } : null; if (!set) st.lights = usualLights(st.leds); emit('sticks'); }
+}
+// Level lines on the group's sticks (firmware/src/level.h): `lines` are heights above the floor in
+// millimetres, `pick` the stick whose lines are yellow. The sticks end them 6.5 s after the last
+// message, so a closed tab leaves nothing lit.
+let levelLease = 0, levelNow = null;
+export function levelLines(on, lines, pick) {
+  clearInterval(levelLease);
+  const was = levelNow;
+  levelNow = null;
+  if (!on || paused()) { if (was && connected()) send({ t: 'level', on: false, group: was.group }); return; }
+  const m = levelNow = { group: S.groupId, lines: lines.map(Math.round), pick };
+  const say = () => send({ t: 'level', on: true, lines: m.lines, pick: m.pick, group: m.group });
+  say();
+  levelLease = setInterval(() => {
+    if (levelNow !== m || m.group !== S.groupId || paused() || !connected()) { clearInterval(levelLease); if (levelNow === m) levelNow = null; return; }
+    say();
+  }, 2500);
+}
 // A lighting desk (docs/interface.md, "Lighting desks"): any of desk ("off", "auto", "desk"),
 // mode ("standard", "extended"), universe, address (0 = the default for the stick's number).
 export function setDesk(id, set) {

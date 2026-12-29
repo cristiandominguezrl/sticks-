@@ -1,0 +1,82 @@
+/* Align (js/align.js): the sticks' lights to scale, the level lines switch, and the card that
+   moves the picked stick's two lines. The picture is a row of sticks: on Night in the dark, and in
+   the light dark sticks standing on Day (the brand's rule for lit sticks). */
+#device .sheet--align .al-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#device .sheet--align .h1 { margin: 0; text-align: left; }
+#device .al-sub { margin: 4px 4px 12px; text-align: left; font: 400 15px/1.35 var(--font); color: var(--ink-2); }
+
+#device .al-stage { position: relative; height: clamp(150px, 24cqh, 230px); border-radius: 22px; background: #000; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#device .al-plot { position: absolute; left: 46px; right: 10px; top: 10px; bottom: 36px; }
+#device .al-gl { position: absolute; left: -46px; right: -10px; height: 0; border-top: 1px dashed rgba(255, 255, 255, 0.34); pointer-events: none; }
+#device .al-gl span { position: absolute; left: 10px; top: -15px; font: 600 11px/1 var(--rnd); font-variant-numeric: tabular-nums; color: #A6A6AE; }
+#device .al-gl.is-floor { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+#device .al-gl.is-floor span { top: 5px; }
+#device .al-stage.is-off .al-gl:not(.is-floor) { opacity: 0.35; }
+#device .al-col { position: absolute; top: -10px; bottom: -36px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#device .al-bar { position: absolute; left: 50%; bottom: 0; width: min(14px, 58%); margin-bottom: 36px; transform: translateX(-50%); border-radius: 4px;
+  background: linear-gradient(hsl(var(--h) 95% 62%), hsl(calc(var(--h) + 38) 95% 56%)); opacity: 0.5; transition: opacity 0.15s; }
+#device .al-col.is-pick .al-bar { opacity: 1; box-shadow: 0 0 14px hsl(var(--h) 95% 55% / 0.55); }
+#device .al-col.is-out .al-bar { background: #3A3A3C; opacity: 0.6; }
+#device .al-n { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); min-width: 24px; height: 20px; padding: 0 4px; border-radius: 10px;
+  display: grid; place-items: center; background: hsl(var(--h) 90% 70%); color: #08080A; font: 700 11px/1 var(--rnd); }
+#device .al-col.is-out .al-n { background: #3A3A3C; color: #A6A6AE; text-decoration: line-through; }
+#device .al-col.is-pick .al-n { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--yellow); }
+#device .al-col:focus-visible .al-n { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+#device .al-plot.is-dense .al-n { min-width: 0; width: 92%; padding: 0; font-size: 9px; }
+
+#device .al-switch { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; margin-top: 12px; padding: 0 16px; border: 0; border-radius: 22px;
+  background: var(--panel); color: var(--ink); font: 600 17px/1.2 var(--font); text-align: left; cursor: pointer; }
+#device .al-track { position: relative; flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--track); transition: background-color 0.2s; }
+#device .al-track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+#device .al-switch[aria-checked="true"] .al-track { background: var(--yellow); }
+#device .al-switch[aria-checked="true"] .al-track::after { transform: translateX(20px); }
+
+#device .al-card { margin-top: 12px; border-radius: 22px; background: var(--panel); overflow: hidden; color: var(--ink); }
+#device .al-who { display: flex; align-items: center; min-height: 56px; }
+#device .al-who button { flex: none; width: 56px; height: 56px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+#device .al-who svg { width: 10px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#device .al-who div { flex: 1; min-width: 0; text-align: center; }
+#device .al-who b { display: block; font: 700 20px/1.1 var(--font); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#device .al-who small { display: block; min-height: 13px; margin-top: 3px; font: 400 13px/1 var(--font); color: var(--ink-2); }
+#device .al-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 16px; }
+#device .al-row::before, #device .al-mm::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
+#device .al-row > span { flex: 1; font: 600 17px/1.2 var(--font); }
+#device .al-nb { flex: none; width: 68px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: var(--glass); color: var(--ink); display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#device .al-nb svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#device .al-nb.is-down { background: var(--yellow); color: #08080A; }
+#device .al-card.is-off .al-nb { opacity: 0.38; pointer-events: none; }
+#device .al-mm { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 6px 16px; border: 0; background: none; text-align: left;
+  color: var(--ink-2); font: 400 15px/1.3 var(--font); cursor: pointer; }
+#device .al-mm span { flex: 1; }
+#device .al-mm b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#device .al-mm svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#device .al-mm:active { background: var(--press); }
+#device .al-none { margin: 18px 4px 0; font: 400 17px/1.35 var(--font); color: var(--ink-2); }
+
+#device .al-veil { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: var(--scrim); }
+#device .al-sheet { width: 100%; padding: 22px 20px calc(22px + var(--sab, 0px)); border-radius: 26px 26px 0 0; background: var(--panel); color: var(--ink); }
+#device .al-sheet h3 { margin: 0 0 16px; font: 700 22px/28px var(--font); letter-spacing: -0.02em; }
+#device .al-sheet label { display: block; font: 400 13px/1.3 var(--font); color: var(--ink-2); }
+#device .al-field { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 16px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+#device .al-field:focus-within { border-bottom-color: var(--yellow); }
+#device .al-field input { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: none; color: var(--ink);
+  font: 700 30px/38px var(--font); letter-spacing: -0.02em; caret-color: var(--yellow); box-shadow: none; }
+#device .al-field em { font-style: normal; color: var(--ink-2); }
+#device .al-err { min-height: 20px; margin: -6px 0 10px; font: 400 14px/1.4 var(--font); color: #FF6B5E; }
+#device .al-two { display: flex; gap: 10px; }
+#device .al-two .btn { flex: 1 1 0; min-height: 48px; border-radius: 24px; }
+#device .al-usual { display: block; margin: 16px auto 0; padding: 4px 8px; border: 0; background: none; color: var(--ink-2); font: 400 15px/1.3 var(--font); cursor: pointer; }
+
+@media (prefers-color-scheme: light) {
+  html.ios #device .al-stage { background: none; border-radius: 0; }
+  html.ios #device .al-bar { box-sizing: border-box; width: min(18px, 66%); border: 3px solid #17171B; opacity: 0.45; }
+  html.ios #device .al-col.is-pick .al-bar { box-shadow: none; }
+  html.ios #device .al-col.is-pick .al-n { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #08080A; }
+  html.ios #device .al-gl { border-top-color: rgba(8, 8, 10, 0.4); }
+  html.ios #device .al-gl.is-floor { border-top-color: rgba(8, 8, 10, 0.3); }
+  html.ios #device .al-gl span { color: #66666E; }
+  html.ios #device .al-err { color: #C4281C; }
+}
+@media (prefers-reduced-motion: reduce) { #device .al-track, #device .al-track::after, #device .al-bar { transition: none; } }
+#device .al-field input:focus, #device .al-field input:focus-visible { outline: 0; box-shadow: none; }

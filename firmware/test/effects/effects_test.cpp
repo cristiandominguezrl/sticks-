@@ -35,8 +35,11 @@ static int checkApi() {
   if (fx::byId("eclipse") != &fx::EFFECTS[40]) { puts("byId(eclipse) wrong"); bad++; }
   if (fx::byId("imprint") != &fx::EFFECTS[41]) { puts("byId(imprint) wrong"); bad++; }
   if (fx::byId("refrain") != &fx::EFFECTS[42]) { puts("byId(refrain) wrong"); bad++; }
-  // Keep the original six audio IDs in place. Refrain is appended.
-  for (int e = 0; e < fx::COUNT; e++) if (fx::EFFECTS[e].audio != ((e >= 30 && e <= 35) || e == 42)) { printf("audio flag wrong: %s\n", fx::EFFECTS[e].id); bad++; }
+  if (fx::byId("swell") != &fx::EFFECTS[43]) { puts("byId(swell) wrong"); bad++; }
+  if (fx::byId("flashbulbs") != &fx::EFFECTS[54]) { puts("byId(flashbulbs) wrong"); bad++; }
+  if (fx::byId("surge") != &fx::EFFECTS[56]) { puts("byId(surge) wrong"); bad++; }
+  // Keep the original six audio IDs in place. Refrain is appended, then Dark Room's Blackout and Surge.
+  for (int e = 0; e < fx::COUNT; e++) if (fx::EFFECTS[e].audio != ((e >= 30 && e <= 35) || e == 42 || e == 55 || e == 56)) { printf("audio flag wrong: %s\n", fx::EFFECTS[e].id); bad++; }
   // the firmware keeps an effect id in char[12] (model.h), so an id longer than 11 is cut and not found
   for (int e = 0; e < fx::COUNT; e++) if (strlen(fx::EFFECTS[e].id) > 11) { printf("id too long: %s\n", fx::EFFECTS[e].id); bad++; }
   if (fx::byId("nope") != 0) { puts("byId(unknown) should be null"); bad++; }

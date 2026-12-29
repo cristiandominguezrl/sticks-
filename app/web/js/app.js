@@ -15,6 +15,7 @@ import { initGames, setGamesLink, gamesMessage, gamesOpened, gamesRoute, gamesLi
 import { qrImg, wifiCode } from './qr.js';
 import * as account from './account.js';
 import { keepPlace } from './place.js';
+import { openAlign, canAlign } from './align.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -512,6 +513,7 @@ function renderGroups() {
   if (title.dataset.drawn !== head) { title.innerHTML = head; title.dataset.drawn = head; }
   $('[data-act="group-rename"]').hidden = !many;
   $('.list-head [data-act="lineup"]').textContent = many ? 'Order' : 'Set the order';
+  $('.list-head [data-act="align"]').hidden = !canAlign();
   $('.list-head').classList.toggle('is-many', many);
   const awayBox = $('.away[data-away]'), away = many ? awayHTML(mine) : '';   // not the row of sticks, which carries data-away too
   if (awayBox.dataset.drawn !== away) { awayBox.innerHTML = away; awayBox.dataset.drawn = away; }
@@ -677,7 +679,7 @@ let listing = false;
 const jump = $('[data-fx-jump]');
 // Favorites repeat a dozen effects at the top. The music family listens when one of its effects is picked.
 // Home is Living Day, the one effect that follows the clock: it keeps its own card with the hours it runs to.
-const FAMILIES = [['hero', 'Favorites'], ['classic', 'Classics'], ['kinetic', 'Kinetic'], ['holiday', 'Holidays'], ['show', 'Show'], ['home', 'Home'], ['music', 'Follows the music']];
+const FAMILIES = [['hero', 'Favorites'], ['classic', 'Classics'], ['kinetic', 'Kinetic'], ['dark', 'Dark Room'], ['holiday', 'Holidays'], ['show', 'Show'], ['home', 'Home'], ['music', 'Follows the music']];
 const family = (fx) => (fx.id === 'livingday' ? 'home' : fx.group !== 'hero' && fx.group !== 'music' && fx.group !== 'home' && FAMILIES.some(([key]) => key === fx.group) ? fx.group : 'classic');
 // A heading sticks to the top of the list, so its family's tiles say where the family starts.
 const families = () => $$('.fx-grid[data-family]', pages);
@@ -770,7 +772,7 @@ function showPageLabel(page) {
   pager.hidden=picks.length<=pageSize;
   $('[data-page-prev]').disabled=pageIndex===0;
   $('[data-page-next]').disabled=end===picks.length;
-  const labels={kinetic:'Kinetic',holiday:'Holidays',show:'Show'};
+  const labels={kinetic:'Kinetic',dark:'Dark Room',holiday:'Holidays',show:'Show'};
   const group=labels[picks[start]?.group];
   const prefix=library==='all' && group && group===labels[picks[end-1]?.group] ? group+' · ' : '';
   $('[data-page-count]').textContent=prefix+(start+1)+'–'+end+' of '+picks.length;
@@ -831,6 +833,7 @@ function buildTiles(reset = false) {
     b.type = 'button'; b.className = fx.name.length > 10 ? 'fx fx--long' : 'fx'; b.dataset.fx = fx.id;
     b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<canvas aria-hidden="true"></canvas><span>${fx.name}</span>`;
+    if (fx.flash) b.dataset.flash = '';   // quick flashes: the tile says so
     if (fx.id === 'livingday' && (library === 'home' || into.dataset.family === 'home')) {
       b.classList.add('fx-day');
       $('span', b).insertAdjacentHTML('beforeend', '<small>First Light at wake</small><small data-day-hours></small>');
@@ -2702,6 +2705,7 @@ app.addEventListener('click', async (e) => {
     case 'wifi-show': { const i = $('#wifi-pass'); i.type = i.type === 'password' ? 'text' : 'password'; el.textContent = i.type === 'password' ? 'Show' : 'Hide'; break; }
     case 'wifi-done': setup.stage = 'list'; setup.own = null; setup.pick = false; setup.offer = null; setup.lostName = ''; go('/effects/sticks'); break;
     case 'lineup': openLineup(); break;
+    case 'align': openAlign({ openSheet, esc }); break;
     case 'identify': store.identify(rowId || stickId); break;
     case 'open': go(stickPath(rowId, screen === 'network')); break;
     // The name is plain text until the pencil is tapped: a touch on the name changes nothing.

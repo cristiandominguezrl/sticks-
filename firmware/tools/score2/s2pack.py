@@ -17,7 +17,10 @@ import base64, json, math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(os.path.dirname(os.path.dirname(HERE)), "src")
 SHAPES = {"fill": 0, "band": 1, "full": 2, "voice": 3, "points": 4, "sparkle": 5, "noise": 6, "collapse": 7, "scalar": 8,
-          "blocks": 9, "rows": 10, "slats": 11, "sparks": 12, "blob": 13, "streak": 14, "twinkle": 15}
+          "blocks": 9, "rows": 10, "slats": 11, "sparks": 12, "blob": 13, "streak": 14, "twinkle": 15, "marks": 16}
+MARK_SHAPES = {"block": 0, "ring": 1, "pair": 2, "span": 3}
+MARK_MOVES = {"linear": 0, "square": 1, "smooth": 2}
+MARK_FADES = {"linear": 0, "exp": 1, "hold": 2, "half": 3}
 STICKS = {"all": 0, "one": 1, "cycle": 2, "bounce": 3, "alternate": 4}
 MODS = {"hit": 1, "ripple": 2, "sweep": 3, "inout": 4, "slam": 5, "val": 6, "flips": 7, "spin": 8, "wave": 9}
 BLENDS = {"add": 0, "mask": 1, "over": 2}
@@ -25,6 +28,7 @@ BLENDS = {"add": 0, "mask": 1, "over": 2}
  H_MODS, H_OFF_MODS, H_KEYLISTS, H_OFF_KEYLISTS, H_OFF_KEYS, H_CURVES, H_OFF_CURVES, H_TRACKS, H_OFF_TRACKS,
  H_BARS, H_OFF_BARS, H_OFF_PALETTE, H_OFF_PALETTE_FROM, H_HANDOVER_MS, H_COLORS, H_OFF_COLORS, H_SIZE,
  H_BEATS, H_OFF_BEATS, H_PALETTES, H_OFF_PALETTES, H_CELLS, H_OFF_CELLS, H_PARTS, H_OFF_PARTS, H_STICKS, H_WORDS) = range(37)
+H_ROW0, H_ROWLEN, H_WORDS2 = H_WORDS, H_WORDS + 1, H_WORDS + 2   # a song with a row band ("row") has the longer header, "S2B2"
 
 
 def q16(x):
@@ -57,8 +61,8 @@ class Packer:
         if isinstance(v, (int, float)):
             v = {"b": v}
         keys = self.keylist(v["k"]) if "k" in v else -1
-        flags = (1 if v.get("mul") else 0) | (2 if v.get("dir", 1) < 0 else 0)
-        rec = (q16(v.get("b", 0)), q16(v.get("g", 0)), keys, int(v.get("lx", 0)), int(v["c"]) if "c" in v else -1, flags)
+        flags = (1 if v.get("mul") else 0) | (2 if v.get("dir", 1) < 0 else 0) | (4 if v.get("centre") else 0)
+        rec = (q16(v.get("b", 0)), q16(v.get("g", 0)), keys, int(v.get("lx", 0)), int(v["c"]) if "c" in v else -1, flags, int(round(v.get("taper", 0) * 4096)))
         if not -32768 <= rec[3] <= 32767:
             fail("a lag of %d ms does not fit" % rec[3])
         if rec not in self.val_index:
@@ -114,6 +118,8 @@ class Packer:
         k = s["kind"]
         if k == "fill":
             p0, soft, a = self.val(s["h"]), q16(s["soft"]), 1 if s.get("from") == "top" else 0
+            if l.get("edge") or l.get("dots") or l.get("row"):
+                b = q16(s.get("min", -8))
         elif k == "band":
             p0, p1, soft = self.val(s["y"]), self.val(s["w"]), q16(s["soft"])
         elif k == "voice":
@@ -146,6 +152,15 @@ class Packer:
             a, b, c, d, soft = s["track"], int(s["travel"]), q16(s["length"]), int(s["decay"]) | (0x10000 if s["down"] else 0), s["seed"]
         elif k == "twinkle":
             a, b = s["track"], s["seed"]
+        elif k == "marks":
+            marks = self.doc["tracks"][s["track"]].get("marks")
+            if marks is None:
+                fail("layer %s: its track has no marks" % l["name"])
+            a, b, c, soft = s["track"], int(s.get("lag", 0)), int(round(max([m["life"] for m in marks] + [1]))) + 1, q16(s.get("width", 0.01))
+            d = self.color(s["hot"]) if s.get("hot") else -1
+            p0, p1 = self.val(s.get("mid")), self.val(s.get("more"))
+            if l.get("twinkle"):
+                soft, d = int(l["twinkle"]), -1          # ms a turn; each mark's share is its "share" (0..1)
         col = l["color"]
         mode = idx = off = scale = 0
         if "solid" in col:
@@ -160,8 +175,12 @@ class Packer:
         if len(mods) > 2:
             fail("layer %s has more than two modifiers" % l["name"])
         mods += [-1] * (2 - len(mods))
-        blend = BLENDS[l["blend"]]
-        if blend != 1 and k in ("collapse", "scalar"):
+        blend = BLENDS[l["blend"]] | (4 if l.get("edge") else 0) | (8 if l.get("dots") else 0) | (16 if l.get("row") else 0) | (32 if l.get("twinkle") else 0)
+        if k == "marks":
+            if "solid" not in col:
+                fail("layer %s: marks take one colour" % l["name"])
+            off = int(round(s.get("taper", 0) * 4096))
+        if blend & 3 != 1 and k in ("collapse", "scalar"):
             fail("layer %s: %s is for masks" % (l["name"], k))
         return struct.pack("<BBBBhhhhhhhhiiiii", shape, blend, mode, idx, self.val(l["level"]), p0, p1, p2, mods[0], mods[1], off, scale,
                            soft, a, b, c, d)
@@ -177,19 +196,23 @@ class Packer:
         master = [self.layer(l) for l in doc["master"]]
         layers += master
         parts, sizes = [], {}
+        row = doc.get("row")
+        words = H_WORDS2 if row else H_WORDS
 
         def add(name, data):
-            off = sum(len(p) for p in parts) + 4 * H_WORDS
+            off = sum(len(p) for p in parts) + 4 * words
             data += b"\0" * (-len(data) % 4)
             parts.append(data)
             sizes[name] = sizes.get(name, 0) + len(data)
             return off
 
-        head = [0] * H_WORDS
-        head[H_MAGIC], head[H_DURATION], head[H_KNEE] = 0x31423253, doc["durationMs"], q16(doc.get("knee", 0.75))
+        head = [0] * words
+        if row:
+            head[H_ROW0], head[H_ROWLEN] = int(row["from"]), int(row["length"])
+        head[H_MAGIC], head[H_DURATION], head[H_KNEE] = 0x32423253 if row else 0x31423253, doc["durationMs"], q16(doc.get("knee", 0.75))
         head[H_SCENES], head[H_OFF_SCENES] = len(scenes), add("scenes and layers", b"".join(scenes))
         head[H_LAYERS], head[H_OFF_LAYERS], head[H_MASTER] = len(layers), add("scenes and layers", b"".join(layers)), len(master)
-        head[H_VALS], head[H_OFF_VALS] = len(self.vals), add("vals and keys", b"".join(struct.pack("<iihhbBH", *v, 0) for v in self.vals))
+        head[H_VALS], head[H_OFF_VALS] = len(self.vals), add("vals and keys", b"".join(struct.pack("<iihhbBh", *v) for v in self.vals))
         head[H_MODS], head[H_OFF_MODS] = len(self.mods), add("scenes and layers", b"".join(self.mods))
         head[H_KEYLISTS], head[H_OFF_KEYLISTS] = len(self.keylists), add("vals and keys", b"".join(struct.pack("<II", *k) for k in self.keylists))
         head[H_OFF_KEYS] = add("vals and keys", b"".join(struct.pack("<ii", *k) for k in self.keys))
@@ -199,7 +222,7 @@ class Packer:
         table = []
         for c, data in zip(doc["curves"], raw):
             table.append(struct.pack("<IIiHH", add("curves", data), len(data), c["startMs"], c["hopMs"], 0))
-        parts[self._part_index(parts, table_off)] = b"".join(table)
+        parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_CURVES], head[H_OFF_CURVES] = len(raw), table_off
         # tracks: a table, then events (time << 8 | strength) and, for notes, their places
         table_off = add("events", b"\0" * (12 * len(doc["tracks"])))
@@ -211,8 +234,16 @@ class Packer:
             ev = b"".join(struct.pack("<I", (tt << 8) | s) for tt, s in t["events"])
             off = add("events", ev)
             off_xy = add("events", bytes(v for xy in t["xy"] for v in xy)) if "xy" in t else 0
+            if "marks" in t:
+                if len(t["marks"]) != len(t["events"]):
+                    fail("a track's marks do not match its events")
+                h4 = lambda y: max(-32768, min(32767, int(round(y * 4096))))
+                off_xy = add("events", b"".join(struct.pack("<HhhHBbBB", m["sticks"] & 0xFFFF, h4(m["ya"]), h4(m["yb"]), max(1, min(65535, int(round(m["life"])))),
+                                                            max(0, min(255, int(round(m.get("hold", 0) / 16.0)))), max(-127, min(127, int(round(m.get("tilt", 0) * 1024)))),
+                                                            MARK_SHAPES[m.get("shape", "block")] | (MARK_MOVES[m.get("move", "linear")] << 2) | (MARK_FADES[m.get("fade", "linear")] << 4),
+                                                            max(0, min(255, int(round(m["share"] * 255)) if "share" in m else int(round(m.get("cool", 0) / 4.0))))) for m in t["marks"]))
             table.append(struct.pack("<III", off, off_xy, len(t["events"])))
-        parts[self._part_index(parts, table_off)] = b"".join(table)
+        parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_TRACKS], head[H_OFF_TRACKS] = len(doc["tracks"]), table_off
         head[H_BARS], head[H_OFF_BARS] = len(doc["bars"]), add("bars", struct.pack("<%di" % len(doc["bars"]), *doc["bars"]))
         # beats are only needed by blocks that turn or slide with the beat
@@ -222,7 +253,7 @@ class Packer:
         pals = doc.get("palettes", [])
         table_off = add("palette and colours", b"\0" * (8 * len(pals)))
         table = [struct.pack("<II", add("palette and colours", base64.b64decode(p_["data"])), p_["n"]) for p_ in pals]
-        parts[self._part_index(parts, table_off)] = b"".join(table)
+        parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_PALETTES], head[H_OFF_PALETTES] = len(pals), table_off
         # baked block programs: a table, then for each its frame times and frames
         cts = doc.get("cellTracks", [])
@@ -244,7 +275,7 @@ class Packer:
                 raw = bytes(packed)
             off_d = add("block programs", raw)
             table.append(struct.pack("<IIIHBB", off_t, off_d, len(c["times"]), c["cells"], c["n"], (1 if c["lerp"] else 0) | (2 if bits else 0)))
-        parts[self._part_index(parts, table_off)] = b"".join(table)
+        parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_CELLS], head[H_OFF_CELLS] = len(cts), table_off
         # baked particles
         pts = doc.get("partTracks", [])
@@ -254,7 +285,7 @@ class Packer:
             recs = b"".join(struct.pack("<iHHhBBI", int(round(q["t0"])), int(round(q["life"])), int(round(q["apex"] * 65536)), int(round(q["v"] * 32768)),
                                         q["stick"], (1 if q["rocket"] else 0) | (2 if q["side"] else 0), q["flick"]) for q in t["parts"])
             table.append(struct.pack("<IIi", add("particles", recs), len(t["parts"]), max([int(round(q["life"])) for q in t["parts"]] + [0])))
-        parts[self._part_index(parts, table_off)] = b"".join(table)
+        parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_PARTS], head[H_OFF_PARTS] = len(pts), table_off
         head[H_STICKS] = doc.get("sticks", 4)
         head[H_OFF_PALETTE] = add("palette and colours", struct.pack("<768H", *self.palette))
@@ -266,13 +297,13 @@ class Packer:
             head[H_HANDOVER_MS] = int(doc["handover"]["untilMs"])
         head[H_COLORS], head[H_OFF_COLORS] = len(self.colors), add("palette and colours", b"".join(struct.pack("<4H", *c) for c in self.colors))
         body = b"".join(parts)
-        head[H_SIZE] = 4 * H_WORDS + len(body)
-        sizes["header"] = 4 * H_WORDS
-        return struct.pack("<%dI" % H_WORDS, *head) + body, sizes
+        head[H_SIZE] = 4 * words + len(body)
+        sizes["header"] = 4 * words
+        return struct.pack("<%dI" % words, *head) + body, sizes
 
     @staticmethod
-    def _part_index(parts, off):
-        at, found = 4 * H_WORDS, None
+    def _part_index(parts, off, words=H_WORDS):
+        at, found = 4 * words, None
         for i, p in enumerate(parts):
             if at == off:
                 found = i          # the last part that starts here: empty parts before it share its offset

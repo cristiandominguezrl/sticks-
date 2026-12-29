@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include "level.h"
 #include "mesh.h"
 #include "model.h"
 
@@ -35,6 +36,8 @@ extern uint16_t supplyMa;       // what the power supply can give; the strip is 
 extern bool testColors;
 extern int orderMark;            // hue and three gaps for the order sheet
 extern uint32_t syncStart, syncUntil;  // group clock and local expiry of the temporary test
+extern level::Lines levelLines;  // the level lines (src/level.h) ...
+extern uint32_t levelUntil;      // ... and when they end unless the app asks again; 0 = off
 
 // Several tasks touch all of this (the main loop and the web server), so take the lock first.
 void lock();

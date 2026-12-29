@@ -1,11 +1,12 @@
 // The music-driven show on a computer: the listening engine and the director on made-up music, the
-// message between sticks, and every show effect drawn.
+// message between sticks, every show effect drawn, and Auto DJ: its director and its looks.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
 
+#include "dj.h"
 #include "livewire.h"
 
 static int checks = 0, bad = 0;
@@ -163,6 +164,147 @@ int main() {
       check(inRange, what);
     }
     check(livewire::known("live") && livewire::known("s-helix") && !livewire::known("rainbow") && !livewire::known("s-nothing") && !livewire::known(nullptr), "the ids this adds are known, others are not");
+  }
+
+  // 4. Auto DJ's director on made-up music: 24 bars with the kick, 8 without, 24 with
+  {
+    const float bpm = 125;
+    auto x = music(bpm, 56, [](int bar) { return bar < 24 || bar >= 32; });
+    static ear::Ear e;
+    static dj::Director d;
+    const double beatMs = 60000.0 / bpm, dropMs = 32 * 4 * beatMs;
+    int grooveSeen = 0, breakSeen = 0, cues = 0, hats = 0, chapters = 0, lastChapter = d.chapterNo();
+    uint32_t lastSeq = 0, lastPhrase = 0, dropsBefore = 0, phraseBeat = 0;
+    double dropSeenMs = -1, shortestPhrase = 1e9, lastPhraseMs = -1;
+    bool anchorsAhead = true, sizes = true;
+    for (size_t at = 0; at + ear::BLOCK <= x.size(); at += ear::BLOCK) {
+      e.hear(&x[at]);
+      d.heard(e);
+      const double ms = (double)e.blocks() * 8;
+      const int bar = (int)(ms / (4 * beatMs));
+      if (bar >= 4 && bar < 23) grooveSeen += d.scene() == dj::S_GROOVE;
+      if (bar >= 27 && bar < 31) breakSeen += d.scene() == dj::S_BREAK;
+      const live::Show& s = d.show();
+      const live::LiveCue& newest = s.hasNext ? s.next : s.cur;
+      if (newest.seq != lastSeq) { lastSeq = newest.seq; cues++; }
+      if (d.phraseNo() != lastPhrase) {
+        if (lastPhraseMs >= 0 && d.scene() == dj::S_GROOVE && bar > 4 && bar < 22 && ms - lastPhraseMs < shortestPhrase) shortestPhrase = ms - lastPhraseMs;
+        lastPhrase = d.phraseNo(); lastPhraseMs = ms; phraseBeat = d.phraseAt();
+        if (phraseBeat > s.beat) anchorsAhead = false;
+      }
+      if (d.tier() < 0 || d.tier() > 2) sizes = false;
+      if (d.drops() != dropsBefore) { dropsBefore = d.drops(); if (ms > dropMs - 1000) dropSeenMs = ms; }
+      if (d.chapterNo() != lastChapter) { lastChapter = d.chapterNo(); chapters++; }
+      if (e.rose(2) > 0.08f) hats++;
+    }
+    printf("  Auto DJ: %d cues, %u phrases, shortest %.1f s, drop seen %.0f ms after it, %d blocks with a hat\n", cues, lastPhrase, shortestPhrase / 1000, dropSeenMs - dropMs, hats);
+    check(grooveSeen > 2000, "with the kick Auto DJ is in its groove");
+    check(breakSeen > 300, "without it, in the breakdown");
+    check(dropSeenMs >= 0 && fabs(dropSeenMs - dropMs) < 120, "the kick's return is a drop, acted on within 120 ms");
+    check(lastPhrase >= 5 && lastPhrase <= 12, "a new variation every 8 bars: 5 to 12 in 56 bars");
+    check(shortestPhrase > 5.5 * 4 * beatMs, "no two variations less than 6 bars apart while the music stays the same (the first phrase is counted from the kick's first beat)");
+    check(anchorsAhead && sizes, "a phrase is told from its own first beat, and the size is small, middle or big");
+    check(chapters == 0, "one chapter: the family and the colours stay");
+    check(hats > 50, "the hats between the beats are heard as rises in the high part");
+    check(d.lookFamily(djlooks::FAMILY_COUNT) >= 0 && d.lookFamily(djlooks::FAMILY_COUNT) < djlooks::FAMILY_COUNT, "the family is one the looks have");
+
+    // 5. what the group is told, and that two sticks draw the same from it
+    livewire::Wire w;
+    w.valid = true; w.cur = d.show().cur; w.next = d.show().cur; w.next.seq++; w.hasNext = true;
+    w.beat = 4011; w.beatClock = 4000000123u; w.periodMs = 483.25f; w.kickClock = 4000000001u; w.kick = 200; w.bass = 180; w.high = 90; w.loud = 250; w.cls = 3;
+    w.drive = 201; w.rate = 1777; w.runQ = 123456;
+    w.looks = true; w.scene = djlooks::GROOVE; w.tier = 2; w.land = true; w.family = 3; w.var = 5; w.anchor = 4000; w.flashed = true; w.flashClock = 4000000100u; w.kickN = 65535;
+    for (int j = 0; j < 3; j++) { w.A[j] = d.colA()[j]; w.B[j] = d.colB()[j]; }
+    JsonDocument doc;
+    livewire::toJson(w, doc.to<JsonObject>());
+    char text[1000];
+    const size_t len = serializeJson(doc, text, sizeof(text));
+    check(len > 0 && len < 600, "Auto DJ's show message is under 600 characters (the mesh carries 1,000)");
+    JsonDocument back;
+    deserializeJson(back, text);
+    livewire::Wire r;
+    check(livewire::fromJson(back.as<JsonObjectConst>(), r) && r.looks, "it is read back, with its looks");
+    check(r.scene == w.scene && r.tier == 2 && r.land && r.family == 3 && r.var == 5 && r.anchor == 4000 && r.flashed && r.flashClock == w.flashClock && r.kickN == 65535 && !memcmp(r.A, w.A, 3) && !memcmp(r.B, w.B, 3), "family, variation, size, colours, phrase and flash");
+    livewire::Hits ha[livewire::HIT_KINDS], hb[livewire::HIT_KINDS];
+    for (int i = 0; i < 9; i++) for (int k = 0; k < livewire::HIT_KINDS; k++) {
+      const uint32_t c = 3999996000u + i * 483 + k * 120; const uint8_t l = (uint8_t)(120 + i * 13); const uint16_t n = (uint16_t)(65530 + i);
+      ha[k].push(c, l, n);
+      hb[k].push(c, l, n); hb[k].push(c + 5, l, n);                     // the same hit heard twice counts once
+    }
+    bool same = true, light = false;
+    for (int clock = 0; clock < 2000; clock += 37) {
+      djlooks::Stage sa, sb;
+      livewire::stageAt(w, ha, 4000000150u + clock, sa);
+      livewire::stageAt(r, hb, 4000000150u + clock, sb);
+      djlooks::Frame fa, fb;
+      djlooks::prep(sa, 2, 7, 144, fa);
+      djlooks::prep(sb, 2, 7, 144, fb);
+      float pa[3], pb[3];
+      for (int i = 0; i < 144; i++) { djlooks::pixel(fa, i, pa); djlooks::pixel(fb, i, pb); if (memcmp(pa, pb, sizeof(pa))) same = false; if (pa[0] + pa[1] + pa[2] > 0.2f) light = true; }
+    }
+    check(same && light, "the stick that got the messages draws what the listening stick draws");
+    // the clock wraps between a kick and the frame
+    livewire::Hits wrap[livewire::HIT_KINDS];
+    wrap[0].push(0xFFFFFF00u, 255, 1);
+    w.beatClock = 0xFFFFFF00u; w.flashClock = 0xFFFFFF80u;
+    djlooks::Stage sw;
+    livewire::stageAt(w, wrap, 0x40u, sw);
+    check(fabs(sw.t - sw.kick.e[0].t - 0x140) < 0.01 && fabs(sw.t - sw.flashT - 0xC0) < 0.01 && fabs(sw.bp - (4011 + 0x140 / 483.25)) < 0.001, "the shared clock may wrap between a kick and the frame");
+    back.remove("z");
+    check(livewire::fromJson(back.as<JsonObjectConst>(), r) && !r.looks, "a message from an older listening stick has no looks: the cue is drawn");
+    back["z"][0] = 1; back["z"][1] = 0; back["z"][2] = 99;
+    for (int i = 3; i < 12; i++) back["z"][i] = 0;
+    check(livewire::fromJson(back.as<JsonObjectConst>(), r) && !r.looks, "a family this firmware does not have falls back to the cue");
+  }
+
+  // 5b. what the coming beat will have, told from the bar before
+  {
+    livewire::Ahead ah;
+    check(ah.kickOn(10) && !ah.clapOn(10) && !ah.hatAfter(10), "with nothing known yet a beat has its kick and nothing else");
+    for (uint32_t b = 100; b < 108; b++) ah.heard(b, 0.8f, b % 4 == 1 || b % 4 == 3 ? 0.9f : 0.3f, 0.5f);      // four on the floor, a clap on 2 and 4
+    check(ah.kickOn(108) && ah.kickOn(109), "four on the floor: every beat is told its kick");
+    check(!ah.clapOn(108) && ah.clapOn(109) && !ah.clapOn(110) && ah.clapOn(111), "the clap is told on the beats that had it a bar ago");
+    check(ah.hatAfter(108), "and the hat between the beats");
+    for (uint32_t b = 108; b < 116; b++) ah.heard(b, b % 2 ? 0.0f : 0.8f, 0.2f, 0.0f);                           // a kick on every other beat
+    check(ah.kickOn(116) && !ah.kickOn(117), "a beat is told no kick when the beat two before it had none");
+    ah.forget();
+    check(ah.kickOn(117), "and after the tempo was lost nothing is assumed");
+  }
+
+  // 6. every look, every size, any music: light between 0 and 1, never a value that is not a number
+  {
+    uint32_t seed = 99;
+    auto u = [&](float lo, float hi) { seed = seed * 1664525u + 1013904223u; return lo + (hi - lo) * ((seed >> 8) & 0xFFFF) / 65535.0f; };
+    long outside = 0;
+    for (int family = 0; family < djlooks::FAMILY_COUNT; family++) for (int var = 0; var < 6; var++) {
+      double lit = 0;
+      for (int it = 0; it < 240; it++) {
+        djlooks::Stage S;
+        S.family = family; S.var = var; S.scene = it % 8 == 0 ? djlooks::BREAK : (it % 8 == 1 ? djlooks::STILL : djlooks::GROOVE);
+        S.tier = it % 3; S.land = it % 5 == 0;
+        S.t = u(0, 4.0e9f); S.beatMs = u(200, 2000); S.bp = u(0, 100000); S.anchor = u(0, 100000);
+        S.drive = u(0, 1); S.bass = u(0, 1);
+        for (int j = 0; j < 3; j++) { S.A[j] = u(0, 1); S.B[j] = u(0, 1); }
+        if (it % 3 == 0) S.flashT = S.t - u(0, 900);
+        for (int q = 0; q < 6; q++) { S.kick.e[q].t = S.t - u(-50, 2500); S.kick.e[q].lvl = u(0, 1); S.kick.e[q].n = (int)u(0, 70000); }
+        for (int q = 0; q < 3; q++) { S.clap.e[q].t = S.t - u(-50, 900); S.clap.e[q].lvl = u(0, 1); S.clap.e[q].n = (int)u(0, 70000); S.hat.e[q].t = S.t - u(-50, 500); S.hat.e[q].lvl = 1; S.hat.e[q].n = (int)u(0, 70000); }
+        const int n = 1 + (int)u(0, 14), leds = it % 2 ? 597 : 1 + (int)u(0, 1199);
+        for (int k = 0; k < n; k += 1 + n / 4) {
+          djlooks::Frame f;
+          djlooks::prep(S, k, n, leds, f);
+          float px[3];
+          for (int i = 0; i < leds; i++) { djlooks::pixel(f, i, px); for (int j = 0; j < 3; j++) { if (!(px[j] >= 0 && px[j] <= 1)) outside++; else if (S.scene == djlooks::GROOVE) lit += px[j]; } }
+        }
+      }
+      char what[80];
+      snprintf(what, sizeof(what), "%s, %s gives light", djlooks::FAMILIES[family].name, djlooks::FAMILIES[family].v[var].name);
+      check(lit > 100, what);
+    }
+    check(outside == 0, "no look ever gives a value outside 0 to 1");
+    djlooks::Stage dark; dark.dark = true; dark.scene = djlooks::GROOVE; dark.kick.e[0].t = 0; dark.flashT = 0;
+    djlooks::Frame f; float px[3];
+    djlooks::prep(dark, 0, 3, 60, f); djlooks::pixel(f, 10, px);
+    check(px[0] == 0 && px[1] == 0 && px[2] == 0, "a hush is black");
   }
   printf("live: %d checks, %d failed\n", checks, bad);
   return bad ? 1 : 0;

@@ -14,17 +14,18 @@ Every effect in the app, family by family, and the four cues.
 
 ## Where this stands
 
-These are the effects in firmware 0.9.45: 64 in all. The app shows them as one list, grouped by
+These are the effects in the firmware: 78 in all. The app shows them as one list, grouped by
 family.
 
 | Family | Effects | What it is |
 | --- | --- | --- |
 | Classics | 21 | The [effects that travel](#classics-that-travel-from-stick-to-stick) along the line and the [ones on every stick](#classics-on-every-stick) |
 | [Kinetic](#kinetic) | 6 | Moving drawings that use the whole row |
+| [Dark Room](#dark-room) | 12 | Mostly dark, one idea at a time, in white and one or two colors |
 | [Holidays](#holidays) | 7 | Calm scenes for low light |
 | [Show](#show) | 21 | The looks that light shows are made of |
 | [Home](#living-day) | 1 | Living Day, which follows the time of day |
-| [Follows the music](#follows-the-music) | 8 | Effects that move on the beat |
+| [Follows the music](#follows-the-music) | 10 | Effects that move on the beat |
 
 The app's first family, Favorites, is a short list to try first. Its twelve effects are also in
 the families above.
@@ -89,6 +90,29 @@ Six drawings in motion, made for a row of sticks. They also run on one.
 | <img src="images/effects/counter.gif" alt="Counterweight on six sticks" width="113"> | **Counterweight** | Two linked weights go down in three catches and recoil as they trade places. |
 | <img src="images/effects/eclipse.gif" alt="Eclipse on six sticks" width="113"> | **Eclipse** | A shadow crosses amber light between two gold rims, with one spark left at the darkest moment. |
 | <img src="images/effects/imprint.gif" alt="Imprint on six sticks" width="113"> | **Imprint** | Three marks travel down the line as a picture, its negative and its copy. |
+
+## Dark Room
+
+Twelve effects that start from black. Each has one idea, a small delay from stick to stick, and a
+row that mirrors round its middle. They draw in white and one or two colors, or in the chosen
+color. They also run on one stick.
+
+Shutter and Flashbulbs flash quickly in short bursts, and the app marks them "Flashes".
+
+| Name | What it does |
+| --- | --- |
+| **Swell** | One band on every stick rides the same slow wave, each stick a little behind its neighbor. Now and then the row pulls into one line and lets go. |
+| **Gather** | Black, then one point at the foot of the middle stick. Pairs join, the points climb, one hit of every stick, and black again. |
+| **Arch** | A short line on each stick. Together they draw one line across the row that bends from an arch to a bowl to a slope. |
+| **Lighthouse** | A beam turns through the dark. Each stick opens as it passes; between passes only a point at the foot stays on. |
+| **Unison** | A line swings on each stick, each a touch quicker than the last. The row drifts into waves and comes back into one line. |
+| **Morse** | Dots and dashes climb the stick in one repeating phrase. Each stick sends it a moment later. |
+| **Plumb** | A line hangs at the top, lets go and falls. It lands with a splash and one small bounce, then black. |
+| **Loom** | A bundle of fine threads travels along the stick, drawn together into a bright knot where it passes. |
+| **Arrival** | White rungs step up and down for most of it. Late, color rises from the floor and a second color touches the middle sticks. |
+| **Duet** | Two colors move as mirror images. Where they cross there is one white flash. |
+| **Shutter** | Hard hits, eight a second, in short bursts with long dark between: every other stick, side to side, out from the middle, then all. |
+| **Flashbulbs** | Single flashes here and there, like cameras in a crowd. They come quicker, break into a burst and stop. |
 
 ## Holidays
 
@@ -155,7 +179,7 @@ lighting desk.
 | **Switchback** | One light runs up the first stick, down the second and up the third. |
 | **Shatter** | A flash breaks into pieces that fly to both ends. |
 | **Ladder** | Rungs light one by one until the line is full, then it flashes and starts again. |
-| **Tide** | A water line swings along the row. |
+| **Swell** | A water line swings along the row. |
 | **Zipper** | A light from the floor and one from the top meet in the middle. |
 | **Echo** | Each jump from the floor sends a ring on up the stick. |
 | **Sunrise** | A horizon climbs the sticks and warms as it goes. |
@@ -178,6 +202,8 @@ To make any other effect move with the music, switch on **To the beat** above th
 | **Beat Relay** | Each beat pours light into the next stick in the line. On one stick the two halves take turns. |
 | **Beat Ripple** | Each beat sends a ring of light up the stick, with smaller ones behind it. |
 | **Refrain** | Four beats write a pattern. The next four play it backward. |
+| **Blackout** | Black until the beat. Each beat is one short hit on a pair of sticks, walking out from the middle; every eighth beat is all of them. |
+| **Surge** | Each beat pushes a line one rung higher. The eighth lets go: three flashes, the rungs fall, black. Marked "Flashes". |
 
 ## Cues
 
@@ -196,8 +222,10 @@ seconds after the last one, so the sticks cannot be made to flash quickly.
 
 ## Limits kept for safety
 
-No effect changes the brightness of a whole stick more than three times a second. Pulse is the
-fastest: at the highest speed setting it hits 2.25 times a second.
+No effect changes the brightness of a whole stick more than three times a second, except the ones
+the app marks "Flashes": Shutter, Flashbulbs and Surge flash eight times a second in bursts of
+under a second. Of the rest, Pulse is the fastest: at the highest speed setting it hits 2.25 times
+a second.
 
 ## Where the code is
 
@@ -206,6 +234,7 @@ fastest: at the highest speed setting it hits 2.25 times a second.
 | The list, the cues and some effects | [`app/web/js/effects.js`](../app/web/js/effects.js) | [`firmware/src/effects.h`](../firmware/src/effects.h) |
 | Most Classics, Holidays, music effects and Living Day | [`app/web/js/fx2.js`](../app/web/js/fx2.js) | [`firmware/src/fx2.h`](../firmware/src/fx2.h) |
 | Kinetic and Refrain | [`app/web/js/kinetic.js`](../app/web/js/kinetic.js) | [`firmware/src/kinetic.h`](../firmware/src/kinetic.h) |
+| Dark Room, Blackout and Surge | [`app/web/js/darkroom.js`](../app/web/js/darkroom.js) | [`firmware/src/darkroom.h`](../firmware/src/darkroom.h) |
 | Show | [`app/web/js/showlib.js`](../app/web/js/showlib.js) | [`firmware/src/parade.h`](../firmware/src/parade.h) |
 
 The two sides are compared by a test, see [Testing](../firmware/README.md#testing). The cue code is not

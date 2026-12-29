@@ -114,13 +114,13 @@ static void reader() {
   }
   // every header word pushed out of range, one at a time
   int refused = 0;
-  for (int wd = 1; wd < score2::H_WORDS; wd++) {
+  for (int wd = 1; wd < score2::H_WORDS1; wd++) {
     std::vector<uint32_t> bad = good;
     bad[wd] = 0x7FFFFFF0u;
     if (!score2::check((const uint8_t*)bad.data(), size)) refused++;
     else CHECK(wd == score2::H_STICKS || wd == score2::H_HANDOVER_MS || wd == score2::H_KNEE, "header word %d out of range is refused", wd);
   }
-  CHECK(refused >= score2::H_WORDS - 4, "header words out of range refused (%d of %d)", refused, score2::H_WORDS - 1);
+  CHECK(refused >= score2::H_WORDS1 - 4, "header words out of range refused (%d of %d)", refused, score2::H_WORDS1 - 1);
   // a layer, a val, a modifier, a scene, a curve, a track pointing outside its table
   struct Poke { int offWord; uint32_t rec; uint32_t at; int bytes; uint32_t value; const char* what; };
   const Poke pokes[] = {
