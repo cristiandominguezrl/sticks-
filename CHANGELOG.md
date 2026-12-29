@@ -26,6 +26,7 @@ DATE. Steadier lights, and a microphone that misses no sound.
 
 - Lights no longer blink or show wrong colors, such as green pixels, while the Wi-Fi is busy. Long strips showed it most.
 - The microphone no longer misses short pieces of sound while a stick is busy, so Auto DJ hears the tempo better.
+- An update or song file that stops halfway no longer keeps a stick from answering: it gives up after 20 seconds of silence.
 
 ## [0.9.50](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.50)
 

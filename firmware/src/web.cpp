@@ -1476,6 +1476,18 @@ static void urlDecode(char* s) {
   *o = 0;
 }
 
+// The next piece of an uploaded file. Whoever sends it may go quiet (a phone that left, a link that
+// dropped without a word): after 20 s of silence it is given up. The server has one task, so an
+// upload waited for without end kept every other phone out, and the watchdog below, which stops the
+// server and waits for that same task, waited with it.
+static int nextPiece(httpd_req_t* req, char* to, size_t n) {
+  for (int quiet = 0; quiet < 2; quiet++) {     // each wait is recv_wait_timeout, 10 s
+    int got = httpd_req_recv(req, to, n);
+    if (got != HTTPD_SOCK_ERR_TIMEOUT) return got;
+  }
+  return 0;
+}
+
 static esp_err_t otaHandler(httpd_req_t* req) {
   if (!allowed(req)) return refuse(req);
   JsonDocument out;
@@ -1499,8 +1511,7 @@ static esp_err_t otaHandler(httpd_req_t* req) {
   if (ok) {
     static uint8_t chunk[2048];
     while (got < total) {
-      int n = httpd_req_recv(req, (char*)chunk, min(sizeof(chunk), total - got));
-      if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+      int n = nextPiece(req, (char*)chunk, min(sizeof(chunk), total - got));
       if (n <= 0 || !fwupdate::writeImage(chunk, n)) { ok = false; break; }
       check.add(chunk, n);
       got += n;
@@ -1551,15 +1562,13 @@ static esp_err_t songsPost(httpd_req_t* req) {
   if (!chunk) return songsAnswer(req, "noMemory", 0);
   // the header first: a file that is not songs, or too big, is refused before anything is written
   while (!why[0] && got < songfile::HEADER && got < total) {
-    int n = httpd_req_recv(req, (char*)chunk + got, songfile::HEADER - got);
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    int n = nextPiece(req, (char*)chunk + got, songfile::HEADER - got);
     if (n <= 0) { why = "short"; break; }
     got += n;
   }
   if (!why[0]) why = songstore::start(chunk, got, total);
   while (!why[0] && got < total) {
-    int n = httpd_req_recv(req, (char*)chunk, min((size_t)2048, total - got));
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    int n = nextPiece(req, (char*)chunk, min((size_t)2048, total - got));
     if (n <= 0) { songstore::abort(); why = "short"; break; }
     why = songstore::add(chunk, n);
     got += n;
