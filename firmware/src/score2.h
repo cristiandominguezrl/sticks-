@@ -57,9 +57,15 @@
 // S2_HOT: a function of the pixel loops, in internal RAM on the stick and compiled for speed
 // (the build is for size). Not inline there: see STICKS_HOT in src/compose.h. S2_INL: a helper
 // that becomes part of the function that uses it. S2_RAM: a table kept in RAM.
+// S2_FLASH: the pixel loops stay in flash with the rest of the firmware (still compiled for speed).
+// For a firmware that has the player for stored songs but no room for it in internal RAM.
 #if defined(ESP_PLATFORM) || defined(ARDUINO_ARCH_ESP32)
 #include <esp_attr.h>
+#if defined(S2_FLASH) && S2_FLASH
+#define S2_HOT static __attribute__((noinline, optimize("O2")))
+#else
 #define S2_HOT static __attribute__((noinline, optimize("O2"))) IRAM_ATTR
+#endif
 #define S2_INL static inline __attribute__((always_inline))
 #define S2_RAM DRAM_ATTR
 #else
@@ -72,13 +78,25 @@ namespace score2 {
 
 // ---------- the pack ----------
 
-enum Shape : uint8_t { FILL = 0, BAND, FULL, VOICE, POINTS, SPARKLE, NOISE, COLLAPSE, SCALAR, BLOCKS, ROWS, SLATS, SPARKS, BLOB, STREAK, TWINKLE };
-enum Blend : uint8_t { ADD = 0, MASK = 1, OVER = 2 };
+enum Shape : uint8_t { FILL = 0, BAND, FULL, VOICE, POINTS, SPARKLE, NOISE, COLLAPSE, SCALAR, BLOCKS, ROWS, SLATS, SPARKS, BLOB, STREAK, TWINKLE, MARKS };
+enum Blend : uint8_t { ADD = 0, MASK = 1, OVER = 2, BLEND_BITS = 3 };
+// More about a layer, in the bits of `blend` above the blend itself (a pack without them is a pack
+// as it always was):
+//   LF_EDGE  a BAND shows only its two edges, a FILL only its surface, each a ring `soft` wide
+//   LF_DOTS  only every other part of the strip is lit, by the stick's own winding: stripes up a
+//            stick whose turns are near a whole number of LEDs, rings of one turn on any other
+//   LF_ROW   heights are true heights in the row's band (the pack's H_ROW0 and H_ROWLEN, in mm
+//            above the floor), not shares of the stick's own strip: sticks of different builds
+//            then show one level line between them. Needs a stick that knows its own body
+//            (Work::botMm, lenMm); one that does not draws the layer on its own strip.
+enum LayerFlag : uint8_t { LF_EDGE = 4, LF_DOTS = 8, LF_ROW = 16, LF_BITS = 28 };
 enum ColorMode : uint8_t { SOLID = 0, PAL_Y = 1, PAL_T = 2, PAL_X = 3 };
 // Modifiers, and (from PRG_FLIPS on) the programs a SLATS layer turns and slides its blocks by.
 enum ModKind : uint8_t { MOD_NONE = 0, MOD_HIT, MOD_RIPPLE, MOD_SWEEP, MOD_INOUT, MOD_SLAM, MOD_VAL, PRG_FLIPS, PRG_SPIN, PRG_WAVE };
 enum Sticks : uint8_t { ST_ALL = 0, ST_ONE, ST_CYCLE, ST_BOUNCE, ST_ALTERNATE };
-enum ValFlag : uint8_t { VAL_MUL = 1, VAL_REVERSE = 2 };
+// VAL_CENTRE: the curve is read later the further the stick stands from the middle of the line
+// (lagX ms at the ends), not from one end to the other.
+enum ValFlag : uint8_t { VAL_MUL = 1, VAL_REVERSE = 2, VAL_CENTRE = 4 };
 
 struct Scene { int32_t from, end, gate; int16_t level; uint16_t first, count, mask; };                    // 20 bytes; mask: a modifier + 1 over the whole scene, 0: none
 struct Layer {                                                                                           // 40 bytes
@@ -87,12 +105,24 @@ struct Layer {                                                                  
   int16_t palOff, palScale;                // PAL_Y: place in the palette = off + height * scale, 4096 = 1
   int32_t soft, a, b, c, d;                // per shape, see draw()
 };
-struct Val { int32_t base, gain; int16_t keys, lagX; int8_t curve; uint8_t flags; uint16_t pad; };        // 16 bytes
+struct Val { int32_t base, gain; int16_t keys, lagX; int8_t curve; uint8_t flags; int16_t taper; };       // 16 bytes; taper: the value times (1 + taper * how far from the middle), 4096 = 1
 struct Mod { uint8_t kind, mode; int16_t track; int32_t a, b, c; uint32_t seed; int16_t val, pad; };       // 24 bytes
 struct KeyList { uint32_t first, count; };
 struct Key { int32_t t, v; };              // v: 65536 = 1
 struct Curve { uint32_t off, count; int32_t startMs; uint16_t hopMs, pad; };
-struct Track { uint32_t off, offXY, count; };   // events: time << 8 | strength, in time order; xy: two bytes an event
+struct Track { uint32_t off, offXY, count; };   // events: time << 8 | strength, in time order; xy: two bytes an event (POINTS), or a Mark an event (MARKS)
+// A mark: one event of a MARKS layer, drawn on the sticks it names and nowhere else.
+//   sticks   bit k: stick k of the line the song was written for (H_STICKS of them)
+//   ya, yb   heights, 4096 = 1: the two ends of a block; where a ring starts and ends its way;
+//            for a pair or a span, how far from the middle it starts and ends
+//   life     ms it lasts; hold: 16 ms steps (see the envelopes); tilt: 1/1024 of a height at the
+//            ends of the line, up at the right when positive (blocks only)
+//   kind     bits 0-1 the shape, 2-3 how it moves from ya to yb, 4-5 how it fades
+//   cool     4 ms steps from the layer's hot colour to its own (0: its own from the start)
+struct Mark { uint16_t sticks; int16_t ya, yb; uint16_t life; uint8_t hold; int8_t tilt; uint8_t kind, cool; };   // 12 bytes
+enum MarkShape : uint8_t { MK_BLOCK = 0, MK_RING = 1, MK_PAIR = 2, MK_SPAN = 3 };          // pair: two rings either side of the middle; span: lit between them
+enum MarkMove : uint8_t { MV_LINEAR = 0, MV_SQUARE = 1, MV_SMOOTH = 2 };
+enum MarkFade : uint8_t { FD_LINEAR = 0, FD_EXP = 1, FD_HOLD = 2, FD_HALF = 3 };            // exp: time constant hold; hold: full for hold, then linear; half: to half by the end
 // A baked block program: `count` frames, each one byte for every block of every stick (stick
 // after stick, floor block first), with the time each frame starts. lerp: values move smoothly
 // from a frame to the next; otherwise a frame holds until the next. CELL_BITS: every block is on
@@ -106,10 +136,12 @@ enum PartFlag : uint8_t { PART_ROCKET = 1, PART_SIDE = 2 };
 struct Pal { uint32_t off, count; };            // an extra palette: count entries of r, g, b
 
 const uint32_t MAGIC = 0x31423253;   // "S2B1"
+const uint32_t MAGIC2 = 0x32423253;  // "S2B2": the header also has H_ROW0 and H_ROWLEN
 enum Head { H_MAGIC = 0, H_DURATION, H_KNEE, H_SCENES, H_OFF_SCENES, H_LAYERS, H_OFF_LAYERS, H_MASTER, H_VALS, H_OFF_VALS,
             H_MODS, H_OFF_MODS, H_KEYLISTS, H_OFF_KEYLISTS, H_OFF_KEYS, H_CURVES, H_OFF_CURVES, H_TRACKS, H_OFF_TRACKS,
             H_BARS, H_OFF_BARS, H_OFF_PALETTE, H_OFF_PALETTE_FROM, H_HANDOVER_MS, H_COLORS, H_OFF_COLORS, H_SIZE,
-            H_BEATS, H_OFF_BEATS, H_PALETTES, H_OFF_PALETTES, H_CELLS, H_OFF_CELLS, H_PARTS, H_OFF_PARTS, H_STICKS, H_WORDS };
+            H_BEATS, H_OFF_BEATS, H_PALETTES, H_OFF_PALETTES, H_CELLS, H_OFF_CELLS, H_PARTS, H_OFF_PARTS, H_STICKS, H_WORDS1,
+            H_ROW0 = H_WORDS1, H_ROWLEN, H_WORDS };   // a "S2B1" header ends at H_WORDS1
 
 struct Pack {
   const uint8_t* p = nullptr;
@@ -118,7 +150,7 @@ struct Pack {
   // the place of a palette baked into the pack (compile.mjs --after).
   const uint16_t* cameFrom = nullptr;
   uint32_t h(int i) const { uint32_t v; memcpy(&v, p + 4 * i, 4); return v; }
-  bool ok() const { return p && h(H_MAGIC) == MAGIC; }
+  bool ok() const { return p && (h(H_MAGIC) == MAGIC || h(H_MAGIC) == MAGIC2); }
   template <class T> const T* at(int offWord) const { return (const T*)(p + h(offWord)); }
   const Scene* scenes() const { return at<Scene>(H_OFF_SCENES); }
   const Layer* layers() const { return at<Layer>(H_OFF_LAYERS); }
@@ -147,6 +179,7 @@ struct View {
   const Curve* curves; const Track* tracks; const int32_t* bars; const int32_t* beats; const uint16_t* colors;
   const Pal* palettes; const CellTrack* cellTracks; const PartTrack* partTracks;
   int32_t nScenes, nLayers, nMaster, nBars, nBeats, knee, duration;
+  int32_t baked, row0, rowLen;   // the line the song was written for; the row's band in mm (0: none)
 };
 // (Pack's own readers are ordinary functions, in flash on the stick: render() reads the header
 // with this one, which is part of it.)
@@ -163,6 +196,9 @@ S2_INL void viewOf(const uint8_t* p, View* v) {
   v->nScenes = (int32_t)headAt(p, H_SCENES); v->nLayers = (int32_t)headAt(p, H_LAYERS); v->nMaster = (int32_t)headAt(p, H_MASTER);
   v->nBars = (int32_t)headAt(p, H_BARS); v->nBeats = (int32_t)headAt(p, H_BEATS); v->knee = (int32_t)headAt(p, H_KNEE);
   v->duration = (int32_t)headAt(p, H_DURATION);
+  v->baked = (int32_t)headAt(p, H_STICKS);
+  const bool two = headAt(p, H_MAGIC) == MAGIC2;
+  v->row0 = two ? (int32_t)headAt(p, H_ROW0) : 0; v->rowLen = two ? (int32_t)headAt(p, H_ROWLEN) : 0;
 }
 
 // ---------- small maths ----------
@@ -275,6 +311,11 @@ struct Work {
   uint16_t* field = nullptr;     // pixels, given by the caller (songs with fireworks need it)
   uint32_t skip = 0;             // Skip bits
   int32_t floor = S2_FLOOR;      // thousandths of full light no pixel goes under while the song plays
+  // The stick's own body, for layers placed by true height (LF_ROW) and dotted ones (LF_DOTS):
+  // where its first LED is above the floor and how much of the stick its strip covers, in mm
+  // (lenMm 0: not known), and its winding (turn16: 65536 / LEDs a turn; 0: stripes of five).
+  int32_t botMm = 0, lenMm = 0;
+  uint32_t turn16 = 0;
   uint16_t lut[256 * 3];         // the palette of this frame while the song before is still in it
   // render()'s own
   const uint8_t* of = nullptr;   // the pack own[] is a copy of
@@ -291,7 +332,15 @@ struct Frame {
   int32_t t;
   int stick, sticks, pixels;     // this stick's place 0..sticks-1, and its LEDs
   int32_t x;                     // the same across the line, 0..65536
-  uint32_t step24;               // 2^24 / pixels
+  uint32_t step24, half24;       // a pixel's height and half of it, 2^24 = the stick (or, by true height, the row's band)
+  int32_t ya;                    // the height of the strip's foot, 65536 = 1 (0 on the stick's own strip)
+  int64_t ppu;                   // pixels in a height of 1, times 65536
+  uint32_t ownStep; int64_t ownPpu;                    // the stick's own strip
+  uint32_t rowStep; int32_t rowYa; int64_t rowPpu;     // by true height (rowStep 0: not known, the own strip is used)
+  int32_t cd;                    // how far from the middle of the line, 0..65536, in whole sticks
+  int bi, bd;                    // its place in the line the song was written for, and its sticks from that line's middle
+  int32_t bx;                    // the same place, -65536 (left end) .. 65536 (right end)
+  uint32_t turn16;               // the winding (Work::turn16)
   int32_t* acc;                  // pixels * 3: r, g, b of light, 1 << 20 = full (more is allowed)
   const uint16_t* lut;           // the palette in use, 256 * 3, in RAM
   const uint16_t* was;           // the palette of the song before, in RAM (null: none)
@@ -300,10 +349,18 @@ struct Frame {
   uint16_t* field;               // pixels: one layer's own picture while it is put together (fireworks)
   uint32_t skip;                 // Skip bits: what this picture leaves out
 };
-S2_INL int32_t yOf(const Frame& f, int j) { return (int32_t)(((uint32_t)j * f.step24 + (f.step24 >> 1)) >> 8); }
+S2_INL int32_t yOf(const Frame& f, int j) { return (int32_t)(((uint32_t)j * f.step24 + f.half24) >> 8) + f.ya; }
+// Heights on the stick's own strip, or by true height in the row's band.
+S2_INL void space(Frame& f, bool row) {
+  if (row && f.rowStep) { f.step24 = f.rowStep; f.ya = f.rowYa; f.ppu = f.rowPpu; }
+  else { f.step24 = f.ownStep; f.ya = 0; f.ppu = f.ownPpu; }
+  f.half24 = f.step24 >> 1;
+}
+// Whether LED j is one of the lit ones of a dotted layer.
+S2_INL bool dotAt(const Frame& f, int j) { return f.turn16 ? ((((uint32_t)j * f.turn16) >> 16) & 1u) == 0 : (uint32_t)j % 5u < 2u; }
 // The pixels a span of heights [lo, hi) covers.
 S2_INL void span(const Frame& f, int64_t lo, int64_t hi, int* j0, int* j1) {
-  int64_t a = (lo * f.pixels) >> 16, b = ((hi * f.pixels) >> 16) + 1;
+  int64_t a = ((lo - f.ya) * f.ppu) >> 32, b = (((hi - f.ya) * f.ppu) >> 32) + 1;
   *j0 = (int)(a < 0 ? 0 : (a > f.pixels ? f.pixels : a));
   *j1 = (int)(b < 0 ? 0 : (b > f.pixels ? f.pixels : b));
 }
@@ -361,12 +418,15 @@ S2_INL int32_t curveAt(const Frame& f, int ci, int32_t t) {
 S2_HOT int32_t valAt(const Frame& f, int vi) {
   if (vi < 0) return 0;
   const Val& v = f.v.vals[vi];
-  int32_t base = v.keys >= 0 ? keysAt(f, v.keys, f.t) : v.base;
-  if (v.curve < 0) return base;
-  const int32_t xx = (v.flags & VAL_REVERSE) ? ONE - f.x : f.x;
-  const int32_t c = curveAt(f, v.curve, f.t - (int32_t)(((int64_t)v.lagX * xx) >> 16));
-  const int32_t gc = (int32_t)(((int64_t)v.gain * c) >> 16);
-  return (v.flags & VAL_MUL) ? (int32_t)(((int64_t)base * gc) >> 16) : base + gc;
+  int32_t out = v.keys >= 0 ? keysAt(f, v.keys, f.t) : v.base;
+  if (v.curve >= 0) {
+    const int32_t xx = (v.flags & VAL_CENTRE) ? f.cd : ((v.flags & VAL_REVERSE) ? ONE - f.x : f.x);
+    const int32_t c = curveAt(f, v.curve, f.t - (int32_t)(((int64_t)v.lagX * xx) >> 16));
+    const int32_t gc = (int32_t)(((int64_t)v.gain * c) >> 16);
+    out = (v.flags & VAL_MUL) ? (int32_t)(((int64_t)out * gc) >> 16) : out + gc;
+  }
+  if (v.taper) out = (int32_t)(((int64_t)out * (4096 + (((int64_t)v.taper * f.cd) >> 16))) >> 12);
+  return out;
 }
 
 S2_INL int32_t eventTime(const uint8_t* d, int32_t i) { uint32_t e; memcpy(&e, d + 4 * i, 4); return (int32_t)(e >> 8); }
@@ -654,7 +714,7 @@ S2_HOT void hazeColumn(const Frame& f, const Layer& L, int32_t out[33]) {
 S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
   const int n = f.pixels;
   (void)gate;
-  if (L.blend == MASK) {
+  if ((L.blend & BLEND_BITS) == MASK) {
     // a mask multiplies what is there: m at each pixel, 65536 = leave it
     if (L.shape == SCALAR) {
       const int32_t m = clampi(valAt(f, L.p0), 0, ONE);
@@ -679,7 +739,8 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
   if (!amp) return;
   Ink ink;
   ink.along = L.colorMode == PAL_Y;
-  ink.over = L.blend == OVER;
+  ink.over = (L.blend & BLEND_BITS) == OVER;
+  const bool dots = (L.blend & LF_DOTS) != 0;
   ink.lut = f.lut;
   ink.last = 255;
   ink.off = (int32_t)L.palOff << 4;
@@ -711,6 +772,19 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
     case FILL: {
       // lit from the floor (a = 1: from the top) to height p0, with an edge `soft` wide
       const int32_t h = valAt(f, L.p0);
+      if ((L.blend & LF_BITS) && h <= L.b) break;                                // a flagged fill shows nothing at or under height b
+      if (L.blend & LF_EDGE) {
+        // only its surface: one ring `soft` wide at height p0
+        if (L.soft <= 0) break;
+        const int64_t inv = recip32(L.soft), reach = 3 * (int64_t)L.soft;
+        int j0, j1;
+        span(f, (int64_t)h - reach, (int64_t)h + reach, &j0, &j1);
+        for (int j = j0; j < j1; j++) {
+          const int32_t y = yOf(f, j);
+          put(f, ink, j, y, (uint32_t)gauss(((((int64_t)(y - h) * inv) >> 16) * 92682) >> 16), amp);
+        }
+        break;
+      }
       const int64_t e = (((int64_t)h * (ONE + L.soft)) >> 16) - L.soft;
       int j = 0;
       if (L.a) { int j1; around(f, (int64_t)ONE - e - L.soft, ONE, &j, &j1); }   // from the top: the pixels under the edge are not asked
@@ -718,16 +792,32 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
         const int32_t y = yOf(f, j);
         const int64_t d = (L.a ? ONE - y : y) - e;
         if (d >= L.soft) { if (L.a) continue; else break; }
+        if (dots && !dotAt(f, j)) continue;
         put(f, ink, j, y, (uint32_t)inside(d, L.soft), amp);
       }
     } break;
     case BAND: {
       const int32_t yc = valAt(f, L.p0), hw = valAt(f, L.p1) / 2;
       int j0, j1;
+      if (L.blend & LF_EDGE) {
+        // its two edges only, each a ring `soft` wide; nothing while it has no width
+        if (hw <= 0 || L.soft <= 0) break;
+        const int64_t inv = recip32(L.soft), reach = 3 * (int64_t)L.soft;
+        span(f, (int64_t)yc - hw - reach, (int64_t)yc + hw + reach, &j0, &j1);
+        for (int j = j0; j < j1; j++) {
+          const int32_t y = yOf(f, j);
+          const int64_t d = (y > yc ? y - yc : yc - y) - hw;
+          if (d > reach || d < -reach) { if (d < 0 && y < yc) { int a, b; span(f, (int64_t)yc + hw - reach, (int64_t)yc + hw + reach, &a, &b); if (a > j + 1) j = a - 1; } continue; }
+          put(f, ink, j, y, (uint32_t)gauss((((d * inv) >> 16) * 92682) >> 16), amp);   // a ring's level is exp(-q q); its light the square
+        }
+        break;
+      }
+      if (dots && hw <= 0) break;
       span(f, (int64_t)yc - hw - L.soft, (int64_t)yc + hw + L.soft, &j0, &j1);
       for (int j = j0; j < j1; j++) {
         const int32_t y = yOf(f, j);
         const int64_t d = (y > yc ? y - yc : yc - y) - hw;
+        if (dots && !dotAt(f, j)) continue;
         put(f, ink, j, y, (uint32_t)inside(d, L.soft), amp);
       }
     } break;
@@ -1063,8 +1153,95 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
       }
       if (any) for (int j = j0; j < j1; j++) if (f.field[j]) put(f, ink, j, yOf(f, j), f.field[j] + (f.field[j] >> 15), amp);
     } break;
+    case MARKS: {
+      // events drawn on the sticks they name: a = the track (a Mark an event), b ms later for every
+      // stick from the middle of the line, c the longest life, d the hot colour marks start in
+      // (-1: none), soft a ring's width; p0 the middle pairs and spans open from, p1 added to
+      // every ring's place; palOff: a block's top times (1 + that * how far from the middle).
+      const Track& tr = f.v.tracks[L.a];
+      const Mark* marks = (const Mark*)(f.v.p + tr.offXY);
+      const int32_t now = f.t - L.b * f.bd, longest = L.c > 0 ? L.c : 1;
+      const int32_t mid = L.p0 >= 0 ? valAt(f, L.p0) : 0, more = L.p1 >= 0 ? valAt(f, L.p1) : 0;
+      const int32_t rw = L.soft > 0 ? L.soft : 1;
+      const int64_t inv = recip32(rw), reach = 3 * (int64_t)rw;
+      const uint16_t* hot = L.d >= 0 ? f.v.colors + L.d * 4 : nullptr;
+      const uint16_t own[3] = {ink.rgb[0], ink.rgb[1], ink.rgb[2]};
+      const uint32_t bit = 1u << f.bi;
+      int seen = 0;
+      for (int32_t i = lastEvent(f, L.a); i >= 0 && seen < 96; i--) {
+        int32_t at, k;
+        eventAt(f, tr, i, &at, &k);
+        const int32_t age = now - at;
+        if (age < 0) continue;
+        if (age >= longest) break;
+        seen++;
+        const Mark& m = marks[i];
+        if (!(m.sticks & bit) || age >= m.life || !m.life) continue;
+        const int32_t u = (int32_t)ratio16(age, m.life), hold = (int32_t)m.hold * 16;
+        int32_t lv;
+        switch ((m.kind >> 4) & 3) {
+          case FD_EXP: lv = expn(ratio16(age, hold > 0 ? hold : 1)); break;
+          case FD_HOLD: lv = age <= hold ? ONE : (m.life > hold ? ONE - (int32_t)ratio16(age - hold, m.life - hold) : 0); break;
+          case FD_HALF: lv = ONE - (u >> 1); break;
+          default: lv = ONE - u; break;
+        }
+        lv = (int32_t)(((int64_t)lv * (k >= 65535 ? ONE : k)) >> 16);
+        if (lv <= 0) continue;
+        const uint32_t w = (uint32_t)(((int64_t)lv * lv) >> 16);            // levels in, light out
+        if (hot) {
+          const int32_t c = m.cool ? (age >= m.cool * 4 ? ONE : (int32_t)ratio16(age, m.cool * 4)) : ONE;
+          for (int q = 0; q < 3; q++) ink.rgb[q] = (uint16_t)(hot[q] + (((int32_t)own[q] - (int32_t)hot[q]) * (int64_t)c >> 16));
+        }
+        int32_t e = u;
+        if (((m.kind >> 2) & 3) == MV_SQUARE) e = (int32_t)(((int64_t)u * u) >> 16);
+        else if (((m.kind >> 2) & 3) == MV_SMOOTH) e = (int32_t)((((int64_t)u * u) >> 16) * (3 * (int64_t)ONE - 2 * (int64_t)u) >> 16);
+        const int32_t ya = (int32_t)m.ya << 4, yb = (int32_t)m.yb << 4;
+        const int shape = m.kind & 3;
+        int j0, j1;
+        if (shape == MK_BLOCK) {
+          const int32_t lift = m.tilt ? (int32_t)(((int64_t)m.tilt * 64 * f.bx) >> 16) : 0;
+          const int32_t lo = ya + lift, hi = (L.palOff ? (int32_t)(((int64_t)yb * (4096 + (((int64_t)L.palOff * f.cd) >> 16))) >> 12) : yb) + lift;
+          around(f, lo, hi, &j0, &j1);
+          for (int j = j0; j < j1; j++) {
+            const int32_t y = yOf(f, j);
+            if (y < lo || y >= hi || (dots && !dotAt(f, j))) continue;
+            put(f, ink, j, y, w, amp);
+          }
+          continue;
+        }
+        const int32_t at2 = ya + (int32_t)(((int64_t)(yb - ya) * e) >> 16) + more;
+        if (shape == MK_RING) {
+          span(f, (int64_t)at2 - reach, (int64_t)at2 + reach, &j0, &j1);
+          for (int j = j0; j < j1; j++) {
+            const int32_t y = yOf(f, j);
+            put(f, ink, j, y, (uint32_t)(((uint64_t)w * (uint32_t)gauss(((((int64_t)(y - at2) * inv) >> 16) * 92682) >> 16)) >> 16), amp);
+          }
+          continue;
+        }
+        if (at2 < (shape == MK_SPAN ? 1 : -(int32_t)reach)) continue;      // a pair that has closed, a span with nothing in it
+        span(f, (int64_t)mid - at2 - reach, (int64_t)mid + at2 + reach, &j0, &j1);
+        for (int j = j0; j < j1; j++) {
+          const int32_t y = yOf(f, j);
+          const int32_t off = y > mid ? y - mid : mid - y;
+          if (shape == MK_SPAN) { if (off < at2 && (!dots || dotAt(f, j))) put(f, ink, j, y, w, amp); continue; }
+          const int64_t d = (int64_t)off - at2;
+          if (d > reach || d < -reach) continue;
+          put(f, ink, j, y, (uint32_t)(((uint64_t)w * (uint32_t)gauss((((d * inv) >> 16) * 92682) >> 16)) >> 16), amp);
+        }
+      }
+      ink.rgb[0] = own[0]; ink.rgb[1] = own[1]; ink.rgb[2] = own[2];
+    } break;
     default: break;
   }
+}
+
+// A stick's own body from the number of its LEDs, for the two builds there are: a PVC stick
+// (5 ft, two reels: about 597 LEDs at 5.21 a turn, the strip ending 6 mm under the top) and a
+// wood stick (4 ft, about 400 LEDs at 4.35 a turn, ending 25 mm under the top). The strip is
+// taken to end where it does on those and to start as far down as its LEDs reach.
+inline void bodyOf(int leds, Work& w) {
+  if (leds >= 500) { w.lenMm = (leds * 1983 + 500) / 1000; w.botMm = 1518 - w.lenMm; w.turn16 = 0; }
+  else { w.lenMm = (leds * 2460 + 500) / 1000; w.botMm = 1194 - w.lenMm; w.turn16 = 15066; }
 }
 
 // The Composer's output stage: values above the knee are pressed smoothly toward full, hue kept.
@@ -1110,7 +1287,7 @@ inline void paletteAt(const Pack& P, int32_t mixFrom, int i, uint16_t c[3]) {
 // picture: asked again after a seek, or by a stick that has just joined, it is the same.
 S2_HOT bool render(const Pack& P, int pos, int n, int pixels, int32_t t, Work& w, uint16_t* out) {
   const uint8_t* const p = P.p;
-  if (!p || headAt(p, H_MAGIC) != MAGIC || pixels < 1 || !w.acc) return false;
+  if (!p || (headAt(p, H_MAGIC) != MAGIC && headAt(p, H_MAGIC) != MAGIC2) || pixels < 1 || !w.acc) return false;
   if (n < 1) n = 1;
   const int leds = pixels;
   if ((w.skip & SKIP_HALF) && pixels >= 8) pixels = (pixels + 1) / 2;
@@ -1119,7 +1296,33 @@ S2_HOT bool render(const Pack& P, int pos, int n, int pixels, int32_t t, Work& w
   f.w = &w; f.t = t; f.sticks = n; f.pixels = pixels;
   f.stick = (pos < 1 ? 1 : (pos > n ? n : pos)) - 1;
   f.x = n == 1 ? 32768 : (int32_t)ratio16(f.stick, n - 1);
-  f.step24 = 16777216u / (uint32_t)pixels;
+  f.ownStep = 16777216u / (uint32_t)pixels;
+  f.ownPpu = (int64_t)pixels << 16;
+  f.rowStep = 0; f.rowYa = 0; f.rowPpu = f.ownPpu;
+  if (f.v.rowLen > 0 && w.lenMm > 0) {
+    // the strip in the row's band: its foot at (botMm - row0) / rowLen, its length lenMm / rowLen
+    f.rowStep = (uint32_t)(((uint64_t)w.lenMm << 24) / ((uint64_t)f.v.rowLen * (uint32_t)pixels));
+    f.rowYa = (int32_t)((((int64_t)w.botMm - f.v.row0) << 16) / f.v.rowLen);
+    f.rowPpu = (((int64_t)pixels * f.v.rowLen) << 16) / w.lenMm;
+  }
+  space(f, false);
+  f.turn16 = w.turn16;
+  {
+    // from the middle of the line, in whole sticks (an even line has two middle sticks)
+    const int far = (n - 1) / 2 > 0 ? (n - 1) / 2 : 1;
+    int d = 2 * f.stick - (n - 1);
+    d = (d < 0 ? -d : d) / 2;
+    f.cd = d >= far ? ONE : (int32_t)ratio16(d, far);
+    // the place in the line the song was written for: the middle of that line when this one is shorter
+    const int B = f.v.baked > 0 && f.v.baked <= 16 ? f.v.baked : 1;
+    int bi = f.stick + (B - n + 1) / 2;
+    bi = bi < 0 ? 0 : (bi > B - 1 ? B - 1 : bi);
+    const int bfar = (B - 1) / 2 > 0 ? (B - 1) / 2 : 1;
+    int b2 = 2 * bi - (B - 1);
+    f.bi = bi;
+    f.bd = (b2 < 0 ? -b2 : b2) / 2;
+    f.bx = (int32_t)(((int64_t)b2 << 15) / bfar);
+  }
   f.acc = w.acc;
   f.field = w.field;
   f.skip = w.skip;
@@ -1164,11 +1367,12 @@ S2_HOT bool render(const Pack& P, int pos, int n, int pixels, int32_t t, Work& w
     for (int i = first; i < first + count; i++) {
       const Layer& L = ly[i];
       S2_COUNT(layers);
-      int64_t amp = L.blend == MASK ? ONE : ((int64_t)valAt(f, L.level) * lv) >> 16;
+      int64_t amp = (L.blend & BLEND_BITS) == MASK ? ONE : ((int64_t)valAt(f, L.level) * lv) >> 16;
       if (amp <= 0) continue;
       if (L.mod0 >= 0) amp = (amp * modAmp(f, L.mod0, gate)) >> 16;
       if (amp > 0 && L.mod1 >= 0) amp = (amp * modAmp(f, L.mod1, gate)) >> 16;
       if (amp <= 0) continue;
+      if (f.rowStep) space(f, (L.blend & LF_ROW) != 0);
       draw(f, L, (uint32_t)clampi(amp >> 4, 0, 32767), gate);
     }
   }
@@ -1250,17 +1454,20 @@ inline void loadStep(Load& L, uint32_t tookUs, uint32_t nowMs, uint32_t budgetUs
 // header, every table inside the bytes, every number a layer points with inside its table.
 // p must be on a 4-byte boundary (the tables are read in place).
 inline bool check(const uint8_t* p, uint32_t size) {
-  if (!p || ((uintptr_t)p & 3) || size < 4u * H_WORDS || (size & 3)) return false;
+  if (!p || ((uintptr_t)p & 3) || size < 4u * H_WORDS1 || (size & 3)) return false;
   Pack P;
   P.p = p;
-  if (P.h(H_MAGIC) != MAGIC || P.h(H_SIZE) != size) return false;
+  if (!P.ok() || P.h(H_SIZE) != size) return false;
+  const uint32_t head = P.h(H_MAGIC) == MAGIC2 ? 4u * H_WORDS : 4u * H_WORDS1;
+  if (size < head) return false;
+  if (P.h(H_MAGIC) == MAGIC2 && ((P.h(H_ROWLEN) == 0) != (P.h(H_ROW0) == 0 && P.h(H_ROWLEN) == 0) || P.h(H_ROWLEN) > 100000u || P.h(H_ROW0) > 100000u)) return false;
   if (P.h(H_DURATION) == 0 || P.h(H_DURATION) > 4u * 3600u * 1000u) return false;
   // a table of `count` records of `rec` bytes at the offset in header word `word`
   struct In {
-    const Pack& P; uint32_t size;
-    bool span(uint32_t off, uint64_t bytes, uint32_t align) const { return off >= 4u * H_WORDS && off <= size && (off & (align - 1)) == 0 && bytes <= size - off; }
+    const Pack& P; uint32_t size, head;
+    bool span(uint32_t off, uint64_t bytes, uint32_t align) const { return off >= head && off <= size && (off & (align - 1)) == 0 && bytes <= size - off; }
     bool table(int word, uint64_t count, uint32_t rec, uint32_t align = 4) const { return span(P.h(word), count * rec, align); }
-  } in = {P, size};
+  } in = {P, size, head};
   const uint32_t scenes = P.h(H_SCENES), layers = P.h(H_LAYERS), master = P.h(H_MASTER), vals = P.h(H_VALS), mods = P.h(H_MODS);
   const uint32_t keyLists = P.h(H_KEYLISTS), curves = P.h(H_CURVES), tracks = P.h(H_TRACKS), colors = P.h(H_COLORS);
   const uint32_t palettes = P.h(H_PALETTES), cells = P.h(H_CELLS), parts = P.h(H_PARTS);
@@ -1322,10 +1529,13 @@ inline bool check(const uint8_t* p, uint32_t size) {
   }
   for (uint32_t i = 0; i < layers; i++) {
     const Layer& L = P.layers()[i];
-    if (L.shape > TWINKLE || L.blend > OVER || L.colorMode > PAL_X) return false;
+    if (L.shape > MARKS || (L.blend & BLEND_BITS) > OVER || (L.blend & ~(BLEND_BITS | LF_BITS)) || L.colorMode > PAL_X) return false;
+    if ((L.blend & LF_ROW) && L.shape != FILL && L.shape != BAND && L.shape != MARKS) return false;
+    if ((L.blend & LF_EDGE) && L.shape != BAND && L.shape != FILL) return false;
+    if ((L.blend & LF_BITS) && (L.blend & BLEND_BITS) == MASK) return false;
     if (!valOk(L.level) || !valOk(L.p0) || !valOk(L.p1) || !valOk(L.p2)) return false;
     if (L.mod0 < -1 || L.mod0 >= (int32_t)mods || L.mod1 < -1 || L.mod1 >= (int32_t)mods) return false;
-    if (L.blend == MASK) { if (L.shape != SCALAR && L.shape != COLLAPSE) return false; continue; }
+    if ((L.blend & BLEND_BITS) == MASK) { if (L.shape != SCALAR && L.shape != COLLAPSE) return false; continue; }
     if (L.colorMode == SOLID ? L.colorIdx >= colors : (L.colorMode != PAL_T && L.colorIdx > palettes)) return false;
     switch (L.shape) {
       case POINTS: if (!trackOk(L.a) || !P.tracks()[L.a].offXY) return false; break;
@@ -1337,6 +1547,10 @@ inline bool check(const uint8_t* p, uint32_t size) {
         if (L.a >= 0 && P.mods()[L.a].kind == PRG_SPIN && P.h(H_BEATS) < 2) return false;
         break;
       case SPARKS: if (L.a < 0 || L.a >= (int32_t)parts) return false; break;
+      case MARKS:
+        if (!trackOk(L.a) || !P.tracks()[L.a].offXY || !in.span(P.tracks()[L.a].offXY, (uint64_t)P.tracks()[L.a].count * sizeof(Mark), 2)) return false;
+        if (L.colorMode != SOLID || L.d < -1 || L.d >= (int32_t)colors || L.b < 0 || L.b > 1000 || P.h(H_STICKS) < 1 || P.h(H_STICKS) > 16) return false;
+        break;
       default: break;
     }
   }

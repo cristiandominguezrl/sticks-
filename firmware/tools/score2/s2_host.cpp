@@ -5,6 +5,11 @@
 //   s2_host bench <song.s2b> [--sticks 4] [--px 400]
 //       time per stick frame on this computer, and the busiest moments of the song
 //
+//   s2_host leds <song.s2b> <out.raw> --line PWPWP [--fps 30] [--from ms] [--to ms]
+//       a line of sticks of two builds (P: 597 LEDs, W: 400), each told its own body
+//       (score2::bodyOf): every LED of every frame as three 16-bit values of light, stick after
+//       stick. --line also works with bench.
+//
 // Built by tools/score2/run.sh. Simulated pictures, not measurements of sticks.
 #include <chrono>
 #include <cstdio>
@@ -39,7 +44,11 @@ int main(int argc, char** argv) {
   score2::Pack P;
   P.p = (const uint8_t*)aligned.data();
   if (!P.ok() || P.h(score2::H_SIZE) != blob.size()) { fprintf(stderr, "%s is not a score2 pack\n", argv[2]); return 1; }
-  const int S = opt(argc, argv, "--sticks", 4), PX = opt(argc, argv, "--px", 400);
+  if (!score2::check(P.p, (uint32_t)blob.size())) { fprintf(stderr, "%s does not pass score2::check\n", argv[2]); return 1; }
+  std::string line;
+  for (int i = 0; i + 1 < argc; i++) if (!strcmp(argv[i], "--line")) line = argv[i + 1];
+  const int S = line.empty() ? opt(argc, argv, "--sticks", 4) : (int)line.size(), PX = line.empty() ? opt(argc, argv, "--px", 400) : 597;
+  auto ledsOf = [&](int s) { return line.empty() ? PX : (line[s - 1] == 'W' ? 400 : 597); };
   const int32_t dur = (int32_t)P.h(score2::H_DURATION);
   std::vector<int32_t> acc(PX * 3);
   std::vector<uint16_t> led(PX * 3);
@@ -47,13 +56,30 @@ int main(int argc, char** argv) {
   score2::Work w;
   w.acc = acc.data();
   w.field = field.data();
+  auto draw = [&](int s, int32_t t) {
+    if (!line.empty()) score2::bodyOf(ledsOf(s), w);
+    return score2::render(P, s, S, ledsOf(s), t, w, led.data());
+  };
+  if (mode == "leds") {
+    if (argc < 4 || line.empty()) return 2;
+    const int fps = opt(argc, argv, "--fps", 30);
+    const int32_t T0 = opt(argc, argv, "--from", 0), T1 = opt(argc, argv, "--to", dur);
+    FILE* out = fopen(argv[3], "wb");
+    if (!out) { fprintf(stderr, "cannot write %s\n", argv[3]); return 1; }
+    int frames = 0;
+    for (int64_t k = 0; T0 + k * 1000 / fps < T1; k++, frames++)
+      for (int s = 1; s <= S; s++) { draw(s, (int32_t)(T0 + k * 1000 / fps)); fwrite(led.data(), 2, (size_t)ledsOf(s) * 3, out); }
+    fclose(out);
+    printf("%d frames -> %s\n", frames, argv[3]);
+    return 0;
+  }
 
   if (mode == "bench") {
     double worst = 0, sum = 0;
     int32_t worstAt = 0, n = 0;
     for (int32_t t = 0; t < dur; t += 20) {
       auto a = std::chrono::steady_clock::now();
-      for (int rep = 0; rep < 4; rep++) for (int s = 1; s <= S; s++) score2::render(P, s, S, PX, t, w, led.data());
+      for (int rep = 0; rep < 4; rep++) for (int s = 1; s <= S; s++) draw(s, t);
       const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - a).count() / (4.0 * S);
       sum += us; n++;
       if (us > worst) { worst = us; worstAt = t; }
@@ -66,7 +92,7 @@ int main(int argc, char** argv) {
     int32_t topAt = 0;
     for (int32_t t = 0; t < dur; t += 20) for (int s = 1; s <= S; s++) {
       counts = {0, 0, 0, 0};
-      score2::render(P, s, S, PX, t, w, led.data());
+      draw(s, t);
       all.puts += counts.puts; all.sparks += counts.sparks; all.haze += counts.haze; all.layers += counts.layers;
       const unsigned long cost = counts.puts + 2 * counts.sparks + 12 * counts.haze + 8 * counts.layers;
       if (cost > topCost) { topCost = cost; top = counts; topAt = t; }

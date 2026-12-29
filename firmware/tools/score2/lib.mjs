@@ -370,10 +370,10 @@ export class Builder {
 
   // --- event tracks ---------------------------------------------------------------------------
   /** A trigger list [[t, strength], ...] (sorted). Lists with the same content share a track. */
-  track(name, events, xy = null) {
+  track(name, events, xy = null, marks = null) {
     const ev = events.map((e) => (Array.isArray(e) ? [e[0], e[1] ?? 1] : [e, 1]));
-    const key = JSON.stringify([ev, xy]);
-    if (!this.tracks.has(key)) this.tracks.set(key, { name, events: ev, xy });
+    const key = JSON.stringify([ev, xy, marks]);
+    if (!this.tracks.has(key)) this.tracks.set(key, { name, events: ev, xy, marks });
     return key;
   }
   /** on.events(name, {min}): the whole song's events of a name at or above a strength. */
@@ -424,6 +424,21 @@ export class Builder {
   blob({ x, y, rx = 0.2, ry = 0.2 }) { return { kind: 'blob', x, y, rx, ry }; }
   /** gesture.streak on a stick picked at random for each trigger. */
   streak(track, { travel = 400, length = 0.3, down = false, decay = 150 } = {}) { return { kind: 'streak', track, travel, length, down, decay, seed: 'auto' }; }
+  /**
+   * Events drawn on the sticks they name (score2.h MARKS). list: [{ t, k (strength 0..1), sticks (a bit a
+   * stick of the line of B.sticks), ya, yb, life, shape: 'block' | 'ring' | 'pair' | 'span',
+   * move: 'linear' | 'square' | 'smooth', fade: 'linear' | 'exp' | 'hold' | 'half', hold (ms),
+   * tilt, cool (ms) }], in any order. lag: ms later for every stick from the middle. hot: the
+   * colour (hex) marks with a `cool` start in. mid, more: vals. taper: a block's top by distance.
+   * Levels are the Composer's pole levels: the stick shows their square as light.
+   */
+  marks(name, list, { lag = 0, width = 0.01, hot = null, mid = null, more = null, taper = 0 } = {}) {
+    const sorted = list.slice().sort((a, b) => a.t - b.t);
+    const track = this.track(name, sorted.map((m) => [m.t, m.k ?? 1]), null, sorted.map(({ t, k, ...m }) => m));
+    return { kind: 'marks', track, lag, width, hot: hot ? rgb(hot) : null, mid, more, taper };
+  }
+  /** A val read later the further from the middle (curves only), and made larger or smaller by distance. */
+  centre(val, { taper = 0 } = {}) { return { ...(typeof val === 'number' ? { b: val } : val), centre: true, taper }; }
   /** Single-pixel sparks: the track's strength byte is how many each note sets off (see score2.h TWINKLE). */
   twinkle(track, { seed = 1 } = {}) { return { kind: 'twinkle', track, seed: { fixed: seed } }; }
 
@@ -448,8 +463,8 @@ export class Builder {
   /** color.along(palette, 'x'): one colour a stick, from an extra palette across the line. */
   across(pal) { return { pal: 'x', n: pal }; }
 
-  layer({ name = '', shape, mods = [], color = null, level = 1, blend = 'add' }) {
-    return { name, shape, mods: mods.filter(Boolean), color: color || this.solid('#ffffff'), level, blend };
+  layer({ name = '', shape, mods = [], color = null, level = 1, blend = 'add', edge = false, dots = false, row = false }) {
+    return { name, shape, mods: mods.filter(Boolean), color: color || this.solid('#ffffff'), level, blend, edge, dots, row };
   }
 }
 
@@ -499,7 +514,7 @@ export function finish(B, score, meta) {
     a = Math.max(0, a - 1); z = Math.min(q.length, z + 1);
     return { name: c.name, hopMs: step * song.hopMs, startMs: a * step * song.hopMs, data: Buffer.from(q.slice(a, z)).toString('base64') };
   });
-  const tracks = [...B.tracks.entries()].map(([key, t]) => ({ key, name: t.name, events: t.events.map(([tt, s]) => [Math.round(tt), Math.max(0, Math.min(255, Math.round(s * 255)))]), ...(t.xy ? { xy: t.xy.map(([x, y]) => [Math.round(x * 255), Math.round(y * 255)]) } : {}) }));
+  const tracks = [...B.tracks.entries()].map(([key, t]) => ({ key, name: t.name, events: t.events.map(([tt, s]) => [Math.round(tt), Math.max(0, Math.min(255, Math.round(s * 255)))]), ...(t.marks ? { marks: t.marks } : {}), ...(t.xy ? { xy: t.xy.map(([x, y]) => [Math.round(x * 255), Math.round(y * 255)]) } : {}) }));
   const trackIndex = new Map(tracks.map((t, i) => [t.key, i]));
   const curveIndex = new Map([...B.curves.keys()].map((k, i) => [k, i]));
   const fixVal = (v) => {
@@ -509,16 +524,18 @@ export function finish(B, score, meta) {
     if (v.k) o.k = v.k.map(([t, x]) => [Math.round(t), +x.toFixed(5)]);
     else o.b = v.b ?? 0;
     if (v.c != null) { o.c = curveIndex.get(v.c); o.g = v.g ?? 1; if (v.lx) o.lx = v.lx; if (v.dir < 0) o.dir = -1; if (v.mul) o.mul = true; }
+    if (v.centre) o.centre = true;
+    if (v.taper) o.taper = v.taper;
     return o;
   };
   const fixLayer = (l) => {
     const sh = { ...l.shape };
-    for (const k of ['h', 'y', 'w', 'amp', 'density', 'v', 'split', 'rows', 'count', 'x']) if (k in sh) sh[k] = fixVal(sh[k]);
+    for (const k of ['h', 'y', 'w', 'amp', 'density', 'v', 'split', 'rows', 'count', 'x', 'mid', 'more']) if (k in sh) sh[k] = fixVal(sh[k]);
     if (sh.angle && 'track' in sh.angle) sh.angle = { ...sh.angle, track: trackIndex.get(sh.angle.track) };
     if ('track' in sh) sh.track = trackIndex.get(sh.track);
     const mods = l.mods.map((m) => ({ ...m, ...('track' in m ? { track: trackIndex.get(m.track) } : {}), ...('p' in m ? { p: fixVal(m.p) } : {}) }));
     const color = l.color.pal === 't' ? { pal: 't', u: fixVal(l.color.u) } : l.color.solid ? { solid: l.color.solid.map((x) => +x.toFixed(5)) } : l.color;
-    return { name: l.name, shape: sh, mods, color, level: fixVal(l.level), blend: l.blend };
+    return { name: l.name, shape: sh, mods, color, level: fixVal(l.level), blend: l.blend, ...(l.edge ? { edge: true } : {}), ...(l.dots ? { dots: true } : {}), ...(l.row ? { row: true } : {}) };
   };
   for (const t of tracks) delete t.key;
   const lut = Array.from(score.palette, (x) => Math.max(0, Math.min(65535, Math.round(x * 65535))));
@@ -529,6 +546,7 @@ export function finish(B, score, meta) {
     palette: Buffer.from(Uint16Array.from(lut).buffer).toString('base64'),
     palettes: B.palettes.map((p) => ({ n: p.n, data: Buffer.from(Uint16Array.from(Array.from(p.lut, (x) => Math.max(0, Math.min(65535, Math.round(x * 65535))))).buffer).toString('base64') })),
     sticks: B.sticks,
+    ...(score.row ? { row: score.row } : {}), ...(score.knee != null ? { knee: score.knee } : {}),
     cellTracks: B.cellTracks.map((c) => ({ name: c.name, cells: c.cells, n: c.n, lerp: c.lerp, times: c.times, data: Buffer.concat(c.frames.map((f) => Buffer.from(f))).toString('base64') })),
     partTracks: B.partTracks,
     curves, tracks,
