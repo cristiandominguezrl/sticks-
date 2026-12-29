@@ -156,9 +156,11 @@ class Packer:
             marks = self.doc["tracks"][s["track"]].get("marks")
             if marks is None:
                 fail("layer %s: its track has no marks" % l["name"])
-            a, b, c, soft = s["track"], int(s.get("lag", 0)), max([m["life"] for m in marks] + [1]), q16(s.get("width", 0.01))
+            a, b, c, soft = s["track"], int(s.get("lag", 0)), int(round(max([m["life"] for m in marks] + [1]))) + 1, q16(s.get("width", 0.01))
             d = self.color(s["hot"]) if s.get("hot") else -1
             p0, p1 = self.val(s.get("mid")), self.val(s.get("more"))
+            if l.get("twinkle"):
+                soft, d = int(l["twinkle"]), -1          # ms a turn; each mark's share is its "share" (0..1)
         col = l["color"]
         mode = idx = off = scale = 0
         if "solid" in col:
@@ -173,7 +175,7 @@ class Packer:
         if len(mods) > 2:
             fail("layer %s has more than two modifiers" % l["name"])
         mods += [-1] * (2 - len(mods))
-        blend = BLENDS[l["blend"]] | (4 if l.get("edge") else 0) | (8 if l.get("dots") else 0) | (16 if l.get("row") else 0)
+        blend = BLENDS[l["blend"]] | (4 if l.get("edge") else 0) | (8 if l.get("dots") else 0) | (16 if l.get("row") else 0) | (32 if l.get("twinkle") else 0)
         if k == "marks":
             if "solid" not in col:
                 fail("layer %s: marks take one colour" % l["name"])
@@ -239,7 +241,7 @@ class Packer:
                 off_xy = add("events", b"".join(struct.pack("<HhhHBbBB", m["sticks"] & 0xFFFF, h4(m["ya"]), h4(m["yb"]), max(1, min(65535, int(round(m["life"])))),
                                                             max(0, min(255, int(round(m.get("hold", 0) / 16.0)))), max(-127, min(127, int(round(m.get("tilt", 0) * 1024)))),
                                                             MARK_SHAPES[m.get("shape", "block")] | (MARK_MOVES[m.get("move", "linear")] << 2) | (MARK_FADES[m.get("fade", "linear")] << 4),
-                                                            max(0, min(255, int(round(m.get("cool", 0) / 4.0))))) for m in t["marks"]))
+                                                            max(0, min(255, int(round(m["share"] * 255)) if "share" in m else int(round(m.get("cool", 0) / 4.0))))) for m in t["marks"]))
             table.append(struct.pack("<III", off, off_xy, len(t["events"])))
         parts[self._part_index(parts, table_off, words)] = b"".join(table)
         head[H_TRACKS], head[H_OFF_TRACKS] = len(doc["tracks"]), table_off

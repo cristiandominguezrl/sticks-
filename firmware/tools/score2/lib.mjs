@@ -463,8 +463,8 @@ export class Builder {
   /** color.along(palette, 'x'): one colour a stick, from an extra palette across the line. */
   across(pal) { return { pal: 'x', n: pal }; }
 
-  layer({ name = '', shape, mods = [], color = null, level = 1, blend = 'add', edge = false, dots = false, row = false }) {
-    return { name, shape, mods: mods.filter(Boolean), color: color || this.solid('#ffffff'), level, blend, edge, dots, row };
+  layer({ name = '', shape, mods = [], color = null, level = 1, blend = 'add', edge = false, dots = false, row = false, twinkle = 0 }) {
+    return { name, shape, mods: mods.filter(Boolean), color: color || this.solid('#ffffff'), level, blend, edge, dots, row, twinkle };
   }
 }
 
@@ -535,7 +535,7 @@ export function finish(B, score, meta) {
     if ('track' in sh) sh.track = trackIndex.get(sh.track);
     const mods = l.mods.map((m) => ({ ...m, ...('track' in m ? { track: trackIndex.get(m.track) } : {}), ...('p' in m ? { p: fixVal(m.p) } : {}) }));
     const color = l.color.pal === 't' ? { pal: 't', u: fixVal(l.color.u) } : l.color.solid ? { solid: l.color.solid.map((x) => +x.toFixed(5)) } : l.color;
-    return { name: l.name, shape: sh, mods, color, level: fixVal(l.level), blend: l.blend, ...(l.edge ? { edge: true } : {}), ...(l.dots ? { dots: true } : {}), ...(l.row ? { row: true } : {}) };
+    return { name: l.name, shape: sh, mods, color, level: fixVal(l.level), blend: l.blend, ...(l.edge ? { edge: true } : {}), ...(l.dots ? { dots: true } : {}), ...(l.row ? { row: true } : {}), ...(l.twinkle ? { twinkle: l.twinkle } : {}) };
   };
   for (const t of tracks) delete t.key;
   const lut = Array.from(score.palette, (x) => Math.max(0, Math.min(65535, Math.round(x * 65535))));

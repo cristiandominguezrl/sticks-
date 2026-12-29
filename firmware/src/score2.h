@@ -89,7 +89,10 @@ enum Blend : uint8_t { ADD = 0, MASK = 1, OVER = 2, BLEND_BITS = 3 };
 //            above the floor), not shares of the stick's own strip: sticks of different builds
 //            then show one level line between them. Needs a stick that knows its own body
 //            (Work::botMm, lenMm); one that does not draws the layer on its own strip.
-enum LayerFlag : uint8_t { LF_EDGE = 4, LF_DOTS = 8, LF_ROW = 16, LF_BITS = 28 };
+//   LF_TWINK a MARKS layer's blocks and spans are not solid: each LED in them swells and fades on a
+//            clock of its own, `soft` ms a turn, a share of the LEDs (the mark's cool byte / 255) in
+//            each turn. Never a flash. (Such a layer has no hot colour and draws no rings.)
+enum LayerFlag : uint8_t { LF_EDGE = 4, LF_DOTS = 8, LF_ROW = 16, LF_TWINK = 32, LF_BITS = 60 };
 enum ColorMode : uint8_t { SOLID = 0, PAL_Y = 1, PAL_T = 2, PAL_X = 3 };
 // Modifiers, and (from PRG_FLIPS on) the programs a SLATS layer turns and slides its blocks by.
 enum ModKind : uint8_t { MOD_NONE = 0, MOD_HIT, MOD_RIPPLE, MOD_SWEEP, MOD_INOUT, MOD_SLAM, MOD_VAL, PRG_FLIPS, PRG_SPIN, PRG_WAVE };
@@ -686,6 +689,17 @@ S2_INL void dot(const Frame& f, int32_t y, int32_t b, int* lo, int* hi) {
 
 // The haze: the Composer's drifting value noise (two octaves), worked out at 33 heights of the
 // stick and joined by straight lines. Out: 0..65536 at each of the 33.
+// One LED's twinkle at time t, as light (65536 = full): see LF_TWINK. period in ms, thr the share
+// of LEDs lit in a turn (2^32 = all).
+S2_INL uint32_t twinkAt(uint32_t i, int32_t t, uint32_t period, uint32_t thr, uint32_t seed) {
+  const uint32_t x = (uint32_t)(t > 0 ? t : 0) + (uint32_t)(((uint64_t)hashInt(i, seed, 11) * period) >> 32);
+  const uint32_t k = x / period, r = x - k * period;
+  if (hashInt(i, k, seed, 13) >= thr) return 0;
+  const uint32_t u = (r << 16) / period;                                   // period under 65536 ms
+  const uint32_t e = (uint32_t)(((uint64_t)u * (65536u - u)) >> 14);       // 4u(1-u)
+  const uint32_t e2 = (uint32_t)(((uint64_t)e * e) >> 16);
+  return (uint32_t)(((uint64_t)e2 * e2) >> 16);
+}
 S2_INL float lattice(int32_t x, int32_t y, int32_t z, uint32_t seed) { return hashInt((uint32_t)x, (uint32_t)y, (uint32_t)z, seed) * (1.0f / 4294967296.0f); }
 S2_INL float vnoise3(float x, float y, float z, uint32_t seed) {
   const float fx = __builtin_floorf(x), fy = __builtin_floorf(y), fz = __builtin_floorf(z);
@@ -1167,6 +1181,8 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
       const uint16_t* hot = L.d >= 0 ? f.v.colors + L.d * 4 : nullptr;
       const uint16_t own[3] = {ink.rgb[0], ink.rgb[1], ink.rgb[2]};
       const uint32_t bit = 1u << f.bi;
+      const bool twink = (L.blend & LF_TWINK) != 0;
+      const uint32_t tPeriod = L.soft < 20 ? 20u : (L.soft > 60000 ? 60000u : (uint32_t)L.soft), tBase = (uint32_t)(f.stick * n), tSeed = (uint32_t)L.a + 1;
       int seen = 0;
       for (int32_t i = lastEvent(f, L.a); i >= 0 && seen < 96; i--) {
         int32_t at, k;
@@ -1198,18 +1214,24 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
         const int32_t ya = (int32_t)m.ya << 4, yb = (int32_t)m.yb << 4;
         const int shape = m.kind & 3;
         int j0, j1;
+        const uint32_t tThr = m.cool >= 255 ? 0xFFFFFFFFu : (uint32_t)m.cool * 16843009u;
+        const int32_t lift = m.tilt ? (int32_t)(((int64_t)m.tilt * 64 * f.bx) >> 16) : 0;
         if (shape == MK_BLOCK) {
-          const int32_t lift = m.tilt ? (int32_t)(((int64_t)m.tilt * 64 * f.bx) >> 16) : 0;
           const int32_t lo = ya + lift, hi = (L.palOff ? (int32_t)(((int64_t)yb * (4096 + (((int64_t)L.palOff * f.cd) >> 16))) >> 12) : yb) + lift;
           around(f, lo, hi, &j0, &j1);
           for (int j = j0; j < j1; j++) {
             const int32_t y = yOf(f, j);
             if (y < lo || y >= hi || (dots && !dotAt(f, j))) continue;
+            if (twink) { const uint32_t tw = twinkAt(tBase + (uint32_t)j, f.t, tPeriod, tThr, tSeed); if (tw) put(f, ink, j, y, (uint32_t)(((uint64_t)w * tw) >> 16), amp); continue; }
             put(f, ink, j, y, w, amp);
           }
           continue;
         }
-        const int32_t at2 = ya + (int32_t)(((int64_t)(yb - ya) * e) >> 16) + more;
+        if (twink && shape != MK_SPAN) continue;
+        // a ring's place takes the layer's taper and the mark's tilt, as a block's top does
+        int32_t at2 = ya + (int32_t)(((int64_t)(yb - ya) * e) >> 16);
+        if (L.palOff && shape == MK_RING) at2 = (int32_t)(((int64_t)at2 * (4096 + (((int64_t)L.palOff * f.cd) >> 16))) >> 12);
+        at2 += more + (shape == MK_RING ? lift : 0);
         if (shape == MK_RING) {
           span(f, (int64_t)at2 - reach, (int64_t)at2 + reach, &j0, &j1);
           for (int j = j0; j < j1; j++) {
@@ -1223,7 +1245,12 @@ S2_HOT void draw(const Frame& f, const Layer& L, uint32_t amp, int32_t gate) {
         for (int j = j0; j < j1; j++) {
           const int32_t y = yOf(f, j);
           const int32_t off = y > mid ? y - mid : mid - y;
-          if (shape == MK_SPAN) { if (off < at2 && (!dots || dotAt(f, j))) put(f, ink, j, y, w, amp); continue; }
+          if (shape == MK_SPAN) {
+            if (off >= at2 || (dots && !dotAt(f, j))) continue;
+            if (twink) { const uint32_t tw = twinkAt(tBase + (uint32_t)j, f.t, tPeriod, tThr, tSeed); if (tw) put(f, ink, j, y, (uint32_t)(((uint64_t)w * tw) >> 16), amp); continue; }
+            put(f, ink, j, y, w, amp);
+            continue;
+          }
           const int64_t d = (int64_t)off - at2;
           if (d > reach || d < -reach) continue;
           put(f, ink, j, y, (uint32_t)(((uint64_t)w * (uint32_t)gauss((((d * inv) >> 16) * 92682) >> 16)) >> 16), amp);
@@ -1532,6 +1559,7 @@ inline bool check(const uint8_t* p, uint32_t size) {
     if (L.shape > MARKS || (L.blend & BLEND_BITS) > OVER || (L.blend & ~(BLEND_BITS | LF_BITS)) || L.colorMode > PAL_X) return false;
     if ((L.blend & LF_ROW) && L.shape != FILL && L.shape != BAND && L.shape != MARKS) return false;
     if ((L.blend & LF_EDGE) && L.shape != BAND && L.shape != FILL) return false;
+    if ((L.blend & LF_TWINK) && (L.shape != MARKS || L.d != -1 || L.soft < 20 || L.soft > 60000)) return false;
     if ((L.blend & LF_BITS) && (L.blend & BLEND_BITS) == MASK) return false;
     if (!valOk(L.level) || !valOk(L.p0) || !valOk(L.p1) || !valOk(L.p2)) return false;
     if (L.mod0 < -1 || L.mod0 >= (int32_t)mods || L.mod1 < -1 || L.mod1 >= (int32_t)mods) return false;
