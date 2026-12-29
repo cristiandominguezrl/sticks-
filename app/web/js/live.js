@@ -81,10 +81,11 @@ function loadSongs() {
     if (q && Array.isArray(q.order)) order = [...new Set(q.order.filter((x) => typeof x === 'string'))];
     if (Array.isArray(q?.lights)) for (const id of q.lights) if (typeof id === 'string') lightOnly.add(id);
     if (q && Array.isArray(q.out)) out = new Set(q.out.filter((x) => typeof x === 'string'));
+    if (Array.isArray(q?.fav)) fav = new Set(q.fav.filter((x) => typeof x === 'string'));
   } catch (e) { /* a broken entry: start from the song list */ }
 }
 function saveSongs() {
-  try { localStorage.setItem(SONGS_KEY, JSON.stringify({ order, out: [...out], lights: [...lightOnly] })); } catch (e) { /* storage full or off */ }
+  try { localStorage.setItem(SONGS_KEY, JSON.stringify({ order, out: [...out], lights: [...lightOnly], fav: [...fav] })); } catch (e) { /* storage full or off */ }
 }
 // songs new to this phone go to the end; ids the sticks no longer have keep their place
 function mergeSongs() {
@@ -93,6 +94,10 @@ function mergeSongs() {
   if (added) saveSongs();
   if (wired && S.live.songs.length && !checking && checked !== catalogue()) verifyFiles();
 }
+// favorites are kept on this phone; with the Favorites list showing, next and previous stay inside it
+let fav = new Set();
+let favOnly = false;
+const shownSongs = () => (favOnly && !editing ? includedSongs().filter((id) => fav.has(id)) : includedSongs());
 const includedSongs = () => order.filter((id) => songById(id) && !out.has(id));
 const outList = () => order.filter((id) => songById(id) && out.has(id));
 // Every score is playable on its own. Only start an automatic transition to local audio.
@@ -109,6 +114,7 @@ function step(from, dir) {
   for (i += dir; i >= 0 && i < q.length; i += dir) {
     const id = q[i];
     if (!playable(id)) continue;
+    if (favOnly && !fav.has(id) && !chain.includes(id)) continue;
     if (files.has(id) || lightOnly.has(id) || chain.includes(id)) return id;
     fallback ??= id;
   }
@@ -917,6 +923,9 @@ function wire() {
       case 'nudge': nudge(Number(el.dataset.ms)); break;
       case 'stop': stop(); break;
       case 'edit': clearUndo(); editing = !editing; break;
+      case 'fav': fav.has(id) ? fav.delete(id) : fav.add(id); saveSongs(); break;
+      case 'fav-all': favOnly = false; break;
+      case 'fav-only': favOnly = true; break;
       case 'view':
         closeAudio(false);
         clearUndo();
@@ -1270,6 +1279,7 @@ function renderAudio() {
   $('[data-live-action="choose-file"]').disabled = saving.has(id);
 }
 
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 const BARS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18v-7M12 18V6M18 18v-4"/></svg>';
 
 function row(s, i, count, isOut) {
@@ -1290,7 +1300,9 @@ function row(s, i, count, isOut) {
     acts = (isCur ? '' : `<button class="btn btn--ghost btn--small" type="button" data-live-action="addnext" data-id="${esc(s.id)}" aria-label="Play ${esc(s.title)} next">Add next</button>`)
       + `<button class="round" type="button" data-live-action="play" data-id="${esc(s.id)}" aria-label="Play ${esc(s.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;
   }
-  const num = isOut ? "" : (on ? BARS : String(i + 1));
+  const isFav = fav.has(s.id);
+  const num = isOut ? "" : editing ? (on ? BARS : String(i + 1))
+    : `<button type="button" class="song-star" data-live-action="fav" data-id="${esc(s.id)}" aria-pressed="${isFav}" aria-label="${isFav ? 'Remove' : 'Add'} ${esc(s.title)} ${isFav ? 'from' : 'to'} favorites">${STAR}</button>`;
   return `<li class="song-row${on ? ' is-on' : ''}${f ? '' : ' no-file'}" data-row="${esc(s.id)}">
       <span class="song-number">${num}</span>
       <button type="button" class="song-info" data-live-action="audio" data-id="${esc(s.id)}" aria-label="${esc(s.title)} · ${label} · Audio options"><span class="song-title">${esc(s.title)}</span><span class="song-subtitle">${sub}</span></button>
@@ -1303,14 +1315,24 @@ function renderList() {
   if (!list) return;
   const p = S.live, q = includedSongs(), o = outList();
   const a = audio();
-  const key = JSON.stringify([q, o, p.songs.map(s => sourceLabel(s.id)), [...lightOnly], cur, a && a.paused, !!fading, manual && manual.id, manual?.paused != null, p.playing && p.song, editing, added.id, p.songs.map((s) => s.durationMs)]);
+  const key = JSON.stringify([q, o, p.songs.map(s => sourceLabel(s.id)), [...lightOnly], cur, a && a.paused, !!fading, manual && manual.id, manual?.paused != null, p.playing && p.song, editing, added.id, p.songs.map((s) => s.durationMs), [...fav], favOnly]);
   if (key === listKey) return;
   listKey = key;
   $('[data-live-empty]').hidden = !!q.length || !o.length;
   $('[data-live-empty-state]').textContent = 'All ' + o.length + ' songs are still available. Restore the original order or use Edit songs to choose a few.';
   $('[data-live-added]').hidden = !undoNext;
   $('[data-added-title]').textContent = added.id ? 'Added · ' + songById(added.id)?.title : '';
-  list.innerHTML = q.map((id, i) => row(songById(id), i, q.length, false)).join('');
+  const shown = shownSongs();
+  list.innerHTML = shown.map((id, i) => row(songById(id), i, shown.length, false)).join('');
+  const favCount = q.filter((id) => fav.has(id)).length;
+  const filter = $('[data-live-filter]');
+  if (filter) {
+    filter.hidden = editing || !q.length;
+    $('[data-live-action="fav-all"]').setAttribute('aria-pressed', String(!favOnly));
+    $('[data-live-action="fav-only"]').setAttribute('aria-pressed', String(favOnly));
+    $('[data-fav-count]').textContent = favCount ? ' ' + favCount : '';
+    $('[data-live-nofav]').hidden = editing || !favOnly || !!shown.length || !q.length;
+  }
   const outBox = $('[data-live-out]');
   outBox.hidden = !editing || !o.length;
   $('[data-live-out-list]').innerHTML = editing ? o.map((id) => row(songById(id), 0, 0, true)).join('') : '';

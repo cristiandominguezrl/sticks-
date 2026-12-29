@@ -382,6 +382,11 @@ html,body { background:#08080a }
             <p data-live-empty-state></p>
             <button type="button" class="btn btn--yellow btn--small" data-live-action="restore">Restore all</button>
           </div>
+          <div class="seg2 song-filter" role="group" aria-label="Show" data-live-filter hidden>
+            <button type="button" data-live-action="fav-all" aria-pressed="true">All songs</button>
+            <button type="button" data-live-action="fav-only" aria-pressed="false">★ Favorites<span data-fav-count></span></button>
+          </div>
+          <p class="song-nofav" data-live-nofav hidden>No favorites yet. Tap the star beside a song.</p>
           <ol class="song-list" data-live-list></ol>
           <div class="live-out" data-live-out hidden>
             <h2 class="h2">Other songs</h2>
