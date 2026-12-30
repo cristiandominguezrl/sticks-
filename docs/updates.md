@@ -103,15 +103,29 @@ every stick is offered it. Sticks on that channel get regular releases too. Ever
 
 ## Publishing a version
 
-For whoever maintains the firmware. Publishing a release on GitHub does the rest
-([`release.yml`](../.github/workflows/release.yml)):
+For whoever maintains the firmware. Publishing a release on GitHub puts it on the website and
+offers it to the sticks:
 
 1. Set `FW_VERSION` in [`firmware/platformio.ini`](../firmware/platformio.ini) and commit.
-2. Publish a GitHub release with the tag `v` and that version, for example `v0.9.51`. Lines of
-   the description that start with `- ` become the "what is new" list in the app and on the
-   website. Tick "pre-release" for a test version.
-3. The workflow builds the firmware with no Wi-Fi login and no songs in it, signs it, attaches it
-   to the release, and puts it on sticks.party where the sticks look.
+2. Build it on the computer that has the release key, with no Wi-Fi login and no songs in it and
+   with `-DSTICK_RELEASE_BUILD`, and name the file `sticks-0.9.51.bin`. Sign it:
+
+   ```sh
+   openssl dgst -sha256 -sign firmware-signing-key.pem sticks-0.9.51.bin | openssl base64 -A > sticks-0.9.51.sig
+   ```
+
+3. Publish a GitHub release with the tag `v` and that version, for example `v0.9.51`, and both files
+   attached. Lines of the description that start with `- ` become the "what is new" list in the app
+   and on the website. Tick "pre-release" for a test version.
+
+The [Publish workflow](../.github/workflows/publish.yml) then hands the release to a small Cloudflare
+Worker ([`firmware/feed`](../firmware/feed/worker.js)), which checks the signature and the version
+and puts the release where the sticks look. If something is wrong, nothing is published and the run
+in the Actions tab says what. Rewording a release brings the new notes over. Making a pre-release a
+regular release offers it to every stick.
+
+GitHub holds no secret for this. The release key stays on the maintainer's computer, and the worker
+knows the workflow by the token GitHub signs for each run.
 
 | File at `sticks.party/firmware/` | Contents |
 | --- | --- |

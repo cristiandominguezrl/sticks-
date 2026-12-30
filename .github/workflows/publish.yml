@@ -1,0 +1,55 @@
+# Puts a published GitHub release on sticks.party/firmware/, where the sticks, the app and the
+# website's changelog look for it. Nobody edits the website for a release.
+#
+# The firmware is built and signed on the maintainer's computer. The release must have two files:
+#   sticks-<version>.bin   the build
+#   sticks-<version>.sig   its signature by the release key, base64
+# This hands the release to the worker in firmware/feed, which checks both and puts them on the
+# site. A pre-release goes to test sticks only. Rewording the release brings the new notes over.
+#
+# No secrets: GitHub vouches for this run (id-token), and the signature vouches for the file.
+name: Publish
+
+on:
+  release:
+    types: [published, released, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (for example v0.9.50)
+        required: true
+      dry:
+        description: Only check, change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: release
+
+jobs:
+  publish:
+    name: Put the release on sticks.party
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.draft }}
+    steps:
+      - name: Hand the release over
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          DRY: ${{ inputs.dry || false }}
+          PUBLISH: https://sticks.party/firmware/publish
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          jq --argjson dry "$DRY" '{release: {tag_name, draft, prerelease, published_at, body}, dry: $dry}' release.json > request.json
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$PUBLISH" | jq -r .value)
+          echo "::add-mask::$TOKEN"
+          CODE=$(curl -sS -o answer.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" \
+            -H 'content-type: application/json' --data-binary @request.json "$PUBLISH")
+          cat answer.json
+          test "$CODE" = 200 || { echo "::error::$(jq -r '.error // "no answer from sticks.party"' answer.json 2>/dev/null)"; exit 1; }
+          test "$DRY" = true || curl -fsS https://sticks.party/firmware/releases.json \
+            | jq -e --arg v "${TAG#v}" 'any(.releases[]; .version == $v)' > /dev/null
