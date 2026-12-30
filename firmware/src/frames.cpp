@@ -11,6 +11,7 @@ bool parse(const uint8_t* d, size_t len, Packet* out) {
   if (len != HEADER + (size_t)n * 3) return false;
   out->seq = (uint16_t)((d[4] << 8) | d[5]);
   out->flags = d[6];
+  out->sent = d[7];
   out->n = n;
   out->rgb = d + HEADER;
   return true;
@@ -26,6 +27,7 @@ bool parsePart(const uint8_t* d, size_t len, Part* out) {
   if (total > MAX_PIXELS || offset + n > total) return false;
   out->seq = (uint16_t)((d[4] << 8) | d[5]);
   out->flags = d[6];
+  out->sent = d[7];
   out->total = total;
   out->offset = offset;
   out->n = (uint16_t)n;
@@ -41,7 +43,7 @@ void Receiver::start() {
 
 // A whole frame with this number has arrived (as one packet, or its last part): it becomes the
 // newest frame, or ends the stream if it carries the last-frame flag. buf_ already holds its pixels.
-void Receiver::take(uint16_t seq, uint8_t flags, uint16_t n) {
+void Receiver::take(uint16_t seq, uint8_t flags, uint8_t sent, uint16_t n) {
   have_ = true;
   seq_ = seq;
   if (flags & LAST_FRAME) {
@@ -54,6 +56,7 @@ void Receiver::take(uint16_t seq, uint8_t flags, uint16_t n) {
   if (fresh_) dropped++;             // the one waiting was never shown
   packet_.seq = seq;
   packet_.flags = flags;
+  packet_.sent = sent;
   packet_.n = n;
   packet_.rgb = buf_ + HEADER;
   fresh_ = true;
@@ -71,7 +74,7 @@ Receiver::Result Receiver::offer(const uint8_t* data, size_t len, uint32_t now) 
   const size_t most = (sizeof(buf_) - HEADER) / 3;
   uint16_t n = p.n < most ? p.n : (uint16_t)most;
   if (!(p.flags & LAST_FRAME)) memcpy(buf_ + HEADER, p.rgb, (size_t)n * 3);
-  take(p.seq, p.flags, n);
+  take(p.seq, p.flags, p.sent, n);
   return (p.flags & LAST_FRAME) ? ENDED : SHOWN;
 }
 
@@ -89,6 +92,7 @@ Receiver::Result Receiver::offerPart(const uint8_t* data, size_t len, uint32_t n
     buildSeq_ = p.seq;
     buildTotal_ = p.total;
     buildFlags_ = 0;
+    buildSent_ = p.sent;
     buildGot_ = 0;
     buildParts_ = 0;
   }
@@ -106,7 +110,7 @@ Receiver::Result Receiver::offerPart(const uint8_t* data, size_t len, uint32_t n
   if (!last && buildGot_ < buildTotal_) return PART;
   building_ = false;
   if (!last) memcpy(buf_ + HEADER, build_, (size_t)buildTotal_ * 3);
-  take(buildSeq_, buildFlags_, buildTotal_);
+  take(buildSeq_, buildFlags_, buildSent_, buildTotal_);
   return last ? ENDED : SHOWN;
 }
 

@@ -844,6 +844,26 @@ Tested on a computer, not yet run on a board.
 - Sending 1,018 pixels to the strip takes about 31 ms, so a long stick shows at most about 32
   frames a second; of the frames that arrive in between, the newest is shown.
 
+### An even pace
+
+Not in a released firmware yet. Over a busy Wi-Fi some frames come late, and then two or three at
+once. A sender can ask the stick to hold each frame and show it at the pace it was sent:
+
+- Look for `stream.hold` in `/api/system`: the longest hold in ms (280). Without it the stick shows
+  frames as they come, and ignores the two fields below.
+- Bits 1 to 3 of byte 6 (flags): the hold, in steps of 40 ms. 0 shows a frame as it comes.
+- Byte 7: the sender's clock when it sent the frame, in steps of 4 ms, the low 8 bits. The same
+  in all parts of a frame.
+
+The stick shows a frame at the time it was sent, plus the quickest trip over the Wi-Fi seen lately,
+plus the hold. So the sender draws each frame that much ahead of the music, and asks for the same
+hold on every stick of the show; if one stick does not have `stream.hold`, on none. Up to 8 frames
+wait, in 16 kB: five on a stick of 1,018 LEDs. A frame lost on the way stays lost.
+
+`stream.late` counts frames that came after their time, `stream.skipped` held frames never shown,
+and `stream.worst` is how far the latest one was behind the quickest trip, in ms: a hold of that
+length would have caught them all.
+
 `supply` in [State](#top-level) is the stick's power supply limit in mA (0.9.4 and later), so a
 sender can work out how bright a frame may be. `stream.max` is the longest frame the stick takes.
 
