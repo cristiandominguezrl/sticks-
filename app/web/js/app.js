@@ -2582,9 +2582,15 @@ function placeLineup() {
 // ---------- actions ----------
 
 
+// A stick leaves out an effect its firmware does not know. When no stick here knows it, nothing is sent.
+function knownEffect(id) {
+  const since = EFFECT_BY_ID[id]?.since, on = S.sticks.filter((st) => st.online && st.fw);
+  return !since || !on.length || on.some((st) => store.cmpVer(st.fw, since) >= 0);
+}
 // A music effect starts the listening. An ordinary effect ends it only if the music effect started it:
 // with "To the beat" switched on by hand, ordinary effects keep moving with the music.
 function chooseEffect(id) {
+  if (!knownEffect(id)) { store.toast(`${EFFECT_BY_ID[id].name} needs firmware ${EFFECT_BY_ID[id].since}. Update the sticks first.`); return; }
   const listens = musicEffects().some((fx) => fx.id === id);
   if (store.canEditLights()) {
     if (listens && !S.audio) { notePlainEffect(); setAutoAudio(true); store.setGlobal('audio', true); }
@@ -2596,7 +2602,7 @@ function chooseEffect(id) {
 function stepEffect(dir) {
   const cur = store.readSetting('effect').value;
   if (listing) {
-    const ids = [...new Set($$('.fx', pages).map((b) => b.dataset.fx))];
+    const ids = [...new Set($$('.fx', pages).map((b) => b.dataset.fx))].filter(knownEffect);
     if (!ids.length) return;
     let i = ids.indexOf(cur);
     if (i < 0 && dir < 0) i = 0;
@@ -2605,12 +2611,13 @@ function stepEffect(dir) {
     showActiveTile(id);
     return;
   }
-  const order = picks.length ? picks : listEffects();
+  const order = (picks.length ? picks : listEffects()).filter((e) => knownEffect(e.id));
+  if (!order.length) return;
   let i = order.findIndex((e) => e.id === cur);
   if (i < 0 && dir < 0) i = 0;
   const next=(i + dir + order.length) % order.length;
   store.setSetting('effect', order[next].id);
-  if (order===picks) toPage(Math.floor(next/pageSize));
+  if (picks.length) toPage(Math.floor(picks.indexOf(order[next])/pageSize));
 }
 
 app.addEventListener('click', async (e) => {
