@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <lwip/sockets.h>
 
+#include "loopwatch.h"
 #include "net.h"
 #include "pacer.h"
 #include "state.h"
@@ -36,6 +37,7 @@ static void open() {
 }
 
 static void changed(bool on) {
+  loopwatch::watch(on);
   state::lock();
   state::me.streaming = on;
   state::unlock();
@@ -92,6 +94,7 @@ void json(JsonObject o) {
   o["worst"] = pacer.worst;
   o["away"] = longestAway;
   o["stalls"] = stalls;
+  loopwatch::heldJson(o["held"].to<JsonObject>());
   o["max"] = frames::MAX_PIXELS;     // longest frame taken; more than 487 pixels come in parts
 }
 

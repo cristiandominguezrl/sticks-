@@ -57,9 +57,9 @@ static float rate_ = 0;                         // strip updates a second, measu
 // A frame is drawn for the moment the strip will show it (see loop()).
 static int64_t sentAt = 0;
 static float periodUs = 32000, sendUs = 30500;
-static void send() {
+static void send(bool background = false) {
   sentCount++;
-  if (!sender || !longStick) { transmit(); return; }   // a short stick is sent as it always was
+  if (!sender || !(longStick || background)) { transmit(); return; }   // a short stick is sent as it always was
   int64_t us = esp_timer_get_time();
   if (sentAt && us - sentAt < 100000) periodUs += ((float)(us - sentAt) - periodUs) * 0.1f;
   sentAt = us;
@@ -898,7 +898,9 @@ static bool showStream(uint32_t now, bool updating) {
   }
   probe_[0] = sr / count / 255; probe_[1] = sg / count / 255; probe_[2] = sb / count / 255; probe_[3] = top / 255; probe_[4] = limit;
   if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
-  send();
+  // In the background on every stick: only six packets wait at the port, so the loop has to be back
+  // there soon. A stick of 597 LEDs would stand still for 18 ms here.
+  send(true);
   stripDark = false;
   return true;
 }

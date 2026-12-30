@@ -1012,8 +1012,15 @@ void loop() {
     dns.processNextRequest(); lookFromSetup(millis()); return;
   }
 
+  static uint32_t rssiAt = 0;
+  if (!rssiAt || millis() - rssiAt >= 1000) {       // asks the radio, which can take a moment: once a second, and without the lock
+    rssiAt = millis() | 1;
+    const int8_t rssi = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;   // not while it scans
+    state::lock();
+    state::me.rssi = rssi;
+    state::unlock();
+  }
   state::lock();
-  state::me.rssi = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;   // asks the radio: not while it scans
   state::me.uptime = millis() / 1000;
   state::unlock();
   if (current == HOSTING) dns.processNextRequest();

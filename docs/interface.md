@@ -864,7 +864,8 @@ wait, in 16 kB: five on a stick of 1,018 LEDs. A frame lost on the way stays los
 and `stream.worst` is how far the latest one was behind the quickest trip, in ms: a hold of that
 length would have caught them all. `stream.away` is the longest the stick's main loop went without
 looking for frames, in ms, and `stream.stalls` how often that was 40 ms or more: high numbers mean
-the stick was held up, low ones with many `dropped` mean the Wi-Fi delivered in bunches.
+the stick was held up, low ones with many `dropped` mean the Wi-Fi delivered in bunches. `stream.held` says which parts of the loop took the time in those
+slow passes, in ms.
 
 `supply` in [State](#top-level) is the stick's power supply limit in mA (0.9.4 and later), so a
 sender can work out how bright a frame may be. `stream.max` is the longest frame the stick takes.
