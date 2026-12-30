@@ -123,10 +123,31 @@ void arm() {
   esp_task_wdt_add(nullptr);
 }
 
-void at(Stage s) { stage = s; }
+// Where the slow passes of the loop spend their time, while frames from a computer play.
+static bool watching = false;
+static uint32_t since = 0, passAt = 0, took[STAGES], held[STAGES];   // microseconds, and held in milliseconds
+void at(Stage s) {
+  if (watching) { const uint32_t us = micros(); if (stage < STAGES) took[stage] += us - since; since = us; }
+  stage = s;
+}
+void watch(bool on) {
+  if (on == watching) return;
+  if (on) { memset(held, 0, sizeof(held)); memset(took, 0, sizeof(took)); since = passAt = micros(); }
+  watching = on;
+}
+static void passDone() {
+  const uint32_t us = micros();
+  if (stage < STAGES) took[stage] += us - since;
+  since = us;
+  if (us - passAt >= SLOW_MS * 1000) for (int i = 0; i < STAGES; i++) held[i] += (took[i] + 500) / 1000;
+  memset(took, 0, sizeof(took));
+  passAt = us;
+}
+void heldJson(JsonObject o) { for (int i = 0; i < STAGES; i++) if (held[i]) o[NAMES[i]] = held[i]; }
 
 void alive() {
   esp_task_wdt_reset();
+  if (watching) passDone();
 #ifdef STICK_HANG_TEST
   // Only in a build made to try the watchdog: 100 seconds after the first start the loop stops in
   // "audio", once. The stick must restart by itself about HANG_S later and say so in /api/system.

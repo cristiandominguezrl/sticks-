@@ -90,6 +90,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `link` | object | How the link to the router has held since the start: `drops`, the Wi-Fi driver's `reason` for the last one, `radioStarts` (radio started afresh to get back) and `offMs` (how long the last loss took) |
 | `log` | object | This stick's logbook, kept through restarts and updates: `on` and `lit` (seconds powered and seconds showing light, over its whole life), `fx`, `song`, `game` and `desk` (the lit seconds, by what was showing), `starts` (how many times it started, by cause: `power`, `restart`, `crash`, `brownout`, `other`) and `last` (the cause of this start). See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
 | `draw_ms` | number | How long this stick takes to work out one frame, in milliseconds, smoothed. Firmware 0.9.8 and later |
+| `wire` | text | How the strip is sent: `dma` in one memory transfer, or `rmt` the older way, used only if the transfer fails. Firmware 0.9.51 and later |
 | `stream` | object | Live frames on this stick: `{ "on", "frames", "dropped", "bad", "seq", "ago", "max" }`. See [Live frames](#live-frames). Firmware 0.9.1 and later |
 | `dmx` | object | A lighting desk on this stick: `{ "state", "protocol", "universe", "address", "mode", "packets", "others", "bad", "polls", "ago", "channels" }`. See [Lighting desks](#lighting-desks). Firmware 0.9.13-dmx and later |
 | `clock` | object | Living Day uses `known`, `now`, `source`, `zone`, `rule`, `minutes`, `day`, `wake` and `bed`. Wake and bed times use minutes from midnight, or `null` for the defaults. `known` is `true` when it has both the time and a time zone; `now` is seconds since 1970 or `null`; `source` is `"internet"`, `"phone"` or `"none"`; `minutes` is minutes since local midnight or `null`. Set with the `clock` command. From 0.9.15 |
@@ -97,7 +98,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `live` | object | The show made from the microphone, for checking it from outside: whether this stick is listening, the tempo it hears and how sure it is, and the effect it has chosen. From 0.9.21. From 0.9.49 also `family`, `look`, `size` (0 small to 3 a landing), `scene` (0 still, 1 no kick, 2 a kick), `phrase`, and the counts of `kicks`, `claps` and `hats` this stick has drawn from |
 | `game` | object | [Games on the sticks](#games-on-the-sticks): `{ "on", "host", "lanes", "sent", "ago", "shared", "learned", "records" }`. `on` is `true` while a game has this stick, `host` while this stick runs one; `records` holds the house record of each board. From 0.9.28 |
 | `games` | string | The address of a games program on a computer, while one is on. See `POST /api/games`. From 0.9.22 |
-| `mic` | object | The microphone, for checking it from outside: `status` (`off`, `on`, `failed`, `skipped`), loudness now and at its peak, the usual level, and the tempo heard |
+| `mic` | object | The microphone, for checking it from outside: `status` (`off`, `on`, `failed`, `skipped`), loudness now and at its peak, the usual level, and the tempo heard. From 0.9.51 also `lost`, the pieces of sound (8 ms each) missed since the start, and `gap`, the longest wait between two readings of the microphone since this was last asked, in milliseconds |
 | `build` | string | Which copy of the app this stick serves. The app reloads itself when it changes |
 
 ### Scene
@@ -842,6 +843,29 @@ Tested on a computer, not yet run on a board.
 - A stick takes both kinds of packet, whatever its length.
 - Sending 1,018 pixels to the strip takes about 31 ms, so a long stick shows at most about 32
   frames a second; of the frames that arrive in between, the newest is shown.
+
+### An even pace
+
+Not in a released firmware yet. Over a busy Wi-Fi some frames come late, and then two or three at
+once. A sender can ask the stick to hold each frame and show it at the pace it was sent:
+
+- Look for `stream.hold` in `/api/system`: the longest hold in ms (280). Without it the stick shows
+  frames as they come, and ignores the two fields below.
+- Bits 1 to 3 of byte 6 (flags): the hold, in steps of 40 ms. 0 shows a frame as it comes.
+- Byte 7: the sender's clock when it sent the frame, in steps of 4 ms, the low 8 bits. The same
+  in all parts of a frame.
+
+The stick shows a frame at the time it was sent, plus the quickest trip over the Wi-Fi seen lately,
+plus the hold. So the sender draws each frame that much ahead of the music, and asks for the same
+hold on every stick of the show; if one stick does not have `stream.hold`, on none. Up to 8 frames
+wait, in 16 kB: five on a stick of 1,018 LEDs. A frame lost on the way stays lost.
+
+`stream.late` counts frames that came after their time, `stream.skipped` held frames never shown,
+and `stream.worst` is how far the latest one was behind the quickest trip, in ms: a hold of that
+length would have caught them all. `stream.away` is the longest the stick's main loop went without
+looking for frames, in ms, and `stream.stalls` how often that was 40 ms or more: high numbers mean
+the stick was held up, low ones with many `dropped` mean the Wi-Fi delivered in bunches. `stream.held` says which parts of the loop took the time in those
+slow passes, in ms.
 
 `supply` in [State](#top-level) is the stick's power supply limit in mA (0.9.4 and later), so a
 sender can work out how bright a frame may be. `stream.max` is the longest frame the stick takes.

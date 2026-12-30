@@ -32,6 +32,9 @@ void begin();                 // in setup(), after fleet::begin(): reads the not
 void arm();                   // at the end of setup(): from here the loop has to report in
 void at(Stage s);             // the loop is about to run this part
 void alive();                 // once every pass of the loop
+void watch(bool on);          // while a computer's frames play: notes which parts hold up the slow passes
+void heldJson(JsonObject o);  // {"net": 812, "lights": 95}: ms each part took in passes of SLOW_MS or more
+const uint32_t SLOW_MS = 40;
 void json(JsonObject o);      // {"at": "lights", "count": 2}, for /api/system; empty when it never happened
 
 }  // namespace loopwatch

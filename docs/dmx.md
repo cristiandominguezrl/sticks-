@@ -15,7 +15,7 @@ with Art-Net or sACN.
 
 ## Where this stands
 
-DMX has been in the firmware since 0.9.14, and is in the current version, 0.9.50.
+DMX has been in the firmware since 0.9.14, and is in the current version, 0.9.51.
 
 - Art-Net and sACN have been received by three sticks, on a router and with no router, from a test
   script that sends what a desk sends. The results are [below](#test-results).

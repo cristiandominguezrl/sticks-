@@ -20,5 +20,7 @@ float sure();           // how strongly the last four seconds repeat at that tem
 float standOut();       // most a sound stood out from the usual level since last asked (a beat needs 1.5)
 float channelLevel(int c);   // loudness on each of the two I2S channels
 uint32_t blocksRead();
+uint32_t blocksLost();      // about how many blocks were lost because the loop came back too late
+uint32_t longestGapMs();    // the longest time between two looks at the microphone since last asked
 
 }  // namespace audio

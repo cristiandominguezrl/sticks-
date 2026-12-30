@@ -11,17 +11,21 @@
 namespace frames {
 
 const uint16_t PORT = 4878;
-const size_t HEADER = 10;              // "SKF1", sequence (2), flags, reserved, pixel count (2)
-const size_t PART_HEADER = 12;         // "SKF2", sequence (2), flags, reserved, pixels in the frame (2), first pixel of this part (2)
+const size_t HEADER = 10;              // "SKF1", sequence (2), flags, send time, pixel count (2)
+const size_t PART_HEADER = 12;         // "SKF2", sequence (2), flags, send time, pixels in the frame (2), first pixel of this part (2)
 const uint16_t MAX_PIXELS = 1200;      // the longest frame a stick takes
 const int MAX_PARTS = 8;               // a frame may come in this many parts at most
 const uint8_t LAST_FRAME = 0x01;       // flags bit 0: the stream ends with this packet
+const uint8_t HOLD_BITS = 0x0E;        // flags bits 1 to 3: hold the frame this many times 40 ms (src/pacer.h)
+inline uint32_t holdMs(uint8_t flags) { return ((flags & HOLD_BITS) >> 1) * 40; }
+const uint32_t MOST_HOLD_MS = 280;
 const uint32_t ANY_SEQUENCE_MS = 500;  // after this long without a frame, any sequence number is taken
 const uint32_t END_MS = 1500;          // after this long without a frame, the stick goes back to its scene
 
 struct Packet {
   uint16_t seq = 0;
   uint8_t flags = 0;
+  uint8_t sent = 0;                    // the sender's clock when it was sent, in steps of 4 ms; read only with a hold
   uint16_t n = 0;                      // pixels in the packet
   const uint8_t* rgb = nullptr;        // n * 3 bytes, pixel 0 at the floor end, already gamma-encoded
 };
@@ -35,6 +39,7 @@ bool parse(const uint8_t* data, size_t len, Packet* out);
 struct Part {
   uint16_t seq = 0;
   uint8_t flags = 0;
+  uint8_t sent = 0;
   uint16_t total = 0;                  // pixels in the whole frame
   uint16_t offset = 0;                 // first pixel of this part
   uint16_t n = 0;                      // pixels in this part
@@ -67,6 +72,8 @@ class Receiver {
   // The newest frame since the last call, or false if none came. The pointer stays valid until
   // the next offer().
   bool takeFresh(Packet* out);
+  uint8_t newestFlags() const { return packet_.flags; }
+  void putBack() { fresh_ = active_; }  // the frame just taken is to be shown after all
   bool startedSince() { bool v = started_; started_ = false; return v; }   // stream mode began since asked
   bool endedSince() { bool v = ended_; ended_ = false; return v; }         // and ended since asked
 
@@ -80,7 +87,7 @@ class Receiver {
  private:
   void start();
   Result offerPart(const uint8_t* data, size_t len, uint32_t now);
-  void take(uint16_t seq, uint8_t flags, uint16_t n);
+  void take(uint16_t seq, uint8_t flags, uint8_t sent, uint16_t n);
   bool active_ = false, have_ = false, fresh_ = false, started_ = false, ended_ = false;
   uint16_t seq_ = 0;
   uint32_t at_ = 0;                    // when the last frame was taken
@@ -89,7 +96,7 @@ class Receiver {
   // the frame being put together from parts
   bool building_ = false;
   uint16_t buildSeq_ = 0, buildTotal_ = 0, buildGot_ = 0;
-  uint8_t buildFlags_ = 0;
+  uint8_t buildFlags_ = 0, buildSent_ = 0;
   int buildParts_ = 0;
   uint16_t buildOffsets_[MAX_PARTS];
   uint8_t build_[3 * MAX_PIXELS];

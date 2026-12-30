@@ -57,9 +57,9 @@ static float rate_ = 0;                         // strip updates a second, measu
 // A frame is drawn for the moment the strip will show it (see loop()).
 static int64_t sentAt = 0;
 static float periodUs = 32000, sendUs = 30500;
-static void send() {
+static void send(bool background = false) {
   sentCount++;
-  if (!sender || !longStick) { transmit(); return; }   // a short stick is sent as it always was
+  if (!sender || !(longStick || background)) { transmit(); return; }   // a short stick is sent as it always was
   int64_t us = esp_timer_get_time();
   if (sentAt && us - sentAt < 100000) periodUs += ((float)(us - sentAt) - periodUs) * 0.1f;
   sentAt = us;
@@ -98,6 +98,8 @@ static pearl::Transfer readTransfer() {
   return s;
 }
 static pearlwire::Output updateOutput;
+static volatile bool wireOld = false;           // the memory transfer failed: strip.show() sends the strip
+bool steadyWire() { return !wireOld; }
 static uint32_t session = 0;
 static std::atomic<uint32_t> updateFrames{0}, updateErrors{0};
 static void transmit() {
@@ -113,6 +115,17 @@ static void transmit() {
     if (updateOutput.send(strip.getPixels(),strip.numPixels())) ++updateFrames;
     else ++updateErrors;
     return;
+  }
+  // The whole strip goes out in one memory transfer. strip.show() refills a small buffer every 40
+  // microseconds from an interrupt, and one that comes late (the radio, a write to flash) sends
+  // wrong colours down the rest of the strip. Should the transfer fail, the strip is sent the old
+  // way until the count changes.
+  static size_t sentLeds = 0;
+  const size_t leds = strip.numPixels();
+  if (sentLeds != leds) { updateOutput.release(); sentLeds = leds; wireOld = false; }
+  if (!wireOld) {
+    if (updateOutput.send(strip.getPixels(), leds)) return;
+    wireOld = true;
   }
   if (updateOutput.release()) strip.show();
 }
@@ -885,7 +898,9 @@ static bool showStream(uint32_t now, bool updating) {
   }
   probe_[0] = sr / count / 255; probe_[1] = sg / count / 255; probe_[2] = sb / count / 255; probe_[3] = top / 255; probe_[4] = limit;
   if (probe_[0] + probe_[1] + probe_[2] > peakSum_) { peakSum_ = probe_[0] + probe_[1] + probe_[2]; memcpy(peak_, probe_, sizeof(peak_)); }
-  send();
+  // In the background on every stick: only six packets wait at the port, so the loop has to be back
+  // there soon. A stick of 597 LEDs would stand still for 18 ms here.
+  send(true);
   stripDark = false;
   return true;
 }
