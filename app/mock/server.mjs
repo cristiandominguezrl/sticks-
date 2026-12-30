@@ -33,7 +33,7 @@ const FAR = arg('far', '');
 const COUNT = Number(arg('sticks', 10));
 const MISSING = String(arg('missing', '7')).split(',').map(Number).filter(Boolean);
 const SLOW = String(arg('slow', '9')).split(',').map(Number).filter(Boolean);
-const LATEST = '0.3.1';
+const LATEST = String(arg('fw', '0.9.51'));   // --fw 0.9.47: sticks on older firmware
 // --update 0.9.42 simulates a new release without contacting a real controller or the feed.
 const OFFER = arg('update', LATEST);
 const LIMIT = 32;   // sticks on one network (firmware/src/model.h, MAX_STICKS); --sticks 34 shows the two left out
