@@ -13,6 +13,10 @@ namespace stream {
 static frames::Receiver rx;
 static frames::Pacer pacer;                      // frames that wait for their time, if the sender asks for it
 static int sock = -1;
+// How long the main loop stayed away from the port while frames came: tells a stick that is held up
+// from a Wi-Fi that delivers in bunches. Counted from the start of the latest stream.
+static const uint32_t STALL_MS = 40;             // a frame's time at 25 a second
+static uint32_t lookedAt = 0, longestAway = 0, stalls = 0;
 // Without IP reassembly on the ESP32, one Wi-Fi packet (1472 bytes of UDP) is the largest that
 // arrives: a whole frame of up to 487 pixels ("SKF1"), or one part of a longer frame ("SKF2").
 // The buffer is larger so a longer packet is read whole and then refused by its length.
@@ -45,13 +49,19 @@ void poll(uint32_t now) {
     open();
     if (sock < 0) return;
   }
+  if (rx.active() && lookedAt) {
+    const uint32_t away = now - lookedAt;
+    if (away > longestAway) longestAway = away;
+    if (away >= STALL_MS) stalls++;
+  }
+  lookedAt = now;
   // everything waiting is read now; only the newest frame is kept
   for (int turn = 0; turn < 16; turn++) {
     int n = recv(sock, packet, sizeof(packet), MSG_DONTWAIT);
     if (n < 0) break;
     const bool was = rx.active();
     if (rx.offer(packet, (size_t)n, now) != frames::Receiver::SHOWN) continue;
-    if (!was) pacer.count();
+    if (!was) { pacer.count(); longestAway = stalls = 0; }
     frames::Packet p;
     if (!frames::holdMs(rx.newestFlags())) { pacer.end(); continue; }   // a sender that does not ask: as it comes
     if (!rx.takeFresh(&p)) continue;
@@ -80,6 +90,8 @@ void json(JsonObject o) {
   o["skipped"] = pacer.skipped;
   o["late"] = pacer.tooLate;
   o["worst"] = pacer.worst;
+  o["away"] = longestAway;
+  o["stalls"] = stalls;
   o["max"] = frames::MAX_PIXELS;     // longest frame taken; more than 487 pixels come in parts
 }
 
