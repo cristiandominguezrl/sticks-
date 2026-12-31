@@ -1,5 +1,5 @@
 // The launch page: visits to sticks.party, the short links, taps on the App Store button and new
-// accounts, day by day (go.js on the server). Days are Pacific, wherever this is read.
+// accounts and app downloads, day by day (go.js on the server). Days are Pacific, wherever this is read.
 import { el, plot, rank } from './charts.js';
 import { clock, count, dayMonth, month, weekday } from './words.js';
 import { RANGES as ALL, say } from './data.js';
@@ -21,7 +21,7 @@ const tile = (label, value, note) => el('div', { class: 'tile' }, el('span', { c
   el('div', { class: 'tile-foot' }, el('span', { class: 'delta flat', text: note || '' })));
 
 function draw() {
-  const { places, counted, visits, accounts } = data, sum = (rows, k = 'n') => rows.reduce((t, r) => t + r[k], 0);
+  const { places, counted, visits, accounts, downloads } = data, sum = (rows, k = 'n') => rows.reduce((t, r) => t + r[k], 0);
   const days = [];
   for (let t = noon(data.first); t <= noon(data.today); t += DAY) days.push(new Date(t).toISOString().slice(0, 10));
   const step = days.length > 100 ? 7 : 1, bars = [];
@@ -35,10 +35,13 @@ function draw() {
   const made = accounts.state === 'on' ? accounts.days : [], fresh = made.filter((r) => r.day >= data.first);
   const on = visits.state === 'on', since = on && visits.since > data.from ? `since ${dayMonth.format(new Date(visits.since * 1000))}` : `last ${range.words}`;
 
-  const kpis = el('section', { class: 'kpis four', 'aria-label': 'Key numbers' },
+  const apple = downloads.state === 'on', got = apple ? downloads.days : [];
+  const through = apple && downloads.through ? `through ${dayMonth.format(new Date(`${downloads.through}T12:00:00`))}` : "Apple's first report is on its way";
+  const kpis = el('section', { class: 'kpis five', 'aria-label': 'Key numbers' },
     tile('Visits', on ? count(sum(visits.days, 'visits')) : '–', on ? `${count(sum(visits.days, 'views'))} pages seen, ${since}` : NEEDS[visits.state]),
     tile('Came by a short link', count(sum(home) + sum(direct)), direct.length ? `${count(sum(direct))} straight to the App Store` : `last ${range.words}`),
     tile('App Store button taps', count(sum(taps)), `last ${range.words}`),
+    tile('App downloads', apple && downloads.through ? count(sum(got)) : '–', apple ? through : NEEDS[downloads.state]),
     tile('New accounts', accounts.state === 'on' ? count(sum(fresh)) : '–', accounts.state === 'on' ? `${count(sum(made))} in all` : NEEDS[accounts.state]));
 
   const chart = el('div', { class: 'chart' });
@@ -65,21 +68,22 @@ function draw() {
     el('div', { class: 'addplace' }, name, el('button', { class: 'btn', text: 'Add a place', onclick: addIt }))], 8);
 
   const ranked = (rows, say2) => (on ? rows.length ? rank(rows.slice(0, 8).map((r) => ({ name: say2(r.name), value: r.n })), { format: count }) : empty('Nothing yet.') : empty(NEEDS[visits.state]));
-  $('#board').replaceChildren(kpis, el('div', { class: 'grid' },
+  $('#board').replaceChildren(kpis, el('div', { class: 'grid' }, ...[
     card('Day by day', step > 1 ? 'each week' : 'days in Pacific time', chart, 12),
     links,
     card('Where visits come from', since, ranked(on ? visits.sources : [], (n) => n || 'Direct or not said')),
     card('Pages', since, ranked(on ? visits.pages : [], (n) => (n === '/' ? 'Home' : n))),
     card('Countries', since, ranked(on ? visits.countries : [], country)),
-    card('App downloads', "not connected yet", [el('p', { text: 'Apple has them, one to two days late.' }), el('p', {}, el('a', { class: 'btn', href: 'https://appstoreconnect.apple.com/analytics/app/d30/6851363504/metrics', target: '_blank', rel: 'noopener', text: 'Open App Store Connect' }))]),
-    card('Your own visits', '', [el('p', { text: 'Open this once in each browser you use, and it is no longer counted.' }), el('p', {}, el('a', { class: 'btn', href: 'https://sticks.party/?count=off', target: '_blank', rel: 'noopener', text: "Don't count this browser" }))])));
+    !apple && card('App downloads', NEEDS[downloads.state], [el('p', { text: 'Apple has them, one to two days late.' }), el('p', {}, el('a', { class: 'btn', href: 'https://appstoreconnect.apple.com/analytics/app/d30/6851363504/metrics', target: '_blank', rel: 'noopener', text: 'Open App Store Connect' }))]),
+    card('Your own visits', '', [el('p', { text: 'Open this once in each browser you use, and it is no longer counted.' }), el('p', {}, el('a', { class: 'btn', href: 'https://sticks.party/?count=off', target: '_blank', rel: 'noopener', text: "Don't count this browser" }))])].filter(Boolean)));
 
   const whole = (word) => (v, tick) => (tick ? count(v) : `${count(v)} ${v === 1 ? word : `${word}s`}`);
   const panel = (title, color, values, word) => ({ title, kind: 'bars', height: 110, whole: true, format: whole(word), series: [{ name: title, color, values }] });
-  plot(chart, { label: `Visits, App Store taps and new accounts over the last ${range.words}`, buckets: bars, panels: [
+  plot(chart, { label: `Visits, App Store taps, app downloads and new accounts over the last ${range.words}`, buckets: bars, panels: [
     ...(on ? [panel('Visits', 'var(--lit)', spread(visits.days, 'visits'), 'visit')] : []),
     panel('Came by a short link', 'var(--count)', spread([...home, ...direct]), 'arrival'),
     panel('App Store button taps', 'var(--game)', spread(taps), 'tap'),
+    ...(apple && downloads.through ? [panel('App downloads', 'var(--desk)', spread(got), 'download')] : []),
     ...(accounts.state === 'on' ? [panel('New accounts', 'var(--song)', spread(fresh), 'account')] : []),
   ] });
   for (const b of document.querySelectorAll('#ranges button')) b.setAttribute('aria-pressed', String(b.dataset.key === range.key));

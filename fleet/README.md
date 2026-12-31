@@ -240,7 +240,8 @@ that is on around the clock checks in 48 times a day.
 ## The launch page
 
 `/launch.html` shows visits to sticks.party, the short links (`sticks.party/go/<place>`), taps on the
-site's App Store button and new accounts, day by day (`go.js`). The links and taps need nothing more than the two
-tables at the end of `schema.sql`. Visits need the secrets `CF_ACCOUNT` and `CF_ANALYTICS_TOKEN` (Account Analytics: Read) and
+site's App Store button, app downloads and new accounts, day by day (`go.js`). The links and taps need nothing more than the two
+`go_` tables at the end of `schema.sql`. Visits need the secrets `CF_ACCOUNT` and `CF_ANALYTICS_TOKEN` (Account Analytics: Read) and
 `COUNT_SINCE`; accounts need `accounts-count.sql` run in the accounts database and the secret
-`ACCOUNTS_COUNT_KEY`. Without them those parts say they need a key. Checks: `node fleet/test/go.test.mjs`.
+`ACCOUNTS_COUNT_KEY`. App downloads need
+`APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_ISSUER` and `APPLE_VENDOR` (`apple.js`). Without them those parts say they need a key. Checks: `node fleet/test/go.test.mjs`.

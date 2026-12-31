@@ -267,10 +267,10 @@ details .facts { margin-bottom: 8px; } code { font: 13px ui-monospace, SFMono-Re
 #views a { display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px; text-decoration: none; color: var(--ink-2); }
 #views a:hover { color: var(--ink); } #views a[aria-current] { background: var(--card); color: var(--ink); }
 .c12 { grid-column: 1 / -1; }
-.kpis.four { grid-template-columns: repeat(4, 1fr); }
+.kpis.five { grid-template-columns: repeat(5, 1fr); }
 .golinks td.strong { font-weight: 700; } .golinks td { height: 40px; }
 .addplace { display: flex; flex-wrap: wrap; gap: 10px; }
 .addplace input { flex: 1 1 200px; min-width: 0; min-height: 40px; padding: 7px 12px; border-radius: 10px; border: 1px solid #3a3a43; background: var(--bg); font-size: 16px; }
 a.btn { text-decoration: none; }
-.four .tile-foot > span { white-space: normal; }
-@media (max-width: 760px) { .kpis.four { grid-template-columns: repeat(2, 1fr); } .golinks tr > :nth-child(2) { display: none; } .golinks th { white-space: normal; vertical-align: bottom; } }
+.five .tile-foot > span { white-space: normal; }
+@media (max-width: 760px) { .kpis.five { grid-template-columns: repeat(2, 1fr); } .kpis.five > :first-child { grid-column: 1 / -1; } .golinks tr > :nth-child(2) { display: none; } .golinks th { white-space: normal; vertical-align: bottom; } }

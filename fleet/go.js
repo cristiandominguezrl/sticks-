@@ -7,6 +7,7 @@
 // Kept: how many, per day, place and kind. Nothing about who: no address, no browser, no cookie.
 // The places are in the table go_places, and are added on the dashboard's launch page.
 
+import { downloads } from './apple.js';
 import { bodyUpTo, json } from './wire.js';
 
 const HOME = 'https://sticks.party/', STORE = 'https://apps.apple.com/us/app/sticks-party/id6851363504';
@@ -116,12 +117,12 @@ export async function launch(request, env, url, fetcher = fetch) {
   if (request.method === 'GET') {
     const now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from'));
     const from = asked > now - 400 * 86400 && asked < now ? Math.floor(asked) : now - 7 * 86400;
-    const [places, counted, seen, made] = await Promise.all([
+    const [places, counted, seen, made, got] = await Promise.all([
       db.prepare('SELECT place, label FROM go_places ORDER BY label').all(),
       db.prepare('SELECT day, place, kind, n FROM go_days WHERE day >= ? ORDER BY day').bind(dayOf(from * 1000)).all(),
-      visits(env, from, now, fetcher), accounts(env, fetcher),
+      visits(env, from, now, fetcher), accounts(env, fetcher), downloads(env, dayOf(now * 1000), dayOf(from * 1000), fetcher),
     ]);
-    return json({ now, from, first: dayOf(from * 1000), today: dayOf(now * 1000), places: places.results, counted: counted.results, visits: seen, accounts: made });
+    return json({ now, from, first: dayOf(from * 1000), today: dayOf(now * 1000), places: places.results, counted: counted.results, visits: seen, accounts: made, downloads: got });
   }
   if (request.method === 'POST') {
     // a new place to share in: its short link is made from its name

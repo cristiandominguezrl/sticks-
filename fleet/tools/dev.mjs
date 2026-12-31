@@ -50,9 +50,15 @@ function madeUpLaunch(url) {
       sources: by([['', 48], ['l.threads.com', 24], ['l.instagram.com', 9], ['www.google.com', 5], ['github.com', 2]]), pages: by([['/', 90], ['/build/', 21], ['/prints/', 14], ['/setup/', 9], ['/games/', 6]], 'count'),
       countries: by([['US', 61], ['ES', 14], ['MX', 6], ['DE', 4], ['EE', 3]]) }] } } }));
   }
+  if (url.startsWith('https://api.appstoreconnect.apple.com/v1/salesReports?')) {
+    const day = new URL(url).searchParams.get('filter[reportDate]'), old = Math.round((Date.now() - Date.parse(day)) / 86400e3);
+    if (old < 2) return new Response('{}', { status: 404 });
+    return new Response(new Blob([`Product Type Identifier\tUnits\tApple Identifier\n1\t${(old * 7) % 5}\t6851363504`]).stream().pipeThrough(new CompressionStream('gzip')));
+  }
   if (url === `${accounts}/rest/v1/rpc/launch_accounts`) return new Response(JSON.stringify([{ day: hour(5).slice(0, 10), n: 1 }, { day: hour(1).slice(0, 10), n: 2 }]));
   return null;
 }
+const appleKey = Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])).privateKey)).toString('base64');
 // Notes for the phone stay on this computer: the worker is given a topic, and what it posts there is
 // only counted.
 globalThis.fetch = async (url, ...rest) => madeUpLaunch(String(url)) || madeUpAccounts(String(url), ...rest) ||
@@ -70,6 +76,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 const env = {
   DB: database(), PAGE_HOST: 'localhost', ACCESS_TEAM: 'dev', ACCESS_AUD: 'dev', NTFY_TOPIC: 'kept-on-this-computer',
   CF_ACCOUNT: '0'.repeat(32), CF_ANALYTICS_TOKEN: 'made-up', ACCOUNTS_COUNT_KEY: 'made-up', APPLE_PROVIDER: setting('APPLE_PROVIDER'),
+  ...(process.argv.includes('--no-apple') ? {} : { APPLE_KEY: appleKey, APPLE_KEY_ID: 'dev', APPLE_ISSUER: 'dev', APPLE_VENDOR: 'dev' }),
   ACCOUNTS_URL: accounts, ACCOUNTS_KEY: setting('ACCOUNTS_KEY'),
   LINK_ORIGINS: ['localhost', '127.0.0.1'].flatMap((h) => [8080, 8788, port].map((p) => `http://${h}:${p}`)).join(','),   // the site's pages, on this computer
   ASSETS: {

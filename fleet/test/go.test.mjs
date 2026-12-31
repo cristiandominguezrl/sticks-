@@ -65,5 +65,32 @@ d = await get(keys, async () => new Response('{"errors":[{"message":"no"}]}', { 
 console.error = quiet;
 expect(d.visits.state === 'failed' && d.accounts.state === 'failed' && d.counted.length === 4, 'a service that fails leaves the rest standing');
 
+// Apple's daily reports
+const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const p8 = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', pair.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n')}\n-----END PRIVATE KEY-----\n`;
+const ago = (x) => new Date(Date.parse(`${dayOf(Date.now())}T12:00:00Z`) - x * 86400e3).toISOString().slice(0, 10);
+const apple = { APPLE_KEY: p8, APPLE_KEY_ID: 'KEY', APPLE_ISSUER: 'issuer', APPLE_VENDOR: '9', APPLE_SINCE: ago(6) };
+const line = (id, type, units) => ['APPLE', type, units, id].join('\t');
+const table = ['Provider\tProduct Type Identifier\tUnits\tApple Identifier', line('6851363504', '1', 2), line('6851363504', '1F', 3), line('6851363504', '3F', 5), line('6851363504', '7F', 9), line('42', '1', 7)].join('\n');
+let asked = [], good = true;
+const reports = async (url, o) => {
+  const u = new URL(url), day = u.searchParams.get('filter[reportDate]'), [h, c, s] = o.headers.authorization.slice(7).split('.');
+  asked.push(day);
+  good &&= u.searchParams.get('filter[vendorNumber]') === '9' && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, Buffer.from(s, 'base64url'), new TextEncoder().encode(`${h}.${c}`));
+  const claims = JSON.parse(Buffer.from(c, 'base64url')); good &&= claims.aud === 'appstoreconnect-v1' && claims.exp - claims.iat < 1200;
+  return day === ago(2) ? new Response(new Blob([table]).stream().pipeThrough(new CompressionStream('gzip'))) : new Response('{}', { status: 404 });
+};
+expect((await get({})).downloads.state === 'off', 'without a key the downloads say they need one');
+d = (await get(apple, reports)).downloads;
+expect(good && asked.length === 6, 'every day since the app came out is asked for, signed with the key');
+expect(d.all === 5 && d.through === ago(2), 'only first downloads of this app count, and the page knows how far Apple is');
+expect(!env.DB.sql('SELECT day FROM app_days').some((x) => [ago(1), ago(3)].includes(x.day)) && env.DB.sql('SELECT n FROM app_days WHERE n = 0').length === 3, 'a late report stays open for four days before it counts as none');
+asked = []; await get(apple, reports);
+expect(asked.sort().join() === [ago(3), ago(1)].join(), 'a day that is known is not asked for again');
+env.DB.sql('DELETE FROM app_days'); console.error = () => {};
+d = (await get(apple, async () => new Response('{}', { status: 401 }))).downloads;
+expect(d.state === 'failed' && !env.DB.sql('SELECT day FROM app_days').length, 'a refused key is no answer, never a zero');
+console.error = quiet;
+
 console.log(fails ? `${fails} failed` : 'all good');
 process.exit(fails ? 1 : 0);

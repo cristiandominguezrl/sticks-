@@ -166,3 +166,9 @@ CREATE TABLE IF NOT EXISTS go_days (
   n INTEGER NOT NULL,
   PRIMARY KEY (day, place, kind)
 ) WITHOUT ROWID;
+
+-- First downloads of the app by day, as Apple's daily report has them (apple.js).
+CREATE TABLE IF NOT EXISTS app_days (
+  day TEXT PRIMARY KEY,                      -- 2026-12-31
+  n INTEGER NOT NULL
+) WITHOUT ROWID;

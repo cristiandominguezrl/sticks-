@@ -38,8 +38,10 @@ ACCOUNTS_KEY = "sb_publishable_RYAZM9aq0Kx5PdntJs91-w_8GJwrLJm"
 # number App Store Connect puts in campaign links (pt=).
 COUNT_SINCE = "2026-12-31T18:30:00Z"
 APPLE_PROVIDER = "130060065"
+APPLE_SINCE = "2026-12-25"              # the app was not in the App Store before this day
 # Set on the worker, each optional: CF_ACCOUNT and CF_ANALYTICS_TOKEN (the Cloudflare account and a
-# token with Account Analytics: Read) for the visits, ACCOUNTS_COUNT_KEY (accounts-count.sql) for the new accounts.
+# token with Account Analytics: Read) for the visits, ACCOUNTS_COUNT_KEY (accounts-count.sql) for the new accounts,
+# APPLE_KEY, APPLE_KEY_ID, APPLE_ISSUER and APPLE_VENDOR (apple.js) for the app downloads.
 # Cloudflare Access: the worker also needs ACCESS_TEAM (the team name) and ACCESS_AUD (the page's
 # Application Audience tag). They belong to whoever runs this copy, so they are set on the worker
 # and not written here:
