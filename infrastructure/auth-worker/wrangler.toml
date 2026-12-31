@@ -8,7 +8,8 @@ preview_urls = false
 routes = [{ pattern = "auth.sticks.party", custom_domain = true }]
 
 [vars]
-ALLOWED_ORIGINS = "https://sticks.party,https://www.sticks.party,http://localhost:8788"
+# The two localhost addresses after the site are the Composer on a person's own Mac (8780) and its try-out copy (8785).
+ALLOWED_ORIGINS = "https://sticks.party,https://www.sticks.party,http://localhost:8788,http://localhost:8780,http://localhost:8785"
 # The Services ID at Apple. Not a secret; without it the /apple routes answer 404.
 APPLE_CLIENT_ID = "party.sticks.web"
 
