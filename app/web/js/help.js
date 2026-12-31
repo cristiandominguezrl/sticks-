@@ -2,6 +2,8 @@
 import { light, lightIndex, signalSteps } from './guide.js';
 export { LIGHTS } from './guide.js';
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const tagOf = (id) => String(id || '').slice(-4).toUpperCase();
 // A stick's setup network: "Setup Stick 5", or "Setup new stick 548C" for a stick with no number yet.
 const apOf = (stick) => (stick.num ? `Setup Stick ${stick.num}` : `Setup new stick ${tagOf(stick.id)}`);
