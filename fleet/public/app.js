@@ -222,8 +222,8 @@ function draw() {
     el('div', { class: 'rk rk4 rk-head', 'aria-hidden': 'true' }, el('span', { text: 'Most worn' }), el('span'), el('span', { text: 'Used' }), el('span', { text: 'May last' })),
     rank(worn.slice(0, 5).map(([s, w]) => ({ name: nameOf(s), value: w.used, onclick: () => openStick(s.id),
       end: w.years === null ? '–' : [soon(w) && el('i', { class: 'sign warning', text: SIGNS.warning, 'aria-hidden': 'true' }), lifeShort(w.years)],
-      tip: () => ({ title: nameOf(s), rows: [{ color: 'var(--lit)', name: 'Lit in all', value: hours(w.litS) }, ...(w.perDay === null ? [] : [{ name: `Lit a day, last ${p.words}`, value: hours(w.perDay) }])] }) })), { format: usedWords, color: 'var(--lit)' })), el('div', {},
-    el('p', { class: 'kind' }, 'How long they may last', el('em', { class: 'est', text: 'estimate' }), el('small', { text: paced.length ? `at the pace of the last ${p.words}` : '' })),
+      tip: () => ({ title: nameOf(s), rows: [{ color: 'var(--lit)', name: 'Lit in all', value: hours(w.litS) }, ...(w.perDay === null ? [] : [{ name: `Lit a day, over ${w.days} days`, value: hours(w.perDay) }])] }) })), { format: usedWords, color: 'var(--lit)' })), el('div', {},
+    el('p', { class: 'kind' }, 'How long they may last', el('em', { class: 'est', text: 'estimate' }), el('small', { text: paced.length ? 'at the pace of each stick' : '' })),
     paced.length ? rank(LIVES.map((life, i) => ({ name: life[0], value: paced.filter(([s]) => lifeIn(s, life)).length, onclick: () => show(`life:${i}`) })), { format: count }) : empty(p.hours ? 'Pick 7 days or longer.' : 'Too early to tell.')))
     : empty('No stick has counted its hours yet.'), { wide: 12, tools: worn.length > 5 && el('button', { class: 'ghost', text: 'All sticks', onclick: () => { view.sort = 'wear'; view.down = true; show('all'); } }) });
 

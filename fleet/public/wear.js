@@ -21,14 +21,16 @@ const sum = (a) => a.reduce((t, v) => t + v, 0);
 //            drive           how hard the LEDs ran while lit, on average, as a share of full white
 //            hardest         the part that worked hardest: { zone (0 is the bottom), times } against the average part
 // Estimated: perDay          seconds lit a day, over the time looked at; null when that is too short to tell
+//            days            how many days that pace is told from: fewer than were asked for on a newly linked stick
 //            years           until it has been lit for the rated hours at that pace; Infinity when it is not used
 //            fullS           seconds at full brightness its LEDs' work comes to, with the time before it counted
 //                            taken to have been like the time since
 export function wearOf(s, now) {
   if (!s.last_seen || s.lit_s === null || s.lit_s === undefined) return null;
-  const w = { litS: s.lit_s, onS: s.on_s, used: s.lit_s / RATED_S, counted: 0, levels: null, zones: null, colors: null, drive: null, hardest: null, fullS: null, perDay: null, years: null };
+  const w = { litS: s.lit_s, onS: s.on_s, used: s.lit_s / RATED_S, counted: 0, levels: null, zones: null, colors: null, drive: null, hardest: null, fullS: null, perDay: null, days: null, years: null };
   const from = s.then_at, span = from ? now - from : 0;
   if (span >= ENOUGH_S) {
+    w.days = Math.round(span / DAY);
     w.perDay = Math.max(0, s.lit_s - s.then_lit_s) / (span / DAY);
     w.years = w.perDay > 0 ? Math.max(0, RATED_S - s.lit_s) / w.perDay * DAY / YEAR_S : Infinity;
   }

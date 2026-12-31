@@ -10,7 +10,7 @@ const s = { last_seen: now, on_s: 200 * H, lit_s: 100 * H, then_at: now - 10 * D
 
 let w = wearOf(s, now);
 expect(near(w.used, 100 / RATED_H) && w.onS === 200 * H, 'lit hours count against the rated hours');
-expect(near(w.perDay, 5 * H) && near(w.years, (RATED_H - 100) / 5 / 365.25), 'the pace is the time looked at, and the rest follows from it');
+expect(near(w.perDay, 5 * H) && w.days > 0 && near(w.years, (RATED_H - 100) / 5 / 365.25), 'the pace is the time looked at, and the rest follows from it');
 expect(w.counted === 20 * H && near(w.drive, 0.05), 'the average drive is full-brightness time over the lit time it was counted in');
 expect(near(w.fullS, 5 * H), 'lit time from before the counting is taken to be like the rest');
 expect(w.hardest.zone === 7 && near(w.hardest.times, 4.5), 'the hardest-worked part is found');

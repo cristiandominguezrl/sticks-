@@ -41,7 +41,7 @@ function wearPart(s, p, charts) {
   const w = wear(s);
   if (!w) return null;
   const life = lifeShort(w.years), [n, ...unit] = life ? life.split(' ') : ['–'];
-  const pace = w.years === null ? (p.hours ? 'pick 7 days or longer' : 'too early to tell') : w.perDay >= 60 ? `at ${hours(w.perDay)} a day, as in the last ${p.words}` : `not lit in the last ${p.words}`;
+  const pace = w.years === null ? (p.hours ? 'pick 7 days or longer' : 'too early to tell') : w.perDay >= 60 ? `at ${hours(w.perDay)} a day, over ${w.days} days` : `not lit in ${w.days} days`;
   const used = usedWords(w.used), parts = [];
   parts.push(el('div', { class: 'tiles four' },
     el('div', {}, el('span', { text: 'Powered in all' }), el('b', {}, big(w.onS))),
