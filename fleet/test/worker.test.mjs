@@ -339,7 +339,9 @@ const later = (seconds) => { clock += seconds * 1000; };
   add = added(was, m({ on: 700, lit: 300, starts: { power: 1 } }), now);
   expect(add.on_s === 700 && add.lit_s === 300 && add.power === 0 && add.crash === 0, 'a stick that was wiped starts its counters over');
   add = added(null, m({ on: 90000, lit: 80000, starts: { power: 40 } }, 600), now);
-  expect(add.fresh === 1 && add.sticks === 1 && add.on_s === 600 && add.lit_s === 600 && add.power === 0, 'a first check-in counts this run, not the life before it');
+  expect(add.fresh === 1 && add.sticks === 1 && add.on_s === 600 && add.lit_s === 0 && add.power === 0, 'a first check-in counts this run, and no time lit that may be from the life before it');
+  add = added(null, m({ on: 250000, lit: 108000, fx: 107800, song: 200 }, 54000), now);
+  expect(add.on_s === 3600 && add.lit_s === 0 && add.fx_s === 0 && add.song_s === 0, 'a stick that ran for days before its first check-in does not put them all in one hour');
   add = added({ pubkey: null, last_seen: null, on_s: null }, m({ on: 50 }, 600), now);
   expect(add.fresh === 1 && add.on_s === 50, 'a stick from the inventory checking in for the first time is new too');
 }

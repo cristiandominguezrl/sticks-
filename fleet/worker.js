@@ -112,17 +112,20 @@ const MOVED_KM = 60;                 // a home connection's town wanders between
 // What a check-in adds to its hour's totals: the seconds its counters grew by since the stick's
 // last check-in, and the starts since then. A counter cannot grow faster than the clock, so each is
 // held to the time that passed. A first check-in, or the first after a wipe, has nothing to take
-// away: it counts this run only (`up`), and no starts.
+// away: it counts at most an hour of this run (`up`), and no starts.
 export function added(was, m, now) {
   const l = m.log, s = l.starts, known = !!(was && was.pubkey && was.last_seen);
-  const room = known ? Math.max(0, now - was.last_seen) : m.up;
+  // A first check-in tells of a whole life. At most an hour of being on belongs to this one, and time
+  // lit only when all of it fits: nothing says when the rest was.
+  const room = known ? Math.max(0, now - was.last_seen) : Math.min(m.up, 3600);
   const grew = (latest, before) => Math.max(0, Math.min(known && before !== null && latest >= before ? latest - before : latest, room));
+  const used = (latest, before) => (known || l.lit <= room ? grew(latest, before) : 0);
   const more = (latest, before) => (known && before !== null ? Math.max(0, latest - before) : 0);
   const hour = now - (now % 3600);
   return {
     at: hour, sticks: known && was.last_seen >= hour ? 0 : 1, fresh: was && was.last_seen ? 0 : 1,
-    on_s: grew(l.on, was?.on_s ?? null), lit_s: grew(l.lit, was?.lit_s ?? null), fx_s: grew(l.fx, was?.fx_s ?? null),
-    song_s: grew(l.song, was?.song_s ?? null), game_s: grew(l.game, was?.game_s ?? null), desk_s: grew(l.desk, was?.desk_s ?? null),
+    on_s: grew(l.on, was?.on_s ?? null), lit_s: used(l.lit, was?.lit_s ?? null), fx_s: used(l.fx, was?.fx_s ?? null),
+    song_s: used(l.song, was?.song_s ?? null), game_s: used(l.game, was?.game_s ?? null), desk_s: used(l.desk, was?.desk_s ?? null),
     power: more(s.power, was?.starts_power ?? null), restart: more(s.restart, was?.starts_restart ?? null), crash: more(s.crash, was?.starts_crash ?? null),
     brownout: more(s.brownout, was?.starts_brownout ?? null), other: more(s.other, was?.starts_other ?? null),
   };
