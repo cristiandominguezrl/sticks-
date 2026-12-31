@@ -147,6 +147,14 @@ export function makeDemo(now, { sticks: COUNT = 1000, owners: OWNERS = 700 } = {
 
   // ---------- the server's answers ----------
   const places = [{ id: 'show', name: 'Show', note: null, keeper: null, wants: null }, { id: 'home', name: 'Home wall', note: null, keeper: null, wants: null }, { id: 'bench', name: 'Bench', note: null, keeper: null, wants: null }];
+  // how hard its LEDs worked: some habits of its own again, and nothing from a stick that updates late
+  function worn(s, c, day = Math.floor(now / DAY) * DAY) {
+    const none = !c || s.lag > 20, lit = none ? 0 : c.lit, u = (n) => rnd(s.seed, n, 77), drive = 0.008 + 0.045 * u(1) ** 2, hard = u(2);
+    const spread = [0.55 - 0.45 * hard, 0.3, 0.1 + 0.2 * hard, 0.04 + 0.15 * hard, 0.01 + 0.1 * hard], v = (n) => (none ? null : Math.round(n));
+    return { wear_day: v(day), wear_on_s: v(c ? c.on : 0), wear_lit_s: v(lit), wear_red_s: v(lit * drive * (0.7 + u(3))), wear_green_s: v(lit * drive * (0.3 + u(4))), wear_blue_s: v(lit * drive * (0.7 + u(5))),
+      wear_zones: none ? null : JSON.stringify(Array.from({ length: 8 }, (_, z) => Math.round(lit * drive * (1 + 0.35 * u(6) * Math.cos(z / 7 * Math.PI) + 0.1 * u(10 + z))))),
+      wear_levels: none ? null : JSON.stringify(spread.map((x) => Math.round(lit * x))) };
+  }
   function row(s, from, before) {
     const c = counters(s, now), a = counters(s, Math.max(from, s.first ?? from)), b = counters(s, Math.max(before, s.first ?? before)), st = state(s);
     const seen = st.last_seen !== null;
@@ -162,6 +170,7 @@ export function makeDemo(now, { sticks: COUNT = 1000, owners: OWNERS = 700 } = {
       owner: s.first && s.owner ? s.owner : null, owner_email: null, linked_at: s.first && s.owner ? s.first : null, shares: s.first && s.owner ? 1 : null, linked_slot: null,
       then_at: seen ? lastAt(s, from) : null, then_on_s: seen ? a.on : null, then_lit_s: seen ? a.lit : null, then_fx_s: seen ? a.fx : null, then_song_s: seen ? a.song : null,
       then_game_s: seen ? a.game : null, then_desk_s: seen ? a.desk : null, then_unplanned: seen ? a.bad : null,
+      ...worn(s, seen ? c : null),
       before_at: seen ? lastAt(s, before) : null, before_on_s: seen ? b.on : null, before_lit_s: seen ? b.lit : null, before_unplanned: seen ? b.bad : null,
     };
   }
@@ -229,14 +238,18 @@ export function makeDemo(now, { sticks: COUNT = 1000, owners: OWNERS = 700 } = {
         days.set(day, { ...d, ...c, day, checkins: d.checkins + 1, rssi_low: Math.min(d.rssi_low || 0, c.rssi), heap_min: Math.min(d.heap_min, c.heap_min) });
       }
     }
-    const before = counters(s, from), events = [];
+    const before = counters(s, from), events = [], wear = [];
+    for (let d = Math.floor(from / DAY) * DAY; d < now; d += DAY) {
+      const w = worn(s, s.first && s.first < d + DAY ? counters(s, Math.min(now, d + DAY)) : null, d);
+      if (w.wear_day !== null) wear.push(Object.fromEntries(Object.entries(w).map(([k, v]) => [k.slice(5), v])));
+    }
     if (s.first) events.push({ at: s.first, kind: 'first', detail: versionAt(s, s.born) });
     VERSIONS.forEach(([v, out], k) => { const day = out - s.lag; if (s.lag !== Infinity && k < VERSIONS.length - 1 && day < s.born && day >= (s.dead ?? 0)) events.push({ at: now - day * DAY, kind: 'firmware', detail: `${VERSIONS[k + 1][0]} to ${v}` }); });
     for (const e of s.eves) { if (e.crash) events.push({ at: e.t0 + 60, kind: 'crash', detail: '1' }); if (e.sag) events.push({ at: e.t0 + 60, kind: 'brownout', detail: '1' }); }
     events.sort((x, y) => y.at - x.at);
     return { now, from, single, tz, stick: { ...full, confirmed: !!full.confirmed, has_key: !!full.has_key, release: full.release === null ? null : !!full.release, tz: null, built: null, note: s.mine ? null : 'Made up.', parts: [], history: [] },
       base: s.first && s.first < from ? { at: from - 1, on_s: before.on, lit_s: before.lit, fx_s: before.fx, song_s: before.song, game_s: before.game, desk_s: before.desk, starts: before.starts, unplanned: before.bad } : null,
-      checkins: checkins.reverse().slice(0, 1600), days: from < single ? [...days.values()].sort((x, y) => x.day - y.day) : null, events: events.slice(0, 100) };
+      checkins: checkins.reverse().slice(0, 1600), days: from < single ? [...days.values()].sort((x, y) => x.day - y.day) : null, events: events.slice(0, 100), wear };
   }
 
   // the page asks by address, as it asks the server

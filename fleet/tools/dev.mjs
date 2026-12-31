@@ -111,7 +111,8 @@ if (!own && !args.includes('--empty')) {
   for (const [id, from, to, lit, slot, leds] of plan) {
     const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
     sticks.push({ id, from, to, lit, slot, leds, priv: keys.privateKey, key: b64(new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey)).slice(1)),
-      seq: 0, up: 0, wasOn: false, log: { on: 0, lit: 0, fx: 0, song: 0, game: 0, desk: 0, starts: { power: 0, restart: 0, crash: 0, brownout: 0, other: 0 }, last: 'power' } });
+      seq: 0, up: 0, wasOn: false, log: { on: 0, lit: 0, fx: 0, song: 0, game: 0, desk: 0, starts: { power: 0, restart: 0, crash: 0, brownout: 0, other: 0 }, last: 'power',
+        ...(slot === 7 ? {} : { full: [0, 0, 0], zones: new Array(8).fill(0), levels: new Array(5).fill(0) }) } });    // Stick 07 is on firmware that does not count its wear
   }
   const end = realNow - 10 * 60e3;
   const shift = args.includes('--evening') ? (21.25 * 3600e3 - ((realNow - 8 * 3600e3) % 86400e3) + 86400e3) % 86400e3 : 0;
@@ -131,6 +132,12 @@ if (!own && !args.includes('--empty')) {
       s.wasOn = true;
       const litS = Math.round(STEP * s.lit), song = s.from === 17 && h === 20 && first ? 900 : 0, game = s.from === 17 && h === 21 && first ? 600 : 0;
       s.up += STEP; s.log.on += STEP; s.log.lit += litS; s.log.song += song; s.log.game += game; s.log.fx += litS - song - game;
+      if (s.log.full) {
+        const drive = 0.012 + 0.004 * s.slot;                                    // of full white, on average
+        [1.3, 0.5, 1.2].forEach((c, i) => { s.log.full[i] += Math.round(litS * drive * c); });
+        [1.25, 1.1, 1, 0.95, 0.9, 0.9, 0.95, 0.95].forEach((z, i) => { s.log.zones[i] += Math.round(litS * drive * z); });
+        [0.35, 0.4, 0.17, 0.06, 0.02].forEach((v, i) => { s.log.levels[i] += Math.round(litS * v); });
+      }
       const body = JSON.stringify({ v: 1, id: s.id, seq: ++s.seq, fw: day < 6 ? '0.9.42' : '0.9.43', slot: s.slot, group: s.from === 16 ? 'porch' : s.from === 0 ? 'hall' : 'main', leds: s.leds,
         channel: 'stable', release: true, up: s.up, rssi: -48 - (s.slot * 7) % 30, heap: 80000 - s.slot * 500, heapMin: 46000 - s.slot * 300, log: s.log });
       const sig = b64(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, s.priv, new TextEncoder().encode(body))));

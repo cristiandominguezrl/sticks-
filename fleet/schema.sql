@@ -134,3 +134,16 @@ CREATE TABLE IF NOT EXISTS links (
   ticket INTEGER NOT NULL                    -- that ticket's number; the next must be higher
 );
 CREATE INDEX IF NOT EXISTS links_person ON links (person);
+
+-- How hard each stick's LEDs have worked (firmware 0.9.52 and later say so): its counters as they
+-- stood at its last check-in of each day (days of UTC), over its whole life. The newest row is where
+-- it stands now, and the rows before it say how fast it gets there.
+CREATE TABLE IF NOT EXISTS wear (
+  stick TEXT NOT NULL,
+  day INTEGER NOT NULL,                      -- the day's first second
+  on_s INTEGER NOT NULL, lit_s INTEGER NOT NULL,
+  red_s INTEGER NOT NULL, green_s INTEGER NOT NULL, blue_s INTEGER NOT NULL,   -- seconds at full brightness each colour's work comes to
+  zones TEXT NOT NULL,                       -- the same for eight equal parts of the strip, bottom first: JSON list
+  levels TEXT NOT NULL,                      -- seconds lit, by how hard: under 10, 25, 50, 75 percent of what the supply allows, and above: JSON list
+  PRIMARY KEY (stick, day)
+) WITHOUT ROWID;

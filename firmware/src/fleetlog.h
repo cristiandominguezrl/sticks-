@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 namespace fleet {
@@ -21,6 +22,40 @@ inline const char* startName(uint8_t s) {
   return s < STARTS ? NAMES[s] : "other";
 }
 
+// How hard the LEDs work, for judging their wear. WS2812B LEDs are dimmed by switching them on and
+// off quickly, so a second at a quarter of full counts as a quarter of a second at full.
+const int ZONES = 8;                // the strip in eight equal parts, the bottom one first
+const int LEVELS = 5;               // lit time by how much of the most its supply allows the stick drew
+inline int levelOf(float power) { return power < .1f ? 0 : power < .25f ? 1 : power < .5f ? 2 : power < .75f ? 3 : 4; }
+
+// What the strip was sent at one moment. Every value is a share of full, from 0 to 1.
+struct Drive {
+  float rgb[3] = {};                // each colour, over the whole strip
+  float zone[ZONES] = {};           // all three colours together, by part
+  float power = 0;                  // of the current the LEDs may draw (`ledMa`)
+};
+
+// Reads the strip's own bytes (green, red, blue an LED, in the order they are sent), so it sees the
+// light as it goes out, whatever drew it. `ledMa`: what the supply leaves the LEDs.
+inline Drive measure(const uint8_t* grb, int count, bool bottomFirst, float ledMa, float maPerChannel) {
+  Drive d;
+  if (!grb || count <= 0) return d;
+  uint32_t all[3] = {};
+  for (int z = 0; z < ZONES; z++) {
+    const int from = count * z / ZONES, to = count * (z + 1) / ZONES;
+    uint32_t sum = 0;
+    for (const uint8_t *p = grb + from * 3, *end = grb + to * 3; p < end; p += 3) {
+      all[0] += p[1]; all[1] += p[0]; all[2] += p[2];
+      sum += p[0] + p[1] + p[2];
+    }
+    if (to > from) d.zone[bottomFirst ? z : ZONES - 1 - z] = sum / (765.0f * (to - from));
+  }
+  for (int c = 0; c < 3; c++) d.rgb[c] = all[c] / (255.0f * count);
+  const float ma = (all[0] + all[1] + all[2]) / 255.0f * maPerChannel;
+  d.power = ledMa <= 0 ? 0 : ma >= ledMa ? 1 : ma / ledMa;
+  return d;
+}
+
 // Kept in flash exactly as it stands. Only ever add fields at the end: a stick that had a shorter
 // logbook keeps its counts, and the new fields start at zero (load()).
 struct Log {
@@ -31,6 +66,10 @@ struct Log {
   uint32_t seq = 0;                 // check-ins made (each one carries the next number)
   uint8_t lastStart = POWER_UP;
   uint8_t pad[3] = {0, 0, 0};
+  // From 0.9.52. A stick that ran before has lit time these do not know: litS less the sum of levelS.
+  uint32_t fullS[3] = {};           // what red, green and blue have done, in seconds at full brightness
+  uint32_t zoneS[ZONES] = {};       // the same by part of the strip, all three colours together
+  uint32_t levelS[LEVELS] = {};     // seconds lit, by how hard (levelOf)
 
   uint32_t startsTotal() const {
     uint32_t n = 0;
@@ -53,7 +92,7 @@ inline Log load(const void* bytes, size_t n) {
 class Counter {
  public:
   // Call often. Returns true when a second was added somewhere.
-  bool tick(uint32_t nowMs, bool lit, Kind kind, Log& log) {
+  bool tick(uint32_t nowMs, bool lit, Kind kind, Log& log, const Drive& drive = Drive()) {
     if (!started_) { started_ = true; last_ = nowMs; return false; }
     uint32_t dt = nowMs - last_;      // right across the 49-day turn of the clock too
     last_ = nowMs;
@@ -61,11 +100,23 @@ class Counter {
     if (lit) {
       add(dt, litMs_, log.litS);
       if (kind < KINDS) add(dt, kindMs_[kind], log.kindS[kind]);
+      const int level = levelOf(drive.power);
+      add(dt, levelMs_[level], log.levelS[level]);
     }
+    for (int c = 0; c < 3; c++) addPart(dt, drive.rgb[c], fullMs_[c], log.fullS[c]);
+    for (int z = 0; z < ZONES; z++) addPart(dt, drive.zone[z], zoneMs_[z], log.zoneS[z]);
     return added;
   }
 
  private:
+  static void addPart(uint32_t dt, float share, float& carry, uint32_t& seconds) {
+    if (!(share > 0)) return;
+    carry += dt * (share < 1 ? share : 1);
+    if (carry < 1000) return;
+    const uint32_t s = (uint32_t)(carry / 1000);
+    seconds += s;
+    carry -= s * 1000.0f;
+  }
   static bool add(uint32_t dt, uint32_t& carry, uint32_t& seconds) {
     carry += dt;
     if (carry < 1000) return false;
@@ -74,7 +125,8 @@ class Counter {
     return true;
   }
   bool started_ = false;
-  uint32_t last_ = 0, onMs_ = 0, litMs_ = 0, kindMs_[KINDS] = {};
+  uint32_t last_ = 0, onMs_ = 0, litMs_ = 0, kindMs_[KINDS] = {}, levelMs_[LEVELS] = {};
+  float fullMs_[3] = {}, zoneMs_[ZONES] = {};
 };
 
 // When the logbook goes to flash: soon after a start (the start itself is news), then every few
