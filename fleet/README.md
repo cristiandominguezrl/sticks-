@@ -236,3 +236,11 @@ that is on around the clock checks in 48 times a day.
   totals stay for good and stay small.
 - The cap of 50 sticks nobody has confirmed suits one person's fleet. Linked sticks do not
   count towards it.
+
+## The launch page
+
+`/launch.html` shows visits to sticks.party, the short links (`sticks.party/go/<place>`), taps on the
+site's App Store button and new accounts, day by day (`go.js`). The links and taps need nothing more than the two
+tables at the end of `schema.sql`. Visits need the secrets `CF_ACCOUNT` and `CF_ANALYTICS_TOKEN` (Account Analytics: Read) and
+`COUNT_SINCE`; accounts need `accounts-count.sql` run in the accounts database and the secret
+`ACCOUNTS_COUNT_KEY`. Without them those parts say they need a key. Checks: `node fleet/test/go.test.mjs`.

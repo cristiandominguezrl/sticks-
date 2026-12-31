@@ -40,9 +40,22 @@ function madeUpAccounts(url, { headers = {} } = {}) {
   if (!name || !url.startsWith(accounts)) return null;
   return new Response(JSON.stringify(url.endsWith('/auth/v1/user') ? madeUp(name) : []));
 }
+// Made-up answers for the launch page (go.js): what the analytics and accounts services would say.
+function madeUpLaunch(url) {
+  const hour = (n) => new Date(Math.floor(Date.now() / 3600e3 - n * 24) * 3600e3).toISOString();
+  const by = (rows, key) => rows.map(([name, n]) => (key === 'count' ? { count: n, dimensions: { name } } : { sum: { visits: n }, dimensions: { name } }));
+  if (url === 'https://api.cloudflare.com/client/v4/graphql') {
+    return new Response(JSON.stringify({ errors: null, data: { viewer: { accounts: [{
+      hours: [21, 10, 5, 14, 9, 17, 12].map((n, i) => ({ count: Math.round(n * 1.6), sum: { visits: n }, dimensions: { hour: hour(i) } })),
+      sources: by([['', 48], ['l.threads.com', 24], ['l.instagram.com', 9], ['www.google.com', 5], ['github.com', 2]]), pages: by([['/', 90], ['/build/', 21], ['/prints/', 14], ['/setup/', 9], ['/games/', 6]], 'count'),
+      countries: by([['US', 61], ['ES', 14], ['MX', 6], ['DE', 4], ['EE', 3]]) }] } } }));
+  }
+  if (url === `${accounts}/rest/v1/rpc/launch_accounts`) return new Response(JSON.stringify([{ day: hour(5).slice(0, 10), n: 1 }, { day: hour(1).slice(0, 10), n: 2 }]));
+  return null;
+}
 // Notes for the phone stay on this computer: the worker is given a topic, and what it posts there is
 // only counted.
-globalThis.fetch = async (url, ...rest) => madeUpAccounts(String(url), ...rest) ||
+globalThis.fetch = async (url, ...rest) => madeUpLaunch(String(url)) || madeUpAccounts(String(url), ...rest) ||
   (String(url) === 'https://dev.cloudflareaccess.com/cdn-cgi/access/certs' ? new Response(JSON.stringify({ keys: [jwk] }))
     : String(url).startsWith('https://ntfy.sh/') ? new Response('') : realFetch(url, ...rest));
 // what the worker finishes after its answer is waited for, so the made-up weeks play in order
@@ -56,6 +69,7 @@ async function pass() {
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 const env = {
   DB: database(), PAGE_HOST: 'localhost', ACCESS_TEAM: 'dev', ACCESS_AUD: 'dev', NTFY_TOPIC: 'kept-on-this-computer',
+  CF_ACCOUNT: '0'.repeat(32), CF_ANALYTICS_TOKEN: 'made-up', ACCOUNTS_COUNT_KEY: 'made-up', APPLE_PROVIDER: setting('APPLE_PROVIDER'),
   ACCOUNTS_URL: accounts, ACCOUNTS_KEY: setting('ACCOUNTS_KEY'),
   LINK_ORIGINS: ['localhost', '127.0.0.1'].flatMap((h) => [8080, 8788, port].map((p) => `http://${h}:${p}`)).join(','),   // the site's pages, on this computer
   ASSETS: {
@@ -175,6 +189,12 @@ if (!own && !args.includes('--empty')) {
   await link('sam', false, ['f1ee7000000a', 'f1ee7000000c']);
   await link('you', true, ['f1ee70000001', 'f1ee70000003', 'f1ee70000005']);
   Date.now = realClock;
+}
+
+if (!own && !args.includes('--empty')) {
+  const pacific = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now() - n * 86400e3));
+  for (let i = 0; i < 7; i++) for (const [place, kind, n] of [['threads', 'home', 5 - (i % 4)], ['instagram', 'home', i % 3], ['threads', 'store', i % 2], ['threads', 'tap', i % 3], ['site', 'tap', (i + 1) % 3]])
+    if (n) env.DB.sql('INSERT INTO go_days (day, place, kind, n) VALUES (?, ?, ?, ?) RETURNING n', pacific(i), place, kind, n);
 }
 
 createServer(async (req, res) => {

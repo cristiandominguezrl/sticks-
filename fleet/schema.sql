@@ -147,3 +147,22 @@ CREATE TABLE IF NOT EXISTS wear (
   levels TEXT NOT NULL,                      -- seconds lit, by how hard: under 10, 25, 50, 75 percent of what the supply allows, and above: JSON list
   PRIMARY KEY (stick, day)
 ) WITHOUT ROWID;
+
+-- The places Sticks! is shared in, each with its short link sticks.party/go/<place> (go.js).
+CREATE TABLE IF NOT EXISTS go_places (
+  place TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  since INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO go_places (place, label, since) VALUES
+  ('threads', 'Threads', 0), ('instagram', 'Instagram', 0), ('facebook', 'Facebook', 0), ('github', 'GitHub', 0);
+
+-- How often, by day (of Pacific time), place and kind: 'home' (the link to the site), 'store' (the
+-- link to the App Store), 'tap' (the site's App Store button; place 'site' when no link led there).
+CREATE TABLE IF NOT EXISTS go_days (
+  day TEXT NOT NULL,                         -- 2026-12-31
+  place TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (day, place, kind)
+) WITHOUT ROWID;
