@@ -66,6 +66,7 @@ static void remember(int fd, const char* id) {
 
 // Frames are sent from the server's own task. Anything may ask for one from any task.
 struct Outgoing { int fd; size_t len; char text[1]; };   // fd < 0: every connected phone
+static volatile uint32_t skippedNews = 0;                 // messages not sent to save memory
 
 // A phone that stopped taking frames (asleep, out of range) is dropped; the app reconnects by itself.
 static void sendTo(int fd, httpd_ws_frame_t* frame) {
@@ -103,10 +104,19 @@ static void deliver(void* arg) {
   free(o);
 }
 
+// News for the pages waits in memory until the server's task has sent it. With several pages open on
+// slow Wi-Fi it could pile up until nothing was left for the Wi-Fi itself. This much stays free: a
+// page that misses a piece of news gets the next one, a stick without memory is gone.
+static const size_t KEEP_FREE = 14 * 1024;
+static Outgoing* room(size_t bytes) {
+  if (ESP.getFreeHeap() < KEEP_FREE + bytes) { skippedNews = skippedNews + 1; return nullptr; }
+  return (Outgoing*)malloc(bytes);
+}
+
 static void send(int fd, const JsonDocument& doc) {
   if (!server) return;
   size_t len = measureJson(doc);
-  Outgoing* o = (Outgoing*)malloc(sizeof(Outgoing) + len);
+  Outgoing* o = room(sizeof(Outgoing) + len);
   if (!o) return;
   o->fd = fd;
   o->len = len;
@@ -120,7 +130,7 @@ void game(int fd, const char* text, size_t len) {
   static const char HEAD[] = "{\"t\":\"game\",\"m\":";
   if (!server || fd < 0) return;
   size_t head = sizeof(HEAD) - 1, all = head + len + 1;
-  Outgoing* o = (Outgoing*)malloc(sizeof(Outgoing) + all);
+  Outgoing* o = room(sizeof(Outgoing) + all);
   if (!o) return;
   o->fd = fd;
   o->len = all;
@@ -238,6 +248,7 @@ static void systemJson(JsonObject o, bool lists = true) {
   o["heap"] = ESP.getFreeHeap();     // bytes free now, the fewest since the start, and the largest piece
   o["heapMin"] = ESP.getMinFreeHeap();
   o["heapBlock"] = ESP.getMaxAllocHeap();
+  o["newsSkipped"] = skippedNews;        // news not sent to the pages because memory was short
   JsonObject wd = o["webdog"].to<JsonObject>();
   wd["probes"] = wdProbes; wd["misses"] = wdMisses; wd["serverRestarts"] = wdServerRestarts; wd["heard"] = wdHeard; wd["loop"] = wdLastLoop; wd["own"] = wdLastOwn;
   net::linkJson(o["link"].to<JsonObject>());   // how the link to the router has held
