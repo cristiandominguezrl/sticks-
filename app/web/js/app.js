@@ -80,7 +80,7 @@ function buildRow(kind) {
   stage.views = [];
   shown.forEach((st) => {
     const li = document.createElement('li');
-    li.innerHTML = `<button class="stk" type="button" data-id="${st.id}"><canvas aria-hidden="true"></canvas><span class="stk-num" aria-hidden="true">${num2(st.num)}</span><span class="stk-tag" aria-hidden="true"></span></button>`;
+    li.innerHTML = `<button class="stk" type="button" data-id="${esc(st.id)}"><canvas aria-hidden="true"></canvas><span class="stk-num" aria-hidden="true">${num2(st.num)}</span><span class="stk-tag" aria-hidden="true"></span></button>`;
     ul.appendChild(li);
   });
   for (let k = S.sticks.length; !isAway() && k < S.expected; k++) {
@@ -537,7 +537,7 @@ function renderGroups() {
             <span class="other-stick-name">${esc(st.name)}</span>
             <span class="roll-sub">${store.lentFrom(st) ? `From ${esc(store.groupName(store.lentFrom(st).id))}` : !st.online ? 'Not responding' : st.own && store.isOff(st) ? 'Switched off' : `${store.signalWord(st.rssi)} signal`}</span>
           </span>
-          <button class="btn btn--ghost btn--small btn--move" type="button" data-act="bring" data-stick="${st.id}" aria-label="Move ${esc(st.name)} to ${esc(store.shownName(mine))}">Move here</button>
+          <button class="btn btn--ghost btn--small btn--move" type="button" data-act="bring" data-stick="${esc(st.id)}" aria-label="Move ${esc(st.name)} to ${esc(store.shownName(mine))}">Move here</button>
         </li>`).join('')}</ol>${awayHTML(g)}
         ${sticks.length ? `<button class="btn btn--ghost btn--small ogroup-go" type="button" data-act="pick-group" data-group="${esc(g.id)}">Control ${esc(store.shownName(g))}</button>` : ''}
       </div>` : ''}
@@ -611,7 +611,7 @@ function renderRoll() {
   const ids = S.sticks.map((s) => `${s.id}:${s.num}`).join(',');
   if (ol.dataset.ids !== ids && !(ol.contains(document.activeElement) && document.activeElement.matches('input'))) {
     ol.dataset.ids = ids;
-    ol.innerHTML = S.sticks.map((st) => `<li class="roll-row" data-id="${st.id}">
+    ol.innerHTML = S.sticks.map((st) => `<li class="roll-row" data-id="${esc(st.id)}">
       <button class="pick" type="button" role="checkbox" aria-checked="false" data-act="pick" aria-label="Pick ${esc(st.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="roll-bar" aria-hidden="true"></span>
       <span class="roll-num" aria-hidden="true">${num2(st.num)}</span>
@@ -1239,14 +1239,14 @@ function renderStick() {
   const state = st.online && st.stream ? '<span class="slip">In the show</span>' : store.onDesk(st) ? '<span class="slip slip--cyan">On the desk</span>' : st.online && store.isOff(st) ? '<span class="slip">Switched off</span>' : st.online ? '<span class="slip slip--lime">Online</span>' : st.lastSeen == null ? '<span class="slip">Joining…</span>' : st.checking ? '<span class="slip">Looking…</span>' : isAway() ? `<span class="slip">On ${esc(homeName())}</span>` : '<span class="slip slip--pink">Not responding</span>';
   const facts = st.online ? `
       <div><dt>Signal</dt><dd>${bars(st.rssi)} ${store.signalWord(st.rssi)} <span class="dim">${st.rssi} dBm</span></dd></div>
-      <div><dt>Firmware</dt><dd>${st.fw}${older ? ' <span class="slip slip--small">Older</span>' : ''}</dd></div>
+      <div><dt>Firmware</dt><dd>${esc(st.fw)}${older ? ' <span class="slip slip--small">Older</span>' : ''}</dd></div>
       <div><dt>On for</dt><dd>${store.upFor(st.upSince)}${st.restarts ? ` <span class="dim">· restarted ${st.restarts}×</span>` : ''}</dd></div>
-      <div><dt>Address</dt><dd>${st.ip}</dd></div>
-      <div><dt>ID</dt><dd class="mono">${st.id}</dd></div>` : `
+      <div><dt>Address</dt><dd>${esc(st.ip)}</dd></div>
+      <div><dt>ID</dt><dd class="mono">${esc(st.id)}</dd></div>` : `
       <div><dt>Last seen</dt><dd>${store.ago(st.lastSeen)}</dd></div>
       <div><dt>Last signal</dt><dd>${store.signalWord(st.rssi)} <span class="dim">${st.rssi} dBm</span></dd></div>
-      <div><dt>Firmware</dt><dd>${st.fw}</dd></div>
-      <div><dt>ID</dt><dd class="mono">${st.id}</dd></div>`;
+      <div><dt>Firmware</dt><dd>${esc(st.fw)}</dd></div>
+      <div><dt>ID</dt><dd class="mono">${esc(st.id)}</dd></div>`;
   const html = `
     <p class="one-num" aria-hidden="true">${num2(st.num)}</p>
     <div class="field one-title">
@@ -1255,7 +1255,7 @@ function renderStick() {
     </div>
     <p class="one-state">${state}<span class="dim">Position ${pos} of ${S.sticks.length}</span></p>
     <div class="one-actions">
-      <button class="btn btn--yellow" type="button" data-act="identify" data-id="${st.id}" ${live ? '' : 'disabled'}>Flash it</button>
+      <button class="btn btn--yellow" type="button" data-act="identify" data-id="${esc(st.id)}" ${live ? '' : 'disabled'}>Flash it</button>
       <button class="btn btn--ghost" type="button" data-act="stick-power" ${live && !store.onDesk(st) ? '' : 'disabled'}>${store.isOff(st) ? 'Switch on' : 'Switch off'}</button>
     </div>
     ${st.online || isAway() ? '' : noteHTML({ title: 'This stick is not answering', checks: ['It is plugged in', 'It is close enough to the router', 'Press its Reset button to restart it'], lines: ['It comes back by itself, with the same settings as the others. Check:'], tilt: 1.2, tape: '#ff2d95' })}
@@ -1311,7 +1311,7 @@ function renderStick() {
       </div>`)}
     ${st.dmx ? fold('desk', 'Lighting desk', { off: 'Off', auto: 'Auto', desk: 'On the desk' }[st.dmx.desk] || 'Off', deskHTML(st)) : ''}
     ${account.known(st) ? fold('account', 'Account', account.word(st), `
-      <div class="stack"><button class="btn ${account.known(st).linked ? 'btn--ghost' : 'btn--yellow'} btn--small" type="button" data-act="link-open" data-id="${st.id}" ${st.online ? '' : 'disabled'}>${account.known(st).linked ? 'Link it again' : 'Link this stick'}</button></div>`) : ''}
+      <div class="stack"><button class="btn ${account.known(st).linked ? 'btn--ghost' : 'btn--yellow'} btn--small" type="button" data-act="link-open" data-id="${esc(st.id)}" ${st.online ? '' : 'disabled'}>${account.known(st).linked ? 'Link it again' : 'Link this stick'}</button></div>`) : ''}
     ${fold('reset', 'Restart or reset', st.online ? 'Restart, reset, forget Wi-Fi' : 'Take it off the list', `
       <div class="stack">
         <button class="btn btn--ghost btn--small" type="button" data-act="restart" ${st.online ? '' : 'disabled'}>Restart</button>
@@ -1748,7 +1748,7 @@ function renderNetwork() {
 
     <h2 class="h2">Signal · ${esc(groupLabel(S.groupId))}${linked ? '' : ' (last seen)'}</h2>
     <ol class="sig">${S.sticks.map((st) => `<li class="${st.online ? '' : 'is-off'}">
-      <button class="sig-row" type="button" data-act="open" data-id="${st.id}">
+      <button class="sig-row" type="button" data-act="open" data-id="${esc(st.id)}">
         <span class="roll-num" aria-hidden="true">${num2(st.num)}</span>
         <span class="sig-name">${esc(st.name)}</span>
         ${st.online ? `${bars(st.rssi)}<span class="sig-word${store.signalBars(st.rssi) === 1 ? ' is-weak' : ''}">${store.signalWord(st.rssi)}</span><span class="sig-db">${st.rssi} dBm</span>`
@@ -2100,7 +2100,7 @@ function pickAudioSource() {
   const on = store.online();
   openSheet(`<h2 class="h1">Listening stick</h2>
     <p class="plain">Pick the stick nearest the music.</p>
-    <ol class="sig">${on.map((st) => `<li><button class="sig-row sig-row--pick" type="button" data-act="audio-pick" data-id="${st.id}" aria-pressed="${st.id === S.audioSource}">
+    <ol class="sig">${on.map((st) => `<li><button class="sig-row sig-row--pick" type="button" data-act="audio-pick" data-id="${esc(st.id)}" aria-pressed="${st.id === S.audioSource}">
       <span class="roll-num" aria-hidden="true">${num2(st.num)}</span><span class="sig-name">${esc(st.name)}</span><span class="sig-word">${st.id === S.audioSource ? 'Listening' : ''}</span></button></li>`).join('')}</ol>
     <div class="stack"><button class="btn" type="button" data-act="sheet-close">Done</button></div>`, { cls: 'sheet--full', label: 'Listening stick', kind: 'live' });
 }
