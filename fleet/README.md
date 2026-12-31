@@ -11,7 +11,7 @@ they run, and where and whose they are. Opening a stick shows every single check
 - [`links.js`](links.js) links sticks to people's Sticks! accounts, for the pages on sticks.party.
 - [`schema.sql`](schema.sql) is its database (Cloudflare D1).
 - [`public/`](public/) is the page: `app.js` the dashboard, `stick.js` one stick, `charts.js` the
-  charts (plain SVG, no library), `data.js` what it reads, `words.js` how it says things, and
+  charts (plain SVG, no library), `wear.js` how worn a stick is, `data.js` what it reads, `words.js` how it says things, and
   `demo.js` a made-up fleet.
 - The stick's side is [`firmware/src/fleet.h`](../firmware/src/fleet.h). What goes over the wire
   is in [the interface document](../docs/interface.md#the-logbook-and-check-ins).
@@ -21,7 +21,7 @@ they run, and where and whose they are. Opening a stick shows every single check
 Checking in is off on every stick until its owner links it to their account,
 or someone on its network switches it on. A stick that
 checks in sends its id, firmware version, number, group id, LED count, Wi-Fi signal, free memory
-and its logbook: seconds powered, seconds lit and by what, and how many times it started and why.
+and its logbook: seconds powered, seconds lit, by what and how brightly, and how many times it started and why.
 
 It never sends a name, a Wi-Fi name or password, an address, a song, or anything a person typed.
 The server notes the town the connection comes from, as Cloudflare reports it, and does not keep
@@ -72,6 +72,7 @@ checks the sign-in. `LINK_ORIGINS` (comma-separated) lets other pages ask, for a
 ```sh
 node fleet/test/worker.test.mjs        # the server's checks, on a database in memory
 node fleet/test/links.test.mjs         # the same for linked sticks
+node fleet/test/wear.test.mjs          # how wear and lifespan are worked out
 firmware/test/fleet/run.sh             # the stick's checks, then one check-in signed by the
                                        # stick's own code and accepted by the server's
 node fleet/tools/dev.mjs --evening     # the page at http://localhost:8790 with made-up sticks
@@ -104,6 +105,21 @@ cause, and the lowest free memory. The page turns the time looked at into one li
 The powered time between two check-ins goes to the version that reports, also across an update.
 A database that took check-ins before it had this table gets its days from
 [`tools/fwdays-from-checkins.sql`](tools/fwdays-from-checkins.sql), once.
+
+## Wear
+
+Every stick counts its powered and lit hours. From firmware 0.9.52 it also counts how brightly it was
+lit, in which colors and on which part of the strip
+([how](../docs/interface.md#the-logbook-and-check-ins)). The server keeps one line a stick a day of it
+in the `wear` table. These counts are measured, except that brightness is worked out from the colors
+sent to the strip.
+
+The lifespan is an estimate ([`public/wear.js`](public/wear.js)): the lit hours against 50,000, at the
+pace of the time looked at. 50,000 hours is what a
+[strip maker](https://www.btf-lighting.com/products/ws2812b-eco-led-pixel-strip) prints, without saying
+at what brightness or warmth. The [WS2812B data sheet](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8880/WS2812B.pdf)
+gives no lifetime. So the page counts every lit hour in full, however dim, and never says more than
+"20+ years". It cannot foresee a single bad LED or solder joint.
 
 ## Alerts on the phone
 
@@ -207,11 +223,11 @@ live address without a real one.
 
 ## How far it goes
 
-A check-in is one request and four rows written (the stick, the check-in, its hour, its firmware
-version's day). A stick
+A check-in is one request and five rows written (the stick, the check-in, its hour, its firmware
+version's day, its wear that day). A stick
 that is on around the clock checks in 48 times a day.
 
-- The free plan allows 100,000 requests and 100,000 written rows a day. That is about 520 sticks
+- The free plan allows 100,000 requests and 100,000 written rows a day. That is about 410 sticks
   left on all day, or a few thousand that are on for an evening. Past the day's allowance the
   database refuses writes until midnight UTC, so check-ins are lost, not queued.
 - The paid plan (5 dollars a month when this was written, December 2026) includes 10 million

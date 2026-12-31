@@ -88,7 +88,7 @@ described in the [firmware page](../firmware/README.md#how-sticks-work-together)
 | `mended` | number | Values the guard before the LEDs had to put right since the start. More than 0 means an effect went wrong; the LED stayed dark |
 | `stopped` | object | Empty unless the stick ever restarted by itself after a hang or a crash. Then `at` is the part of the main loop it was in the last time (`lights`, `net`, `web`...) and `count` how many times it happened, and `crash` what is known about it: the reset reasons, the version, and for a crash in the program its task and addresses |
 | `link` | object | How the link to the router has held since the start: `drops`, the Wi-Fi driver's `reason` for the last one, `radioStarts` (radio started afresh to get back) and `offMs` (how long the last loss took) |
-| `log` | object | This stick's logbook, kept through restarts and updates: `on` and `lit` (seconds powered and seconds showing light, over its whole life), `fx`, `song`, `game` and `desk` (the lit seconds, by what was showing), `starts` (how many times it started, by cause: `power`, `restart`, `crash`, `brownout`, `other`) and `last` (the cause of this start). See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
+| `log` | object | This stick's logbook, kept through restarts and updates: `on` and `lit` (seconds powered and seconds showing light, over its whole life), `fx`, `song`, `game` and `desk` (the lit seconds, by what was showing), `starts` (how many times it started, by cause: `power`, `restart`, `crash`, `brownout`, `other`) and `last` (the cause of this start). From 0.9.52 also `full`, `zones` and `levels`: how hard the LEDs worked. See [The logbook and check-ins](#the-logbook-and-check-ins). From 0.9.45 |
 | `draw_ms` | number | How long this stick takes to work out one frame, in milliseconds, smoothed. Firmware 0.9.8 and later |
 | `wire` | text | How the strip is sent: `dma` in one memory transfer, or `rmt` the older way, used only if the transfer fails. Firmware 0.9.51 and later |
 | `stream` | object | Live frames on this stick: `{ "on", "frames", "dropped", "bad", "seq", "ago", "max" }`. See [Live frames](#live-frames). Firmware 0.9.1 and later |
@@ -523,6 +523,19 @@ has shown light and what kind of light, and how it started each time. It is stor
 game) and survives restarts and updates. It holds nothing about people or places. It is the `log`
 object in `/api/system` and in `GET /api/fleet`.
 
+From 0.9.52 the logbook also says how hard the LEDs worked. Four times a second the stick looks at
+what it is sending the strip and adds it up, over its whole life:
+
+- `full`: red, green and blue, each in seconds at full brightness. A second at a quarter of full
+  counts as a quarter of a second.
+- `zones`: the same for eight equal parts of the strip, the bottom one first, all colors together.
+- `levels`: seconds lit by the current the LEDs drew, as a share of the most the stick's supply
+  allows: under 10%, 10 to 25%, 25 to 50%, 50 to 75%, and above. The current is worked out from the
+  colors sent, not measured.
+
+They start at zero with the update that brings them, so on an older stick `levels` adds up to less
+than `lit`.
+
 **Check-ins** are off until someone switches them on with `POST /api/fleet {"share":true}`. A
 stick that shares sends one `POST http://sticks.party/fleet/checkin` 30 seconds after it joins a
 router and then every half hour or so (the server's answer says when, between 10 minutes and a day;
@@ -538,7 +551,9 @@ nothing anyone typed:
 { "v": 1, "id": "a0b76530c1f4", "seq": 7, "fw": "0.9.42", "slot": 3, "group": "main", "leds": 597,
   "channel": "stable", "release": true, "up": 3605, "rssi": -58, "heap": 81064, "heapMin": 45428,
   "log": { "on": 90000, "lit": 40000, "fx": 30000, "song": 8000, "game": 1500, "desk": 500,
-           "starts": { "power": 12, "restart": 4, "crash": 1, "brownout": 0, "other": 0 }, "last": "power" } }
+           "starts": { "power": 12, "restart": 4, "crash": 1, "brownout": 0, "other": 0 }, "last": "power",
+           "full": [900, 400, 1300], "zones": [700, 800, 900, 900, 900, 900, 800, 700],
+           "levels": [2000, 500, 200, 50, 10] } }
 ```
 
 `rolledBack` is added when the stick went back from a version by itself. `seq` goes up by one
