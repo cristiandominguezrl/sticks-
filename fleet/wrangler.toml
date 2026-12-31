@@ -12,6 +12,7 @@ preview_urls = false
 # Access keeps private. Its first name, fleet.sticks.party, forwards to it.
 routes = [
   { pattern = "sticks.party/fleet/*", zone_name = "sticks.party" },
+  { pattern = "sticks.party/go/*", zone_name = "sticks.party" },
   { pattern = "dashboard.sticks.party", custom_domain = true },
   { pattern = "fleet.sticks.party", custom_domain = true },
 ]
@@ -33,6 +34,12 @@ OLD_HOSTS = "fleet.sticks.party"         # comma-separated: names the page used 
 # uses. Neither is a secret.
 ACCOUNTS_URL = "https://sfsahxcezvvalmolhmgi.supabase.co"
 ACCOUNTS_KEY = "sb_publishable_RYAZM9aq0Kx5PdntJs91-w_8GJwrLJm"
+# The launch page (go.js). COUNT_SINCE: visits before it had our own tests in them. APPLE_PROVIDER: the
+# number App Store Connect puts in campaign links (pt=).
+COUNT_SINCE = "2026-12-31T18:30:00Z"
+APPLE_PROVIDER = "130060065"
+# Set on the worker, each optional: CF_ACCOUNT and CF_ANALYTICS_TOKEN (the Cloudflare account and a
+# token with Account Analytics: Read) for the visits, ACCOUNTS_COUNT_KEY (accounts-count.sql) for the new accounts.
 # Cloudflare Access: the worker also needs ACCESS_TEAM (the team name) and ACCESS_AUD (the page's
 # Application Audience tag). They belong to whoever runs this copy, so they are set on the worker
 # and not written here:

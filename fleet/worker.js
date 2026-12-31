@@ -2,6 +2,7 @@
 //
 //   POST http://sticks.party/fleet/checkin    a stick's check-in (firmware/src/fleet.h)
 //   https://sticks.party/fleet/mine, link ...  people and the sticks linked to their accounts (links.js)
+//   https://sticks.party/go/<place>            the short links, counted by day (go.js)
 //   https://dashboard.sticks.party/           the dashboard and its API, behind Cloudflare Access
 //   https://fleet.sticks.party/               its first address, which forwards there
 //
@@ -23,6 +24,7 @@
 
 import { bodyUpTo, fromBase64, json, signedBy } from './wire.js';
 import { linked, mayReport, people, unlink } from './links.js';
+import { go, launch } from './go.js';
 
 export { signedBy };
 export const NEXT_S = 1800;          // how long a stick is asked to wait before its next check-in (NEXT_S in the settings changes it)
@@ -44,6 +46,7 @@ export default {
       if (url.pathname === '/fleet/checkin') return await checkin(request, env, ctx);
       if (url.pathname === '/fleet/linked') return await linked(request, env, every(env));
       if (PEOPLE.has(url.pathname)) return await people(request, env, url, every(env));
+      if (url.pathname.startsWith('/go/') && url.hostname === 'sticks.party') return await go(request, env, url);
       if (env.PAGE_HOST && url.hostname === env.PAGE_HOST) return await page(request, env, url);
       // an address the page used to have: the same path on the one it has now
       if (env.PAGE_HOST && String(env.OLD_HOSTS || '').split(',').includes(url.hostname)) return Response.redirect(`https://${env.PAGE_HOST}${url.pathname}${url.search}`, 308);
@@ -385,6 +388,8 @@ async function page(request, env, url) {
   const who = await accessUser(request, env);
   if (!who) return new Response('This page is private.', { status: 403 });
   const db = env.DB, path = url.pathname;
+
+  if (path === '/api/launch') return await launch(request, env, url);
 
   if (request.method === 'GET' && path === '/api/fleet') {
     // ?from= the start of the time being looked at (a week ago unless said)

@@ -243,3 +243,16 @@ details .facts { margin-bottom: 8px; } code { font: 13px ui-monospace, SFMono-Re
   dialog[open] { animation: rise .22s cubic-bezier(.2, .9, .2, 1); }
   @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 }
+
+/* the two pages, and the launch page's own pieces */
+#views { display: flex; gap: 4px; font-weight: 700; font-size: 14px; }
+#views a { display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px; text-decoration: none; color: var(--ink-2); }
+#views a:hover { color: var(--ink); } #views a[aria-current] { background: var(--card); color: var(--ink); }
+.c12 { grid-column: 1 / -1; }
+.kpis.four { grid-template-columns: repeat(4, 1fr); }
+.golinks td.strong { font-weight: 700; } .golinks td { height: 40px; }
+.addplace { display: flex; flex-wrap: wrap; gap: 10px; }
+.addplace input { flex: 1 1 200px; min-width: 0; min-height: 40px; padding: 7px 12px; border-radius: 10px; border: 1px solid #3a3a43; background: var(--bg); font-size: 16px; }
+a.btn { text-decoration: none; }
+.four .tile-foot > span { white-space: normal; }
+@media (max-width: 760px) { .kpis.four { grid-template-columns: repeat(2, 1fr); } .golinks tr > :nth-child(2) { display: none; } .golinks th { white-space: normal; vertical-align: bottom; } }
