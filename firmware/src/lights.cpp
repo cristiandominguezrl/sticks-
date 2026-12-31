@@ -873,6 +873,8 @@ static void show(bool steady = false) {
 // When the frames stop, the effect carries on from the shared clock as if nothing had happened.
 static const uint32_t STREAM_GAP_MS = 8;        // never more than 125 strip updates a second
 static uint32_t streamShownAt = 0;
+// A live frame or a game's picture as bytes. Only one of the two is ever shown, so they share it.
+static uint8_t px[model::MAX_LEDS * 3];
 static bool showStream(uint32_t now, bool updating) {
   stream::poll(now);
   if (!stream::active() || dmx::owned() || hold > 0 || updating || countN > 0 || countLen) return false;
@@ -886,8 +888,7 @@ static bool showStream(uint32_t now, bool updating) {
   bool bottomFirst = state::me.startsAtBottom;
   uint16_t supply = state::supplyMa;
   state::unlock();
-  static uint8_t px[model::MAX_LEDS * 3];        // r, g, b in strip order
-  frames::place(p, count, bottomFirst, px);
+  frames::place(p, count, bottomFirst, px);      // r, g, b in strip order
   float limit = frames::limit(px, count, supply);
   float sr = 0, sg = 0, sb = 0, top = 0;
   for (int i = 0; i < count; i++) {
@@ -921,12 +922,12 @@ static bool showGame(uint32_t now, bool updating) {
   bool bottomFirst = state::me.startsAtBottom;
   uint16_t supply = state::supplyMa;
   state::unlock();
-  static float canvas[model::MAX_LEDS * 3];
-  static uint8_t px[model::MAX_LEDS * 3];        // r, g, b; pixel 0 at the floor
-  gamecore::Canvas s = {canvas, count, gamecore::budgetBytes(count, supply), 50};
+  // Drawn in the effects' own frame, which is worked out afresh when the game is over: a canvas of
+  // its own held 14 KB for ever, on sticks that need it for their pages.
+  gamecore::Canvas s = {frame, count, gamecore::budgetBytes(count, supply), 50};
   gamecore::clear(s);
   gamecore::draw(lane, s);
-  gamecore::finish(s, px);
+  gamecore::finish(s, px);                       // r, g, b; pixel 0 at the floor
   float limit = frames::limit(px, count, supply);
   float sr = 0, sg = 0, sb = 0, top = 0;
   for (int i = 0; i < count; i++) {
