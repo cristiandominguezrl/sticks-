@@ -391,11 +391,11 @@ const later = (seconds) => { clock += seconds * 1000; };
   expect(sent.length === 0 && total().brownout === 2 && total().on_s === 9120 && total().steady_s === 3720, 'a power dip does not count against the firmware');
 
   later(1800);
-  sent = await go({ log: logOf(11800, { crash: 3, brownout: 2 }), heapMin: 44000 });
-  expect(sent.length === 1 && sent[0].Title === 'Sticks! Stick 03 is low on memory' && /44 KB/.test(sent[0].body) && LOW_HEAP === 46000, 'memory falling under the mark: a note');
+  sent = await go({ log: logOf(11800, { crash: 3, brownout: 2 }), heapMin: 18000 });
+  expect(sent.length === 1 && sent[0].Title === 'Sticks! Stick 03 is low on memory' && /18 KB/.test(sent[0].body) && LOW_HEAP === 20000, 'memory falling under the mark: a note');
   later(1800);
-  sent = await go({ log: logOf(13600, { crash: 3, brownout: 2 }), heapMin: 43000 });
-  expect(sent.length === 0 && db.sql('SELECT MIN(heap_low) AS low FROM fwdays')[0].low === 43000, 'staying under it: no more notes, and the version keeps the lowest');
+  sent = await go({ log: logOf(13600, { crash: 3, brownout: 2 }), heapMin: 17000 });
+  expect(sent.length === 0 && db.sql('SELECT MIN(heap_low) AS low FROM fwdays')[0].low === 17000, 'staying under it: no more notes, and the version keeps the lowest');
 
   // an update that did not stay up
   later(1800);

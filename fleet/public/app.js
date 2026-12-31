@@ -7,7 +7,7 @@ import { lifeShort, openStick, redrawStick, usedWords, wear } from './stick.js';
 import { FAR_YEARS, RATED_H } from './wear.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
-const LOW_MEMORY = 46000, WEAK = -75, WEEK = 7 * 86400;
+const LOW_MEMORY = 20000, WEAK = -75, WEEK = 7 * 86400;
 const view = { q: '', filter: 'all', sort: 'lit', down: true, page: 0, per: 50, numbers: false };
 
 // what can be wrong with a stick: [key, how bad, words, test]
@@ -195,7 +195,7 @@ function draw() {
 
   // Wi-Fi and memory: how the fleet is spread
   const spread = (values, low, size, n) => { const out = new Array(n).fill(0); for (const v of values) out[Math.max(0, Math.min(n - 1, Math.floor((v - low) / size)))]++; return out; };
-  const rssi = spread(seen.filter((s) => s.rssi !== null).map((s) => s.rssi), -90, 5, 10), memory = spread(seen.filter((s) => s.heap_min).map((s) => s.heap_min / 1000), 40, 2, 12);
+  const rssi = spread(seen.filter((s) => s.rssi !== null).map((s) => s.rssi), -90, 5, 10), memory = spread(seen.filter((s) => s.heap_min).map((s) => s.heap_min / 1000), 16, 4, 12);
   const wifi = el('div', { class: 'chart' }), mem = el('div', { class: 'chart' });
   const spreads = card('spread', 'Wi-Fi and memory', 'sticks by their latest check-in', [wifi, mem]);
 
@@ -241,7 +241,7 @@ function draw() {
   const sticksWords = (v, tick) => (tick ? count(v) : `${count(v)} sticks`);
   plot(wifi, { label: 'Sticks by Wi-Fi signal', buckets: classes(-90, 5, 10, 'dBm').map((b, i) => ({ ...b, title: `${b.title} · ${signal(-90 + i * 5 + 2)}` })),
     panels: [{ title: 'Wi-Fi signal, dBm', note: `weak under ${WEAK}`, kind: 'bars', height: 84, whole: true, format: sticksWords, series: [{ name: 'Sticks', color: 'var(--count)', values: rssi }] }] });
-  plot(mem, { label: 'Sticks by lowest free memory', buckets: classes(40, 2, 12, 'KB'),
+  plot(mem, { label: 'Sticks by lowest free memory', buckets: classes(16, 4, 12, 'KB'),
     panels: [{ title: 'Memory, lowest free, KB', note: `low under ${LOW_MEMORY / 1000}`, kind: 'bars', height: 84, whole: true, format: sticksWords, series: [{ name: 'Sticks', color: 'var(--count)', values: memory }] }] });
 
   drawTable();

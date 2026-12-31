@@ -132,7 +132,7 @@ When a check-in tells of trouble on a stick its owner has confirmed, the worker 
 | It tried a new version and went back to the old one | high |
 | Something else checks in as this stick, with another key | high |
 | Its power dipped (a brownout) | normal |
-| Its free memory fell under 46 KB | normal |
+| Its free memory fell under 20 KB | normal |
 | A stick nobody has listed checked in for the first time | normal |
 
 One stick and one kind of trouble raise at most one note in six hours. A note the phone service did

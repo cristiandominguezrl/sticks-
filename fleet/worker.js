@@ -33,7 +33,7 @@ const MIN_GAP_S = 45;                // one stick, two check-ins closer than thi
 const NEW_GAP_S = 1200;              // ... and for a stick nobody has confirmed, this much longer
 const MAX_NEW = 50;                  // sticks nobody has confirmed yet; more are turned away
 const KEEP_DAYS = 400;               // how long single check-ins are kept (the totals stay for ever)
-export const LOW_HEAP = 46000;       // a stick whose free memory has been below this is low on memory (bytes)
+export const LOW_HEAP = 20000;       // a stick whose free memory has been below this is low on memory (bytes)
 const ALERT_GAP_S = 6 * 3600;        // one stick, one kind of trouble: at most one note to the phone in this time
 const ALERT_KEEP_S = 12 * 3600;      // a note the phone service did not take is tried again for this long
 

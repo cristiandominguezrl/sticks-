@@ -203,7 +203,7 @@ function sheet(keepForm) {
       el('dt', { text: 'Firmware' }), el('dd', { text: `${s.fw}${s.channel === 'beta' ? ' · test versions' : ''}${s.release === false ? ' · built on a computer' : ''}` }),
       s.rolled_back && [el('dt', { text: 'Went back from' }), el('dd', { class: 'bad', text: s.rolled_back })],
       el('dt', { text: 'Wi-Fi signal' }), el('dd', { text: `${signal(s.rssi)} · ${s.rssi} dBm` }),
-      s.heap_min && [el('dt', { text: 'Memory, lowest free' }), el('dd', { class: s.heap_min < 46000 ? 'bad' : '', text: `${Math.round(s.heap_min / 1000)} KB` })],
+      s.heap_min && [el('dt', { text: 'Memory, lowest free' }), el('dd', { class: s.heap_min < 20000 ? 'bad' : '', text: `${Math.round(s.heap_min / 1000)} KB` })],
       el('dt', { text: 'Crashes' }), el('dd', { class: s.starts_crash ? 'bad' : '', text: String(s.starts_crash || 0) }),
       el('dt', { text: 'Power sags' }), el('dd', { class: s.starts_brownout ? 'bad' : '', text: String(s.starts_brownout || 0) }),
       el('dt', { text: 'Times plugged in' }), el('dd', { text: (s.starts_power || 0).toLocaleString() }),
