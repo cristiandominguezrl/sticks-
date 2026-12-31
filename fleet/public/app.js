@@ -3,7 +3,8 @@
 import { el, plot, spark, rank, heat, table, hideTip } from './charts.js';
 import { ago, asHours, big, buckets, byVersion, change, count, delta, hourOnly, hours, share, signal, weekday, when } from './words.js';
 import { KINDS, RANGES, act, isOn, load, nameOf, numberOf, onLoad, ownerOf, period, setRange, state, tag, testAlert, townOf, badge } from './data.js';
-import { openStick, redrawStick } from './stick.js';
+import { lifeShort, openStick, redrawStick, usedWords, wear } from './stick.js';
+import { FAR_YEARS, RATED_H } from './wear.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const LOW_MEMORY = 46000, WEAK = -75, WEEK = 7 * 86400;
@@ -56,6 +57,7 @@ function filterOf(key) {
   if (kind === 'town') return [value, (s) => townOf(s) === value];
   if (kind === 'owner') return [value, (s) => ownerOf(s) === value];
   if (kind === 'place') return [placeName(value), (s) => s.place === value];
+  if (kind === 'life' && LIVES[value]) return [`May last ${LIVES[value][0].toLowerCase()}`, (s) => s.ours && lifeIn(s, LIVES[value])];
   return FILTERS.all;
 }
 function show(key) {
@@ -63,6 +65,9 @@ function show(key) {
   drawTable();
   $('#sticks').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
+// how long a stick may last, in classes: [words, from, under] in years
+const LIVES = [['Under 5 years', 0, 5], ['5 to 10 years', 5, 10], [`10 to ${FAR_YEARS} years`, 10, FAR_YEARS], [`${FAR_YEARS}+ years`, FAR_YEARS, Infinity]];
+const lifeIn = (s, [, from, under]) => { const w = wear(s); return !!w && w.years !== null && w.years >= from && (w.years < under || under === Infinity); };
 const placeName = (id) => (state.fleet.places.find((p) => p.id === id) || {}).name || '';
 
 // ---------- the pieces ----------
@@ -210,8 +215,20 @@ function draw() {
     ? el('div', { class: 'movers2' }, up.length ? el('ul', { class: 'movers', 'aria-label': 'Up' }, up.map(mover)) : '', down.length ? el('ul', { class: 'movers', 'aria-label': 'Down' }, down.map(mover)) : '')
     : empty('Nothing has changed yet.'), { wide: 8 });
 
+  // wear: the most worn, and how long the sticks may last at the pace of the time looked at
+  const worn = mine.map((s) => [s, wear(s)]).filter(([, w]) => w).sort((a, b) => b[1].used - a[1].used), paced = p.hours ? [] : worn.filter(([, w]) => w.years !== null);      // a day is too short for a pace
+  const soon = (w) => w.years !== null && w.years < 1;
+  const wearCard = card('wear', 'Wear', `share of the rated ${count(RATED_H)} lit hours`, worn.length ? el('div', { class: 'wear2' }, el('div', {},
+    el('div', { class: 'rk rk4 rk-head', 'aria-hidden': 'true' }, el('span', { text: 'Most worn' }), el('span'), el('span', { text: 'Used' }), el('span', { text: 'May last' })),
+    rank(worn.slice(0, 5).map(([s, w]) => ({ name: nameOf(s), value: w.used, onclick: () => openStick(s.id),
+      end: w.years === null ? '–' : [soon(w) && el('i', { class: 'sign warning', text: SIGNS.warning, 'aria-hidden': 'true' }), lifeShort(w.years)],
+      tip: () => ({ title: nameOf(s), rows: [{ color: 'var(--lit)', name: 'Lit in all', value: hours(w.litS) }, ...(w.perDay === null ? [] : [{ name: `Lit a day, last ${p.words}`, value: hours(w.perDay) }])] }) })), { format: usedWords, color: 'var(--lit)' })), el('div', {},
+    el('p', { class: 'kind' }, 'How long they may last', el('em', { class: 'est', text: 'estimate' }), el('small', { text: paced.length ? `at the pace of the last ${p.words}` : '' })),
+    paced.length ? rank(LIVES.map((life, i) => ({ name: life[0], value: paced.filter(([s]) => lifeIn(s, life)).length, onclick: () => show(`life:${i}`) })), { format: count }) : empty(p.hours ? 'Pick 7 days or longer.' : 'Too early to tell.')))
+    : empty('No stick has counted its hours yet.'), { wide: 12, tools: worn.length > 5 && el('button', { class: 'ghost', text: 'All sticks', onclick: () => { view.sort = 'wear'; view.down = true; show('all'); } }) });
+
   hideTip();
-  main.replaceChildren(kpis, el('div', { class: 'grid' }, mainCard, when2, health, firmware, alertsCard, spreads, townCard, ownerCard, movers));
+  main.replaceChildren(kpis, el('div', { class: 'grid' }, mainCard, when2, health, firmware, alertsCard, spreads, townCard, ownerCard, movers, wearCard));
 
   // the charts are drawn once their cards have a width
   if (!view.numbers) {
@@ -267,12 +284,13 @@ const COLUMNS = [
   ['delta', 'Change', (a, b) => (a.r.lit - a.p.lit) - (b.r.lit - b.p.lit)],
   ['on', 'Powered', (a, b) => a.r.on - b.r.on],
   ['all', 'Lit in all', (a, b) => (a.lit_s || 0) - (b.lit_s || 0)],
+  ['wear', 'Wear', (a, b) => (wear(a)?.used ?? -1) - (wear(b)?.used ?? -1)],
   ['rssi', 'Wi-Fi', (a, b) => (a.rssi ?? -999) - (b.rssi ?? -999)],
   ['memory', 'Memory', (a, b) => (a.heap_min ?? 1e9) - (b.heap_min ?? 1e9)],
   ['bad', 'Restarts', (a, b) => a.r.bad - b.r.bad || a.bad - b.bad],
   ['fw', 'Firmware', (a, b) => byVersion(a.fw || '0', b.fw || '0')],
 ];
-const NUMBERS = new Set(['lit', 'delta', 'on', 'all', 'rssi', 'memory', 'bad']);
+const NUMBERS = new Set(['lit', 'delta', 'on', 'all', 'wear', 'rssi', 'memory', 'bad']);
 
 function chosen() {
   const [, test] = filterOf(view.filter), q = view.q.trim().toLowerCase();
@@ -292,11 +310,11 @@ function drawTable() {
     const [label, test] = filterOf(key);
     return el('button', { class: 'chip', 'aria-pressed': String(view.filter === key), onclick: () => { view.filter = key; view.page = 0; drawTable(); } }, label, el('b', { class: 'num', text: count(state.sticks.filter(test).length) }));
   }));
-  const head = el('tr', {}, COLUMNS.map(([key, label]) => el('th', { class: NUMBERS.has(key) ? 'num' : '', 'aria-sort': view.sort === key ? (view.down ? 'descending' : 'ascending') : null },
+  const head = el('tr', {}, COLUMNS.map(([key, label]) => el('th', { class: NUMBERS.has(key) ? 'num' : '', title: key === 'wear' ? `Share of the rated ${count(RATED_H)} lit hours used, and how long it may last` : null, 'aria-sort': view.sort === key ? (view.down ? 'descending' : 'ascending') : null },
     el('button', { onclick: () => { if (view.sort === key) view.down = !view.down; else { view.sort = key; view.down = NUMBERS.has(key) || key === 'seen'; } view.page = 0; drawTable(); } },
       key === 'lit' ? `Lit, ${p.short.toLowerCase()}` : label, view.sort === key && el('i', { text: view.down ? '▼' : '▲', 'aria-hidden': 'true' })))));
   const line = (s) => {
-    const on = isOn(s), d = s.r.lit - s.p.lit, worst = ISSUES.slice(0, 6).find(([, , , test]) => test(s));
+    const on = isOn(s), d = s.r.lit - s.p.lit, w = wear(s), worst = ISSUES.slice(0, 6).find(([, , , test]) => test(s));
     return el('tr', { tabindex: 0, onclick: () => openStick(s.id), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStick(s.id); } } },
       el('td', {}, badge(s)),
       el('td', { class: 'who' }, el('b', { text: nameOf(s) }), worst && el('i', { class: `sign ${worst[1]}`, text: SIGNS[worst[1]], title: worst[2] }), !s.ours && el('em', { text: 'new' })),
@@ -307,6 +325,7 @@ function drawTable() {
       el('td', { class: 'num' }, Math.abs(d) >= 60 ? el('span', { class: `delta ${d > 0 ? 'good' : 'bad'}` }, el('i', { text: d > 0 ? '▲' : '▼', 'aria-hidden': 'true' }), hours(Math.abs(d))) : el('span', { class: 'dim', text: '–' })),
       el('td', { class: 'num', text: s.r.on >= 60 ? hours(s.r.on) : '' }),
       el('td', { class: 'num', text: s.lit_s ? hours(s.lit_s) : '' }),
+      el('td', { class: 'num wear' }, w && [usedWords(w.used), w.years !== null && el('span', { class: 'dim', text: ` · ${lifeShort(w.years)}` })]),
       el('td', { class: `num${s.rssi !== null && s.rssi < WEAK ? ' warn' : ''}`, text: s.rssi === null ? '' : `${s.rssi}`, title: s.rssi === null ? null : `${signal(s.rssi)}, ${s.rssi} dBm` }),
       el('td', { class: `num${s.heap_min && s.heap_min < LOW_MEMORY ? ' warn' : ''}`, text: s.heap_min ? `${Math.round(s.heap_min / 1000)} KB` : '' }),
       el('td', { class: `num${s.r.bad ? ' warn' : ''}`, text: s.last_seen ? `${count(s.r.bad)}` : '', title: s.last_seen ? `${count(s.bad)} in all` : null }),
@@ -324,8 +343,8 @@ function drawTable() {
 function save(rows) {
   const cell = (v) => { const t = v === null || v === undefined ? '' : String(v); const risky = /^[=+\-@]/.test(t) && !/^-?\d+(\.\d+)?$/.test(t); return /[",\n]/.test(t) || risky ? `"${(risky ? "'" : '') + t.replace(/"/g, '""')}"` : t; };
   const p = period(), h = (seconds) => (seconds / 3600).toFixed(2);
-  const lines = [['chip', 'number', 'name', 'owner', 'account', 'linked', 'town', 'last seen', `lit hours (${p.words})`, `lit hours (${p.words} before)`, `powered hours (${p.words})`, 'lit hours in all', 'wifi dBm', 'lowest free memory', `unplanned restarts (${p.words})`, 'unplanned restarts in all', 'firmware'],
-    ...rows.map((s) => [s.id, numberOf(s), nameOf(s), s.owner || s.keeper, s.owner_email, s.linked ? new Date(s.linked_at * 1000).toISOString() : '', townOf(s), s.last_seen ? new Date(s.last_seen * 1000).toISOString() : '', h(s.r.lit), h(s.p.lit), h(s.r.on), h(s.lit_s || 0), s.rssi, s.heap_min, s.r.bad, s.bad, s.fw])];
+  const lines = [['chip', 'number', 'name', 'owner', 'account', 'linked', 'town', 'last seen', `lit hours (${p.words})`, `lit hours (${p.words} before)`, `powered hours (${p.words})`, 'lit hours in all', 'rated life used %', 'average drive %', 'estimated years', 'wifi dBm', 'lowest free memory', `unplanned restarts (${p.words})`, 'unplanned restarts in all', 'firmware'],
+    ...rows.map((s) => [s, wear(s)]).map(([s, w]) => [s.id, numberOf(s), nameOf(s), s.owner || s.keeper, s.owner_email, s.linked ? new Date(s.linked_at * 1000).toISOString() : '', townOf(s), s.last_seen ? new Date(s.last_seen * 1000).toISOString() : '', h(s.r.lit), h(s.p.lit), h(s.r.on), h(s.lit_s || 0), w ? (w.used * 100).toFixed(3) : '', w && w.drive !== null ? (w.drive * 100).toFixed(1) : '', !w || w.years === null ? '' : w.years >= FAR_YEARS ? `${FAR_YEARS}+` : w.years.toFixed(1), s.rssi, s.heap_min, s.r.bad, s.bad, s.fw])];
   const link = el('a', { href: URL.createObjectURL(new Blob([lines.map((l) => l.map(cell).join(',')).join('\n')], { type: 'text/csv' })), download: `sticks-dashboard-${new Date().toISOString().slice(0, 10)}.csv` });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);

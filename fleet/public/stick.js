@@ -1,8 +1,9 @@
 // One stick, opened from the dashboard: what it did in the time looked at, down to every single
 // check-in, and what only its builder knows about it.
-import { el, plot, table, hideTip } from './charts.js';
+import { el, plot, rank, table, hideTip } from './charts.js';
 import { ago, asHours, big, buckets, change, count, day, delta, hourOnly, hours, signal, stamp, weekday, when } from './words.js';
 import { KINDS, act, badge, get, isOn, nameOf, period, state, tag } from './data.js';
+import { LEVELS, RATED_H, lifeWords, wearOf } from './wear.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const box = $('#sheet');
@@ -23,6 +24,52 @@ const STORY = {
 };
 const STARTS = { power: 'Plugged in', restart: 'Restart it was asked for', crash: 'A crash', brownout: 'A power sag', other: 'Unknown' };
 const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+// ---------- wear: what the stick counted about itself, and how long it may last ----------
+const worn = new WeakMap();
+export function wear(s) { if (!worn.has(s)) worn.set(s, wearOf(s, state.now)); return worn.get(s); }
+// 0.0013 -> "0.13%": small shares keep their decimals, so a new stick does not read as nothing
+export const usedWords = (u) => (u >= 0.1 ? `${Math.round(u * 100)}%` : u >= 0.01 ? `${(u * 100).toFixed(1)}%` : u >= 0.00005 ? `${(u * 100).toFixed(2)}%` : u > 0 ? '<0.01%' : '0%');
+// "20+ years", "6 years", "8 months": where the word estimate is already on the page
+export function lifeShort(years) {
+  const w = lifeWords(years);
+  return !w ? null : w === 'under a month' ? '<1 month' : w === 'about a month' ? '1 month' : w.replace(/^about /, '');
+}
+const PARTS = 8, partName = (z) => (z === 0 ? 'The bottom' : z === PARTS - 1 ? 'The top' : `Part ${z + 1} of ${PARTS} from the bottom`);
+
+function wearPart(s, p, charts) {
+  const w = wear(s);
+  if (!w) return null;
+  const life = lifeShort(w.years), [n, ...unit] = life ? life.split(' ') : ['–'];
+  const pace = w.years === null ? (p.hours ? 'pick 7 days or longer' : 'too early to tell') : w.perDay >= 60 ? `at ${hours(w.perDay)} a day, as in the last ${p.words}` : `not lit in the last ${p.words}`;
+  const used = usedWords(w.used), parts = [];
+  parts.push(el('div', { class: 'tiles four' },
+    el('div', {}, el('span', { text: 'Powered in all' }), el('b', {}, big(w.onS))),
+    el('div', {}, el('span', { text: 'Lit in all' }), el('b', {}, big(w.litS))),
+    el('div', {}, el('span', { text: 'Rated life used' }), el('b', {}, used.slice(0, -1), el('small', { text: '%' })), el('small', { text: `of the seller's ${count(RATED_H)} lit hours` })),
+    el('div', {}, el('span', {}, 'May last', el('em', { class: 'est', text: 'estimate' })), el('b', {}, n, unit.length > 0 && el('small', { text: unit.join(' ') })), el('small', { text: pace }))));
+  parts.push(el('div', { class: 'life', role: 'img', 'aria-label': `${used} of the rated ${count(RATED_H)} lit hours used` }, el('i', { style: `width:${Math.min(100, w.used * 100).toFixed(2)}%` })));
+
+  if (w.counted) {
+    const early = w.litS - w.counted > Math.max(3600, w.litS * 0.02);       // lit time from before it counted brightness
+    const pct = (v) => (v > 0 && v < 0.005 ? '<1%' : `${Math.round(v * 100)}%`), strip = el('div', { class: 'chart' });
+    parts.push(el('div', { class: 'wear2' },
+      el('div', {},
+        el('p', { class: 'kind' }, 'Time lit by intensity', el('small', { text: early ? `${hours(w.counted)} counted, earlier time has no brightness` : 'share of the most its supply allows' })),
+        rank(LEVELS.map((name, i) => ({ name, value: w.levels[i] / w.counted, color: `color-mix(in oklab, var(--heat-hi) ${30 + i * 17}%, var(--heat-lo))`,
+          tip: () => ({ title: `${name} of the most its supply allows`, rows: [{ color: 'var(--lit)', name: 'Lit', value: hours(w.levels[i]) }] }) })), { format: pct })),
+      strip));
+    charts.push(() => plot(strip, { label: `${nameOf(s)}: work by part of the strip, bottom to top`,
+      buckets: w.zones.map((_, z) => ({ title: partName(z), tick: z === 0 ? 'Bottom' : z === PARTS - 1 ? 'Top' : '' })),
+      panels: [{ title: 'Work along the strip', note: 'hours at full brightness', kind: 'bars', height: 118, format: (v, tick) => (tick || v >= 10 ? asHours(v, tick) : `${v.toFixed(2)} h`), series: [{ name: 'Work', color: 'var(--lit)', values: w.zones.map((z) => z / 3600) }] }] }));
+    const all = w.colors.reduce((t, v) => t + v, 0), more = w.hardest ? w.hardest.times : 1;
+    parts.push(el('dl', { class: 'facts' },
+      el('dt', { text: 'Average drive' }), el('dd', { text: `${usedWords(w.drive)} of full white` }),
+      all > 0 && [el('dt', { text: 'Work by color' }), el('dd', { text: ['Red', 'Green', 'Blue'].map((c, i) => `${c} ${pct(w.colors[i] / all)}`).join(' · ') })],
+      w.hardest && [el('dt', { text: 'Hardest-worked part' }), el('dd', { text: more < 1.1 ? 'Even along the strip' : `${partName(w.hardest.zone)}, ${more < 2 ? `${Math.round((more - 1) * 100)}% more than` : `${more.toFixed(1)} times`} the average` })]));
+  } else parts.push(el('p', { class: 'wait', text: `Brightness is counted from firmware 0.9.52. This stick is on ${s.fw}.` }));
+  return el('section', { class: 'wear' }, el('h3', { text: 'Wear' }), parts);
+}
 
 export async function openStick(id) {
   openId = id; detail = null; rowsShown = 100;
@@ -104,13 +151,13 @@ function sheet(keepForm) {
     const against = `against the ${p.words} before`, share = s.r.on ? Math.round((s.r.lit / s.r.on) * 100) : 0;
     const vs = (c) => delta(s.first_seen <= state.fleet.before ? c : null, against);      // only against a time it was already checking in
     parts.push(el('p', { class: 'state' }, on ? [el('i', { class: 'dot', 'aria-hidden': 'true' }), 'On'] : 'Off', el('span', { text: on ? ` · checked in ${ago(state.now - s.last_seen)} · running for ${hours(s.up)}` : ` · last seen ${when(s.last_seen)}` })));
-    parts.push(el('div', { class: 'tiles' },
+    parts.push(el('div', { class: 'tiles four' },
       el('div', {}, el('span', { text: `Lit, last ${p.words}` }), el('b', {}, big(s.r.lit)), vs(change(s.r.lit, s.p.lit))),
       el('div', {}, el('span', { text: 'Powered' }), el('b', {}, big(s.r.on)), vs(change(s.r.on, s.p.on))),
       el('div', {}, el('span', { text: 'Lit while powered' }), el('b', {}, String(share), el('small', { text: '%' }))),
-      el('div', {}, el('span', { text: 'Unplanned restarts' }), el('b', { text: count(s.r.bad) }), vs(change(s.r.bad, s.p.bad, { goodUp: false }))),
-      el('div', {}, el('span', { text: 'Lit in all' }), el('b', {}, big(s.lit_s))),
-      el('div', {}, el('span', { text: 'Powered in all' }), el('b', {}, big(s.on_s)))));
+      el('div', {}, el('span', { text: 'Unplanned restarts' }), el('b', { text: count(s.r.bad) }), vs(change(s.r.bad, s.p.bad, { goodUp: false })))));
+
+    parts.push(wearPart(s, p, charts));
 
     if (d) {
       // the time looked at, bar by bar: single check-ins where they are kept, a line a day further back
@@ -150,6 +197,7 @@ function sheet(keepForm) {
             c.d.starts ? `+${c.d.starts}${c.d.unplanned ? ` (${c.d.unplanned} not asked for)` : ''}` : '', c.fw])) : el('p', { class: 'wait', text: 'None in that time.' }),
         each.length > rowsShown && el('button', { class: 'ghost more', text: `Show ${count(Math.min(200, each.length - rowsShown))} more`, onclick: () => { rowsShown += 200; sheet(true); } })));
     } else parts.push(el('p', { class: 'wait', text: 'Loading' }));
+
 
     parts.push(el('section', {}, el('h3', { text: 'Health' }), el('dl', { class: 'facts' },
       el('dt', { text: 'Firmware' }), el('dd', { text: `${s.fw}${s.channel === 'beta' ? ' · test versions' : ''}${s.release === false ? ' · built on a computer' : ''}` }),
