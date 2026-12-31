@@ -154,7 +154,7 @@ export const STEPS = {
     return {
       title: 'Open a stick by its number address',
       lines: [`The name ${S.net.address || 'sticks.local'} does not work on every phone or router. Every stick also serves the app at its own address:`],
-      html: ips.length ? `<ul class="help-ips">${ips.map((s) => `<li><span>${s.num}</span><span>http://${s.ip}</span></li>`).join('')}</ul>` : '<p class="plain dim">No addresses known yet. A router\'s device list shows them as "sticks-xxxx".</p>',
+      html: ips.length ? `<ul class="help-ips">${ips.map((s) => `<li><span>${s.num}</span><span>http://${esc(s.ip)}</span></li>`).join('')}</ul>` : '<p class="plain dim">No addresses known yet. A router\'s device list shows them as "sticks-xxxx".</p>',
       acts: [{ label: 'None of them open', to: 'a-isolated', main: true }, { label: 'All topics', to: 'home' }],
     };
   },
