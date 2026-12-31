@@ -95,6 +95,7 @@ function eraseReports(db, id) {
     db.prepare('DELETE FROM checkins WHERE stick = ?').bind(id),
     db.prepare('DELETE FROM events WHERE stick = ?').bind(id),
     db.prepare('DELETE FROM alerts WHERE stick = ?').bind(id),
+    db.prepare('DELETE FROM wear WHERE stick = ?').bind(id),
   ];
 }
 

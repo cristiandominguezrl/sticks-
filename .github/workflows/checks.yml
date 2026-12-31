@@ -72,6 +72,7 @@ jobs:
           firmware/test/fleet/run.sh
           node fleet/test/worker.test.mjs
           node fleet/test/links.test.mjs
+          node fleet/test/wear.test.mjs
 
       - name: Control from afar, the stick and the phone seal alike, and the relay keeps its rules
         run: |

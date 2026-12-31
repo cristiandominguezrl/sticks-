@@ -10,6 +10,7 @@
 #include "fleetlog.h"
 #include "fwupdate.h"
 #include "gameplay.h"
+#include "lights.h"
 #include "livestream.h"
 #include "net.h"
 #include "paradeplay.h"
@@ -79,7 +80,7 @@ void begin() {
   guard = xSemaphoreCreateMutexStatic(&guardStorage);
   maker = xSemaphoreCreateMutexStatic(&makerStorage);
   prefs.begin("fleet", false);
-  uint8_t raw[128];                                  // room for a longer logbook from a later build
+  uint8_t raw[192];                                  // room for a longer logbook from a later build
   size_t n = prefs.isKey("log") ? prefs.getBytes("log", raw, sizeof(raw)) : 0;
   logbook = load(raw, n);
   Start s = startKind();
@@ -156,6 +157,10 @@ static void logFields(JsonObject o, const Log& l) {
   JsonObject s = o["starts"].to<JsonObject>();
   for (int i = 0; i < STARTS; i++) s[startName(i)] = l.starts[i];
   o["last"] = startName(l.lastStart);
+  JsonArray full = o["full"].to<JsonArray>(), zones = o["zones"].to<JsonArray>(), levels = o["levels"].to<JsonArray>();
+  for (uint32_t v : l.fullS) full.add(v);
+  for (uint32_t v : l.zoneS) zones.add(v);
+  for (uint32_t v : l.levelS) levels.add(v);
 }
 
 // Everything a check-in says. No names and nothing a person typed: see fleet.h.
@@ -244,7 +249,7 @@ static Result report() {
     l = logbook;
     saver.changed();
   }
-  char text[640];
+  char text[896];                                    // the server takes up to 1024
   size_t n = body(text, sizeof(text), seq, l);
   if (!n || n >= sizeof(text) - 1) return no("tooLong");
   if (!sign(priv, text, n, sig)) return no("noKey");
@@ -396,10 +401,11 @@ void loop() {
   static uint32_t polled = 0;
   if (now - polled < 250) return;
   polled = now;
+  const Drive drive = lights::drive();               // four looks a second at what the strip is showing
   bool write;
   {
     Guard lock;
-    if (counter.tick(now, nowLit, nowKind, logbook)) saver.changed();
+    if (counter.tick(now, nowLit, nowKind, logbook, drive)) saver.changed();
     write = saver.due(now, nowShow);
   }
   if (write) save(now);

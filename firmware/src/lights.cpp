@@ -944,6 +944,17 @@ static bool showGame(uint32_t now, bool updating) {
   return true;
 }
 
+// Only reads the strip's bytes: a frame half written or on its way out does not matter to a count
+// made four times a second over months. Called from the main loop, like all that resizes the strip.
+fleet::Drive drive() {
+  state::lock();
+  const bool bottomFirst = state::me.startsAtBottom;
+  const float supply = state::supplyMa;
+  state::unlock();
+  const int n = min(count, (int)strip.numPixels());
+  return fleet::measure(strip.getPixels(), n, bottomFirst, supply - n * MA_IDLE_PER_LED - MA_CONTROLLER, MA_PER_CHANNEL);
+}
+
 void probe(float out[5], bool brightest) { memcpy(out, brightest ? peak_ : probe_, sizeof(probe_)); if (brightest) peakSum_ = 0; }
 
 static bool ready = false;                      // a frame is worked out and waits for the strip to be free

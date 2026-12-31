@@ -26,7 +26,7 @@ import { linked, mayReport, people, unlink } from './links.js';
 
 export { signedBy };
 export const NEXT_S = 1800;          // how long a stick is asked to wait before its next check-in (NEXT_S in the settings changes it)
-const MAX_BODY = 1024;               // a check-in is about 400 bytes
+const MAX_BODY = 1024;               // a check-in is about 500 bytes
 const MIN_GAP_S = 45;                // one stick, two check-ins closer than this: the second waits
 const NEW_GAP_S = 1200;              // ... and for a stick nobody has confirmed, this much longer
 const MAX_NEW = 50;                  // sticks nobody has confirmed yet; more are turned away
@@ -59,6 +59,7 @@ export default {
 
 const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const U32 = 0xffffffff;
+const WEAR = [['full', 3], ['zones', 8], ['levels', 5]];
 const START_NAMES = ['power', 'restart', 'crash', 'brownout', 'other'];
 
 // Takes a check-in's JSON apart. Returns null unless every field is there and makes sense: a
@@ -82,7 +83,9 @@ export function readCheckin(text) {
     whole(m.up, 0, U32) && whole(m.rssi, -127, 0) && whole(m.heap, 0, U32) && whole(m.heapMin, 0, U32) &&
     ['on', 'lit', 'fx', 'song', 'game', 'desk'].every((k) => whole(l[k], 0, U32)) &&
     START_NAMES.every((k) => whole(s[k], 0, U32)) &&
-    START_NAMES.includes(l.last);
+    START_NAMES.includes(l.last) &&
+    // how hard the LEDs worked: all three lists or, from firmware before 0.9.52, none
+    (WEAR.every(([k]) => l[k] === undefined) || WEAR.every(([k, n]) => Array.isArray(l[k]) && l[k].length === n && l[k].every((v) => whole(v, 0, U32))));
   return ok ? m : null;
 }
 
@@ -285,6 +288,8 @@ async function checkin(request, env, ctx) {
       `INSERT OR REPLACE INTO checkins (stick, at, seq, fw, slot, grp, up, rssi, heap, heap_min, on_s, lit_s, fx_s, song_s, game_s, desk_s, starts, unplanned, city, country)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(m.id, now, m.seq, m.fw, m.slot, m.group, m.up, m.rssi, m.heap, m.heapMin, l.on, l.lit, l.fx, l.song, l.game, l.desk, starts, s.crash + s.brownout + s.other, at.city, at.country),
+    ...(l.full ? [db.prepare('INSERT OR REPLACE INTO wear (stick, day, on_s, lit_s, red_s, green_s, blue_s, zones, levels) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(m.id, day, l.on, l.lit, ...l.full, JSON.stringify(l.zones), JSON.stringify(l.levels))] : []),
     ...events,
   ]);
   // Now and then, old single check-ins are cleared out.
@@ -364,14 +369,18 @@ const LINKED = {
   owner: "COALESCE(p.name, p.email, CASE WHEN l.person IS NOT NULL THEN 'Someone' END)", owner_email: 'p.email',
   linked_at: 'CASE WHEN l.person IS NOT NULL THEN l.at END', shares: 'CASE WHEN l.person IS NOT NULL THEN l.share END', linked_slot: 'l.slot',
 };
-export const FLEET_COLS = [...LIST, 'has_key', ...Object.keys(LINKED), ...THEN.map((c) => `then_${c}`), ...BEFORE.map((c) => `before_${c}`)];
+// How hard its LEDs have worked, at its latest check-in that said so (null for older firmware).
+const WORN = ['day', 'on_s', 'lit_s', 'red_s', 'green_s', 'blue_s', 'zones', 'levels'];
+const WORN_JOIN = 'LEFT JOIN wear w ON w.stick = s.id AND w.day = (SELECT MAX(day) FROM wear WHERE stick = s.id)';
+export const FLEET_COLS = [...LIST, 'has_key', ...Object.keys(LINKED), ...THEN.map((c) => `then_${c}`), ...BEFORE.map((c) => `before_${c}`), ...WORN.map((c) => `wear_${c}`)];
 const asOf = (alias, n) =>
   `LEFT JOIN checkins ${alias} ON ${alias}.stick = s.id AND ${alias}.at = COALESCE(
      (SELECT MAX(at) FROM checkins WHERE stick = s.id AND at <= ?${n}), (SELECT MIN(at) FROM checkins WHERE stick = s.id AND at > ?${n}))`;
 const LINKED_JOIN = 'LEFT JOIN links l ON l.stick = s.id LEFT JOIN people p ON p.id = l.person';
 const FLEET_SQL = `SELECT ${LIST.map((c) => `s.${c}`).join(', ')}, s.pubkey IS NOT NULL AS has_key, ${Object.entries(LINKED).map(([c, sql]) => `${sql} AS ${c}`).join(', ')},
-    ${THEN.map((c) => `a.${c} AS then_${c}`).join(', ')}, ${BEFORE.map((c) => `b.${c} AS before_${c}`).join(', ')}
-  FROM sticks s ${LINKED_JOIN} ${asOf('a', 1)} ${asOf('b', 2)} ORDER BY s.number IS NULL, s.number, s.id`;
+    ${THEN.map((c) => `a.${c} AS then_${c}`).join(', ')}, ${BEFORE.map((c) => `b.${c} AS before_${c}`).join(', ')},
+    ${WORN.map((c) => `w.${c} AS wear_${c}`).join(', ')}
+  FROM sticks s ${LINKED_JOIN} ${asOf('a', 1)} ${asOf('b', 2)} ${WORN_JOIN} ORDER BY s.number IS NULL, s.number, s.id`;
 
 const HOUR_COLS = ['at', 'checkins', 'sticks', 'fresh', ...HOUR_SUMS];
 const VERSION_COLS = ['fw', 'checkins', 'on_s', 'steady_s', 'crash', 'brownout', 'other', 'went_back', 'heap_low'];
@@ -439,19 +448,21 @@ async function page(request, env, url) {
     const from = within(number(url.searchParams.get('from'), now - 8 * 86400), now - KEEP_DAYS * 86400, now);
     const tz = within(number(url.searchParams.get('tz'), 0), -14 * 3600, 14 * 3600);
     const single = Math.max(from, now - 31 * 86400);
-    const [checkins, base, events, days] = await Promise.all([
+    const [checkins, base, events, wear, days] = await Promise.all([
       db.prepare('SELECT at, seq, fw, up, rssi, heap, heap_min, on_s, lit_s, fx_s, song_s, game_s, desk_s, starts, unplanned, city FROM checkins WHERE stick = ? AND at >= ? ORDER BY at DESC LIMIT 1600')
         .bind(id, single).all(),
       // its counters as the time looked at began
       db.prepare('SELECT at, on_s, lit_s, fx_s, song_s, game_s, desk_s, starts, unplanned FROM checkins WHERE stick = ? AND at < ? ORDER BY at DESC LIMIT 1').bind(id, from).first(),
       db.prepare('SELECT at, kind, detail FROM events WHERE stick = ? ORDER BY at DESC, id DESC LIMIT 100').bind(id).all(),
+      // how hard its LEDs had worked by the end of each day, and before the time looked at
+      db.prepare(`SELECT ${WORN.join(', ')} FROM wear WHERE stick = ?1 AND day >= COALESCE((SELECT MAX(day) FROM wear WHERE stick = ?1 AND day < ?2), 0) ORDER BY day`).bind(id, from - (from % 86400)).all(),
       from < single
         ? db.prepare(`SELECT CAST((at + ?3) / 86400 AS INTEGER) AS day, COUNT(*) AS checkins, MAX(on_s) AS on_s, MAX(lit_s) AS lit_s, MAX(fx_s) AS fx_s, MAX(song_s) AS song_s, MAX(game_s) AS game_s, MAX(desk_s) AS desk_s,
                         MAX(starts) AS starts, MAX(unplanned) AS unplanned, MIN(rssi) AS rssi_low, CAST(ROUND(AVG(rssi)) AS INTEGER) AS rssi, MIN(heap_min) AS heap_min
                       FROM checkins WHERE stick = ?1 AND at >= ?2 GROUP BY day ORDER BY day`).bind(id, from, tz).all()
         : { results: null },
     ]);
-    return json({ now, from, single, tz, stick: stickOut(stick), base, checkins: checkins.results, days: days.results, events: events.results });
+    return json({ now, from, single, tz, stick: stickOut(stick), base, checkins: checkins.results, days: days.results, events: events.results, wear: wear.results });
   }
 
   if (one && request.method === 'POST') {
@@ -480,6 +491,7 @@ async function page(request, env, url) {
         db.prepare('DELETE FROM checkins WHERE stick = ?').bind(id),
         db.prepare('DELETE FROM events WHERE stick = ?').bind(id),
         db.prepare('DELETE FROM alerts WHERE stick = ?').bind(id),
+        db.prepare('DELETE FROM wear WHERE stick = ?').bind(id),
         db.prepare('DELETE FROM sticks WHERE id = ?').bind(id),
         db.prepare('DELETE FROM links WHERE stick = ?').bind(id),
         db.prepare('DELETE FROM people WHERE NOT EXISTS (SELECT 1 FROM links WHERE person = people.id)'),

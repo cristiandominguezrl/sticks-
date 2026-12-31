@@ -203,15 +203,17 @@ export function spark(values, { color = 'var(--ink-3)', w = 96, h = 30 } = {}) {
 }
 
 // ---------- ranked bars: a name, a bar and one number a row ----------
-//   rows: [{ name, tag?, sub?, value, tip?, onclick? }]
+//   rows: [{ name, tag?, sub?, value, color?, end?, tip?, onclick? }]   end: a second fact after the number
 export function rank(rows, { format, color = 'var(--count)', max = Math.max(...rows.map((r) => r.value), 0) || 1 } = {}) {
   return el('ol', { class: 'rank' }, rows.map((r) => {
     const inner = [
       el('span', { class: 'rk-name' }, el('span', { text: r.name }), r.tag && el('em', { text: r.tag }), r.sub && el('small', { text: r.sub })),
-      el('span', { class: 'rk-bar' }, el('i', { style: `width:${Math.max(r.value > 0 ? 1.5 : 0, (r.value / max) * 100).toFixed(1)}%;background:${color}` })),
+      el('span', { class: 'rk-bar' }, el('i', { style: `width:${Math.max(r.value > 0 ? 1.5 : 0, (r.value / max) * 100).toFixed(1)}%;background:${r.color || color}` })),
       el('b', { class: 'num', text: format(r.value) }),
+      r.end !== undefined && el('span', { class: 'rk-end num' }, r.end),
     ];
-    const row = r.onclick ? el('button', { class: 'rk', onclick: r.onclick }, inner) : el('div', { class: 'rk' }, inner);
+    const kind = r.end !== undefined ? 'rk rk4' : 'rk';
+    const row = r.onclick ? el('button', { class: kind, onclick: r.onclick }, inner) : el('div', { class: kind }, inner);
     if (r.tip) tips(row, r.tip);
     return el('li', {}, row);
   }));
