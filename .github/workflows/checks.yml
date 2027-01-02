@@ -64,6 +64,9 @@ jobs:
       - name: Stored songs read back as baked
         run: firmware/test/songstore/run.sh
 
+      - name: Effects that come as a file play as in the app, damaged ones do no harm
+        run: firmware/test/personal/run.sh
+
       - name: Pages from elsewhere are turned away
         run: firmware/test/origin/run.sh
 
@@ -72,6 +75,7 @@ jobs:
           firmware/test/fleet/run.sh
           node fleet/test/worker.test.mjs
           node fleet/test/links.test.mjs
+          node fleet/test/wear.test.mjs
 
       - name: Control from afar, the stick and the phone seal alike, and the relay keeps its rules
         run: |

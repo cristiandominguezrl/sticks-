@@ -10,6 +10,7 @@
 #include "updatepearl.h"
 #include "compose.h"
 #include "effects.h"
+#include "personal.h"
 #include "state.h"
 #include "wallclock.h"
 #include "dmx.h"
@@ -435,6 +436,7 @@ static void prepEffect(float dt, const uint32_t* at) {
   state::lock();
   const char* effectId = state::effectId();
   const fx::Effect* wanted = !strcmp(effectId, "solid") ? &SOLID : fx::byId(effectId);
+  if (!wanted) wanted = personal::find(effectId);
   float rgb[3];
   fx::Ctx c;
   bool desk = dmx::active();
@@ -514,6 +516,7 @@ static void prepEffect(float dt, const uint32_t* at) {
   if (!wanted) wanted = &fx::EFFECTS[0];
   if (wanted != current) { previous = current ? current : wanted; current = wanted; mix = 0; }
   mix = min(1.0f, mix + dt / CROSSFADE_S);
+  if (mix >= 1) personal::rest(current);         // the effect faded from is not drawn again
   t += dt * speed;
   c.t = together ? shared + apart : t;
   if (desk) gain = target;                       // a desk's dimmer is followed at once, as on any fixture
@@ -873,6 +876,8 @@ static void show(bool steady = false) {
 // When the frames stop, the effect carries on from the shared clock as if nothing had happened.
 static const uint32_t STREAM_GAP_MS = 8;        // never more than 125 strip updates a second
 static uint32_t streamShownAt = 0;
+// A live frame or a game's picture as bytes. Only one of the two is ever shown, so they share it.
+static uint8_t px[model::MAX_LEDS * 3];
 static bool showStream(uint32_t now, bool updating) {
   stream::poll(now);
   if (!stream::active() || dmx::owned() || hold > 0 || updating || countN > 0 || countLen) return false;
@@ -886,8 +891,7 @@ static bool showStream(uint32_t now, bool updating) {
   bool bottomFirst = state::me.startsAtBottom;
   uint16_t supply = state::supplyMa;
   state::unlock();
-  static uint8_t px[model::MAX_LEDS * 3];        // r, g, b in strip order
-  frames::place(p, count, bottomFirst, px);
+  frames::place(p, count, bottomFirst, px);      // r, g, b in strip order
   float limit = frames::limit(px, count, supply);
   float sr = 0, sg = 0, sb = 0, top = 0;
   for (int i = 0; i < count; i++) {
@@ -921,12 +925,12 @@ static bool showGame(uint32_t now, bool updating) {
   bool bottomFirst = state::me.startsAtBottom;
   uint16_t supply = state::supplyMa;
   state::unlock();
-  static float canvas[model::MAX_LEDS * 3];
-  static uint8_t px[model::MAX_LEDS * 3];        // r, g, b; pixel 0 at the floor
-  gamecore::Canvas s = {canvas, count, gamecore::budgetBytes(count, supply), 50};
+  // Drawn in the effects' own frame, which is worked out afresh when the game is over: a canvas of
+  // its own held 14 KB for ever, on sticks that need it for their pages.
+  gamecore::Canvas s = {frame, count, gamecore::budgetBytes(count, supply), 50};
   gamecore::clear(s);
   gamecore::draw(lane, s);
-  gamecore::finish(s, px);
+  gamecore::finish(s, px);                       // r, g, b; pixel 0 at the floor
   float limit = frames::limit(px, count, supply);
   float sr = 0, sg = 0, sb = 0, top = 0;
   for (int i = 0; i < count; i++) {
@@ -941,6 +945,17 @@ static bool showGame(uint32_t now, bool updating) {
   send();
   stripDark = false;
   return true;
+}
+
+// Only reads the strip's bytes: a frame half written or on its way out does not matter to a count
+// made four times a second over months. Called from the main loop, like all that resizes the strip.
+fleet::Drive drive() {
+  state::lock();
+  const bool bottomFirst = state::me.startsAtBottom;
+  const float supply = state::supplyMa;
+  state::unlock();
+  const int n = min(count, (int)strip.numPixels());
+  return fleet::measure(strip.getPixels(), n, bottomFirst, supply - n * MA_IDLE_PER_LED - MA_CONTROLLER, MA_PER_CHANNEL);
 }
 
 void probe(float out[5], bool brightest) { memcpy(out, brightest ? peak_ : probe_, sizeof(probe_)); if (brightest) peakSum_ = 0; }

@@ -14,6 +14,7 @@
 using namespace fleet;
 
 static int fails = 0;
+static bool near(float a, float b) { return a > b - .001f && a < b + .001f; }
 static void expect(bool ok, const char* what) {
   printf("%s %s\n", ok ? "ok  " : "FAIL", what);
   if (!ok) fails++;
@@ -71,7 +72,8 @@ static int sample() {
   const char* body =
       "{\"v\":1,\"id\":\"f1ee70000003\",\"seq\":7,\"fw\":\"0.9.42\",\"slot\":3,\"group\":\"main\",\"leds\":597,\"channel\":\"stable\","
       "\"release\":false,\"up\":3605,\"rssi\":-58,\"heap\":81064,\"heapMin\":45428,\"log\":{\"on\":90000,\"lit\":40000,\"fx\":30000,"
-      "\"song\":8000,\"game\":1500,\"desk\":500,\"starts\":{\"power\":12,\"restart\":4,\"crash\":1,\"brownout\":0,\"other\":0},\"last\":\"power\"}}";
+      "\"song\":8000,\"game\":1500,\"desk\":500,\"starts\":{\"power\":12,\"restart\":4,\"crash\":1,\"brownout\":0,\"other\":0},\"last\":\"power\","
+      "\"full\":[900,400,1300],\"zones\":[700,800,900,900,900,900,800,700],\"levels\":[20000,5000,2000,500,100]}}";
   sha256((const uint8_t*)body, strlen(body), hash);
   if (!uECC_sign(priv, hash, sizeof(hash), sig, uECC_secp256r1())) return 1;
   char key64[92], sig64[92];
@@ -135,7 +137,40 @@ int main(int argc, char** argv) {
     old.starts[POWER_UP] = 40;
     old.starts[RESTART] = 9;
     expect(old.unplanned() == 6 && old.startsTotal() == 55, "starts nobody asked for are counted apart");
-    expect(sizeof(Log) == 52, "the stored logbook is 52 bytes");
+    expect(sizeof(Log) == 116, "the stored logbook is 116 bytes");
+    got = load(&old, 52);                                           // as stored by 0.9.45 to 0.9.51
+    expect(got.starts[RESTART] == 9 && got.fullS[0] == 0 && got.zoneS[7] == 0 && got.levelS[0] == 0, "a logbook from before the wear counts keeps its hours and starts them at zero");
+  }
+
+  // ---- how hard the LEDs work ----
+  {
+    uint8_t px[80 * 3] = {};                                        // green, red, blue an LED
+    for (int i = 0; i < 10; i++) px[i * 3 + 1] = 255;               // the first eighth of the strip: red at full
+    Drive d = measure(px, 80, true, 1000, 20);
+    expect(near(d.rgb[0], .125f) && d.rgb[1] == 0 && d.rgb[2] == 0, "red on an eighth of the strip is an eighth of full, and red only");
+    expect(near(d.zone[0], 1 / 3.0f) && d.zone[1] == 0 && d.zone[7] == 0, "and falls to the bottom part");
+    expect(near(d.power, .2f), "10 LEDs at 20 mA are a fifth of 1000 mA");
+    d = measure(px, 80, false, 1000, 20);
+    expect(near(d.zone[7], 1 / 3.0f) && d.zone[0] == 0, "to the top part on a stick whose strip starts there");
+    expect(measure(px, 80, true, 0, 20).power == 0 && measure(nullptr, 80, true, 1000, 20).power == 0 && measure(px, 0, true, 1000, 20).zone[0] == 0, "no supply, no strip or no LEDs: nothing");
+    uint8_t one[3] = {255, 255, 255};
+    expect(near(measure(one, 1, true, 1000, 20).zone[7], 1), "a strip shorter than its parts does not break it");
+    memset(px, 255, sizeof(px));
+    d = measure(px, 80, true, 1000, 20);
+    expect(near(d.rgb[2], 1) && near(d.zone[3], 1) && d.power == 1, "all white is full everywhere, and never above it");
+
+    Log log;
+    Counter c;
+    uint32_t t = 0;
+    Drive half;
+    half.rgb[0] = .5f; half.zone[2] = .004f; half.power = .3f;
+    c.tick(t, true, EFFECT, log, half);
+    for (int i = 0; i < 4 * 1000; i++) c.tick(t += 250, true, EFFECT, log, half);     // 1000 s
+    expect(log.fullS[0] >= 499 && log.fullS[0] <= 500 && log.fullS[1] == 0, "1000 s at half are 500 s at full");
+    expect(log.zoneS[2] >= 3 && log.zoneS[2] <= 4, "a faint glow adds up too");
+    expect(log.levelS[2] == 1000 && log.levelS[0] == 0, "lit time goes to its level");
+    for (int i = 0; i < 400; i++) c.tick(t += 250, false, EFFECT, log);
+    expect(log.levelS[0] == 0 && log.fullS[0] <= 500 && log.onS == 1100, "a dark stick adds powered time only");
   }
 
   // ---- how often it is written to flash ----

@@ -2,6 +2,8 @@
 import { light, lightIndex, signalSteps } from './guide.js';
 export { LIGHTS } from './guide.js';
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const tagOf = (id) => String(id || '').slice(-4).toUpperCase();
 // A stick's setup network: "Setup Stick 5", or "Setup new stick 548C" for a stick with no number yet.
 const apOf = (stick) => (stick.num ? `Setup Stick ${stick.num}` : `Setup new stick ${tagOf(stick.id)}`);
@@ -154,7 +156,7 @@ export const STEPS = {
     return {
       title: 'Open a stick by its number address',
       lines: [`The name ${S.net.address || 'sticks.local'} does not work on every phone or router. Every stick also serves the app at its own address:`],
-      html: ips.length ? `<ul class="help-ips">${ips.map((s) => `<li><span>${s.num}</span><span>http://${s.ip}</span></li>`).join('')}</ul>` : '<p class="plain dim">No addresses known yet. A router\'s device list shows them as "sticks-xxxx".</p>',
+      html: ips.length ? `<ul class="help-ips">${ips.map((s) => `<li><span>${s.num}</span><span>http://${esc(s.ip)}</span></li>`).join('')}</ul>` : '<p class="plain dim">No addresses known yet. A router\'s device list shows them as "sticks-xxxx".</p>',
       acts: [{ label: 'None of them open', to: 'a-isolated', main: true }, { label: 'All topics', to: 'home' }],
     };
   },

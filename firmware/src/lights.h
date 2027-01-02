@@ -1,6 +1,7 @@
 // Drives the LED strip: the running effect, plus the short patterns that say what the stick is
 // doing (looking for Wi-Fi, in setup, being identified, updating).
 #pragma once
+#include "fleetlog.h"
 #include <Arduino.h>
 
 namespace lights {
@@ -37,6 +38,7 @@ void celebrate(int form, const float rgb[3], uint32_t atClock);
 // Living Day at another time of day for a while, for trying it: from `minutes`, `rate` times as
 // fast as the clock (60: an hour a minute), for at most 15 minutes; minutes < 0 stops it.
 void preview(float minutes, float rate);
+fleet::Drive drive();              // how hard the LEDs are working right now, for the logbook
 void probe(float out[5], bool brightest);   // what the strip was last sent, or the brightest frame since last asked
 float rate();                     // strip updates a second, measured
 uint32_t mended();                // values the guard before the LEDs put right since the start (src/compose.h); 0 when every effect is sound

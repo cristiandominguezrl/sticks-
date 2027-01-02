@@ -295,6 +295,24 @@ const later = (seconds) => { clock += seconds * 1000; };
   const near = await (await call(`/api/stick/${a.id}?from=${at() - 6 * 3600}`, good)).json();
   expect(near.checkins.length === 7 && near.base.on_s === 1000 + 23 * 3600 && near.days === null, 'and close up, from the check-in just before');
 
+  // how hard its LEDs worked, from firmware 0.9.52
+  expect(t.wear_day === null && t.wear_levels === null, 'a stick on older firmware has no wear counts');
+  const base = { ...report(a).log, on: 1000 + 30 * 3600, lit: 600 + 30 * 1800 }, worn = (n) => ({ ...base, full: [n, 2 * n, 3 * n], zones: [n, n, n, n, n, n, n, 9 * n], levels: [n, n, 0, 0, 0] });
+  later(3600);
+  expect((await send(env, a, report(a, { log: worn(100) }))).status === 200, 'a check-in with wear counts is taken');
+  later(3600);
+  await send(env, a, report(a, { log: worn(200) }));
+  t = sticksOf(await (await call('/api/fleet', good)).json())[0];
+  expect(t.wear_red_s === 200 && t.wear_blue_s === 600 && JSON.parse(t.wear_zones)[7] === 1800 && JSON.parse(t.wear_levels).length === 5 && t.wear_lit_s === base.lit, 'and the list has the latest');
+  later(86400);
+  await send(env, a, report(a, { log: worn(300) }));
+  const wear = (await (await call(`/api/stick/${a.id}`, good)).json()).wear;
+  expect(wear.length >= 2 && wear.length <= 3 && wear.at(-1).red_s === 300 && wear.at(-1).day - wear.at(-2).day === 86400, "a stick's own page has them by the day");
+  expect(env.DB.sql('SELECT COUNT(*) AS n FROM wear')[0].n === wear.length, 'one row a day, however many check-ins');
+  for (const [what, bad] of [['a short list', { ...worn(1), zones: [1] }], ['one list missing', { ...worn(1), levels: undefined }], ['words for numbers', { ...worn(1), full: ['a', 1, 1] }]]) {
+    expect(readCheckin(JSON.stringify(report(a, { log: bad }))) === null, `wear counts with ${what} are refused`);
+  }
+
   // the stick was wiped: a new key
   later(3600);
   const wiped = await makeStick(a.id);

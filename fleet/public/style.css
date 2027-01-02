@@ -74,7 +74,7 @@ body.loading #board, body.loading #sticks .scroll { opacity: .55; transition: op
 /* cards */
 .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
 .card { background: var(--card); border-radius: 14px; padding: 15px 16px 16px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
-.c4 { grid-column: span 4; } .c8 { grid-column: span 8; }
+.c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
 .card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .card h2 { font-size: 15.5px; font-weight: 750; letter-spacing: -.01em; }
 .card > header p { color: var(--ink-2); font-size: 12.5px; margin-top: 1px; }
@@ -107,6 +107,14 @@ button.rk:hover { background: var(--raised); }
 .rk-name small { color: var(--ink-3); margin-left: 7px; font-size: 12.5px; }
 .rk-bar { height: 8px; } .rk-bar i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .rk b { font-weight: 700; min-width: 34px; text-align: right; }
+/* a second fact after the number, and the small words over such a list */
+.rk4 { grid-template-columns: minmax(84px, 34%) 1fr 52px 72px; }
+.rk-end { text-align: right; color: var(--ink-2); white-space: nowrap; } .rk-end .sign { margin: 0 5px 0 0; }
+.rk-head { min-height: 0; margin-bottom: -8px; color: var(--ink-3); font-size: 12px; font-weight: 650; } .rk-head span { text-align: right; white-space: nowrap; } .rk-head span:first-child { text-align: left; }
+.kind { color: var(--ink-2); font-size: 12.5px; font-weight: 650; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.kind small { color: var(--ink-3); font-size: 12px; font-weight: 500; }
+.est { font-style: normal; font-size: 11px; font-weight: 650; color: var(--ink-3); border: 1px solid #3a3a43; border-radius: 999px; padding: 0 6px; }
+#wear .wear2 { margin: 0; } #wear .rk-head { margin-bottom: 0; }
 
 /* hours against weekdays */
 .heat { display: grid; gap: 3px; align-items: center; }
@@ -170,6 +178,7 @@ th.num, td.num { text-align: right; } th:first-child, td:first-child { padding-l
 .who b { font-weight: 650; } .sign { margin-left: 7px; font-size: 11px; }
 td.live { font-weight: 650; }
 td.lit { min-width: 92px; font-weight: 650; } td.lit i { display: block; height: 3px; margin-top: 3px; border-radius: 0 2px 2px 0; background: var(--lit); }
+td.wear { font-weight: 650; } td.wear .dim { font-weight: 500; }
 td.warn { color: var(--warning); font-weight: 650; }
 td.none { text-align: center; height: 80px; cursor: default; }
 .pager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: 13px; }
@@ -196,6 +205,15 @@ dialog::backdrop { background: rgba(0,0,0,.66); }
 .tiles span:first-child { color: var(--ink-2); font-size: 12.5px; }
 .tiles b { font-size: clamp(21px, 3.4vw, 27px); font-weight: 850; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; }
 .tiles b small { font-size: .52em; color: var(--ink-2); font-weight: 750; margin-left: .14em; letter-spacing: 0; }
+.tiles.four { grid-template-columns: repeat(4, 1fr); }
+.tiles > div > small { color: var(--ink-3); font-size: 12.5px; }
+.tiles .est { margin-left: 7px; }
+@media (max-width: 560px) { .tiles.four { grid-template-columns: repeat(2, 1fr); } }
+/* wear: a bar for the whole rated life, then where the work went */
+.life { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.life i { display: block; height: 100%; min-width: 3px; border-radius: 3px; background: var(--lit); }
+.wear2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 28px; align-items: start; margin-top: 6px; }
+.wear2 > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
 h3 { font-size: 12.5px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .more { justify-self: start; }

@@ -5,11 +5,11 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <WiFi.h>
-#include <WiFiUdp.h>
 #include <Update.h>
 #include <esp_netif.h>
 #include <esp_wifi.h>
 #include <lwip/dns.h>
+#include <lwip/sockets.h>
 #include <ping/ping_sock.h>
 
 #include "lights.h"
@@ -26,7 +26,23 @@ static const uint16_t STICKS_PORT = 4877;        // sticks talk to each other he
 static Mode current = JOINING;
 static char ownName[20];                        // "sticks-c1f4": this stick's name when it does not lead
 static bool leading = false;
-static WiFiUDP udp;
+// The port the sticks talk on. The library's WiFiUDP asks for memory for every packet it reads and
+// crashes the stick when there is none, so this one reads into a buffer that is always there.
+static int port = -1;
+static void openPort() {
+  if (port >= 0) close(port);
+  port = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (port < 0) return;                         // tried again by loop()
+  int yes = 1;
+  setsockopt(port, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  setsockopt(port, SOL_SOCKET, SO_BROADCAST, &yes, sizeof(yes));
+  sockaddr_in at = {};
+  at.sin_family = AF_INET;
+  at.sin_port = htons(STICKS_PORT);
+  at.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (bind(port, (sockaddr*)&at, sizeof(at)) < 0) { close(port); port = -1; return; }
+  fcntl(port, F_SETFL, O_NONBLOCK);
+}
 static char apName[24];
 static DNSServer dns;
 static uint32_t lastTry = 0, restartAt = 0;
@@ -290,7 +306,7 @@ static void startHosting() {
   // internet" check reaches web.cpp, which says yes
   dns.start(53, "*", WiFi.softAPIP());
   current = HOSTING;
-  udp.begin(STICKS_PORT);
+  openPort();
   pair::begin();                   // new sticks nearby are heard, and given this network when added
   announced = false;
   announce(false);
@@ -571,9 +587,12 @@ bool scanning() { return phase == SCANNING; }
 
 static void sendToSticks(void*, const char* data, size_t len) {
   if (!online()) return;
-  udp.beginPacket(current == HOSTING ? WiFi.softAPBroadcastIP() : WiFi.broadcastIP(), STICKS_PORT);
-  udp.write((const uint8_t*)data, len);
-  udp.endPacket();
+  if (port < 0) return;
+  sockaddr_in to = {};
+  to.sin_family = AF_INET;
+  to.sin_port = htons(STICKS_PORT);
+  to.sin_addr.s_addr = (uint32_t)(current == HOSTING ? WiFi.softAPBroadcastIP() : WiFi.broadcastIP());
+  sendto(port, data, len, 0, (sockaddr*)&to, sizeof(to));
 }
 static void commandFromSticks(void*, JsonObjectConst cmd, bool mate) { web::fromSticks(cmd, mate); }
 
@@ -635,14 +654,21 @@ void lead(bool yes) {
 // Hears the other sticks and keeps the list of them up to date.
 static void listen() {
   static char packet[1500];   // more than a heartbeat (mesh::HEARTBEAT_MAX)
-  for (int n = udp.parsePacket(); n > 0; n = udp.parsePacket()) {
-    int len = udp.read(packet, sizeof(packet) - 1);
-    if (len <= 0) continue;
+  static uint32_t openAt = 0;
+  if (port < 0 && millis() - openAt >= 1000) { openAt = millis(); openPort(); }
+  if (port < 0) return;
+  for (int turn = 0; turn < 32; turn++) {        // a flood must not keep the loop here
+    sockaddr_in who = {};
+    socklen_t size = sizeof(who);
+    int len = recvfrom(port, packet, sizeof(packet) - 1, MSG_DONTWAIT, (sockaddr*)&who, &size);
+    if (len < 0) break;
+    if (!len) continue;
+    const uint32_t from = who.sin_addr.s_addr;
     state::lock();
-    state::sticks.receive(packet, len, (uint32_t)udp.remoteIP(), millis());
+    state::sticks.receive(packet, len, from, millis());
     state::unlock();
-    benchHeard((uint32_t)udp.remoteIP());
-    if (udp.remoteIP() != WiFi.localIP() && testing != 2) linkGuard.heard(millis());
+    benchHeard(from);
+    if (from != (uint32_t)WiFi.localIP() && testing != 2) linkGuard.heard(millis());
   }
 }
 
@@ -1051,7 +1077,7 @@ void loop() {
     phase = IDLE;
     if (!state::isSetNet(WiFi.SSID().c_str())) { awayMode = false; hostGuard.home(); state::rememberHomeChannel(WiFi.channel()); }
     WiFi.setSleep(false);          // answer at once: a sleeping radio would delay the heartbeats
-    udp.begin(STICKS_PORT);
+    openPort();
     pair::begin();
     announced = false;
     announce(false);                 // its own name first; a leader takes the shared one a few seconds later
