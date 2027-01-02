@@ -26,6 +26,8 @@
 #include "paradeplay.h"
 #include "pieces.h"
 #include "songfile.h"
+#include "fxvm.h"
+#include "personal.h"
 #include "songstore.h"
 #include "web_assets.h"
 #include "origin.h"
@@ -1596,6 +1598,41 @@ static esp_err_t songsDelete(httpd_req_t* req) {
   return songsAnswer(req, why, 0);
 }
 
+// Personal effects (personal.h). GET: the ones this stick has. POST: one effect file, saved and ready
+// at once, no restart. DELETE: takes them all off.
+static esp_err_t fxOptions(httpd_req_t* req) { return preflight(req, "GET, POST, DELETE, OPTIONS"); }
+static esp_err_t fxAnswer(httpd_req_t* req, const char* why) {
+  JsonDocument out;
+  out["ok"] = !why[0];
+  if (why[0]) { out["error"] = why; httpd_resp_set_status(req, "400 Bad Request"); }
+  personal::json(out["effects"].to<JsonArray>());
+  return sendJson(req, out);
+}
+static esp_err_t fxGet(httpd_req_t* req) { return allowed(req) ? fxAnswer(req, "") : refuse(req); }
+static esp_err_t fxPost(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  const size_t total = req->content_len;
+  if (total < (size_t)fxvm::HEAD || total > (size_t)fxvm::MOST) return fxAnswer(req, "badLength");
+  uint8_t* file = (uint8_t*)malloc(total);
+  if (!file) return fxAnswer(req, "noMemory");
+  const char* why = "";
+  for (size_t got = 0; got < total;) {
+    const int n = nextPiece(req, (char*)file + got, total - got);
+    if (n <= 0) { why = "short"; break; }
+    got += n;
+  }
+  if (!why[0]) why = personal::put(file, total);
+  free(file);
+  return fxAnswer(req, why);
+}
+static esp_err_t fxDelete(httpd_req_t* req) {
+  if (!allowed(req)) return refuse(req);
+  const char* why = personal::clear();
+  rosterChanged();
+  sceneChanged();
+  return fxAnswer(req, why);
+}
+
 // On the set's own network there is no internet. A phone checks by asking a fixed address; told
 // "no", it may leave the network or cover the app with a sign-in sheet. So the stick hosting it
 // gives each phone the answer that means "yes" (AIL-236).
@@ -1731,7 +1768,7 @@ bool resizeWanted = false;
 void begin() {
   for (auto& c : clients) c.fd = -1;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-  config.max_uri_handlers = 30;
+  config.max_uri_handlers = 34;
   config.max_open_sockets = 7;
   config.lru_purge_enable = true;      // a new phone can take the place of the one idle longest
   config.uri_match_fn = httpd_uri_match_wildcard;
@@ -1765,6 +1802,10 @@ void begin() {
     {"/api/songs", HTTP_POST, songsPost, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_DELETE, songsDelete, nullptr, false, false, nullptr},
     {"/api/songs", HTTP_OPTIONS, songsOptions, nullptr, false, false, nullptr},
+    {"/api/fx", HTTP_GET, fxGet, nullptr, false, false, nullptr},
+    {"/api/fx", HTTP_POST, fxPost, nullptr, false, false, nullptr},
+    {"/api/fx", HTTP_DELETE, fxDelete, nullptr, false, false, nullptr},
+    {"/api/fx", HTTP_OPTIONS, fxOptions, nullptr, false, false, nullptr},
     {"/api/games", HTTP_POST, gamesHandler, nullptr, false, false, nullptr},
     {"/api/games", HTTP_OPTIONS, gamesOptions, nullptr, false, false, nullptr},
     {"/*", HTTP_GET, fileHandler, nullptr, false, false, nullptr},

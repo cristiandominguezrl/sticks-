@@ -19,6 +19,7 @@
 #include "net.h"
 #include "pair.h"
 #include "paradeplay.h"
+#include "personal.h"
 #include "state.h"
 #include "wallclock.h"
 #include "web.h"
@@ -93,6 +94,7 @@ void setup() {
   fwupdate::begin();                 // first: a new build that keeps failing goes back to the old one
   parade::loadSongs();               // the stick's own songs, kept through updates (songstore.h)
   pinMode(STICK_BUTTON_PIN, INPUT_PULLUP);
+  personal::begin();                 // effects given to its owner (personal.h); the saved scene may name one
   state::begin();
   fleet::begin();                    // the logbook: counts this start (fleet.h)
   loopwatch::begin();                // where the loop was, if the last start followed a hang or a crash (loopwatch.h)

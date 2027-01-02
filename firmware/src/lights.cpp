@@ -10,6 +10,7 @@
 #include "updatepearl.h"
 #include "compose.h"
 #include "effects.h"
+#include "personal.h"
 #include "state.h"
 #include "wallclock.h"
 #include "dmx.h"
@@ -435,6 +436,7 @@ static void prepEffect(float dt, const uint32_t* at) {
   state::lock();
   const char* effectId = state::effectId();
   const fx::Effect* wanted = !strcmp(effectId, "solid") ? &SOLID : fx::byId(effectId);
+  if (!wanted) wanted = personal::find(effectId);
   float rgb[3];
   fx::Ctx c;
   bool desk = dmx::active();

@@ -1,5 +1,7 @@
 #include "state.h"
 
+#include "personal.h"
+
 #include "liveplay.h"
 
 #include <Preferences.h>
@@ -34,7 +36,7 @@ void unlock() { xSemaphoreGiveRecursive(mutex); }
 
 static void copy(char* dst, size_t size, const String& src) { strlcpy(dst, src.c_str(), size); }
 
-bool validEffect(const char* id) { return id && (fx::byId(id) != nullptr || liveshow::known(id)); }
+bool validEffect(const char* id) { return id && (fx::byId(id) != nullptr || liveshow::known(id) || personal::has(id)); }
 
 bool validColor(const char* v) {
   if (!v) return false;
