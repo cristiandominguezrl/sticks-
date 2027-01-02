@@ -64,6 +64,9 @@ jobs:
       - name: Stored songs read back as baked
         run: firmware/test/songstore/run.sh
 
+      - name: Effects that come as a file play as in the app, damaged ones do no harm
+        run: firmware/test/personal/run.sh
+
       - name: Pages from elsewhere are turned away
         run: firmware/test/origin/run.sh
 

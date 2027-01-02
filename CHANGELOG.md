@@ -20,6 +20,15 @@ What changed in each version of the Sticks! firmware and app, newest first.
 - The [releases page](https://github.com/cristiandominguezrl/sticks-/releases) has the firmware files,
   starting with 0.9.44. Version numbers that are missing here were never published.
 
+## [0.9.52](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.52)
+
+DATE. Personal effects, and sticks with more memory to spare.
+
+- A stick can hold up to 12 personal effects: effects made for one person, which the iPhone app saves on it. They stay on the stick through updates.
+- More free memory, so a stick has more in reserve when several phones and a show use it at once. A stick that does run short skips some news for the pages instead of crashing.
+- The logbook now notes how hard the LEDs work: their color, which part of the strip and how bright. Sticks that share with the dashboard show it there.
+- Security: names and addresses that a stick reports can no longer put code into the control page.
+
 ## [0.9.51](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.51)
 
 2026-12-30. Smoother shows from the Composer, steadier lights, and a microphone that misses no sound.
