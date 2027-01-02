@@ -103,6 +103,15 @@ const fx::Effect* find(const char* id) {
   return &EFFECT[k];
 }
 
+void rest(const fx::Effect* shown) {
+  for (int k = 0; k < 2; k++) {
+    if (!places[k] || shown == &EFFECT[k]) continue;
+    free(places[k]->file);
+    delete places[k];
+    places[k] = nullptr;
+  }
+}
+
 // ---------- saving ----------
 
 const char* put(const uint8_t* file, size_t n) {

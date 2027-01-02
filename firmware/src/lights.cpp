@@ -516,6 +516,7 @@ static void prepEffect(float dt, const uint32_t* at) {
   if (!wanted) wanted = &fx::EFFECTS[0];
   if (wanted != current) { previous = current ? current : wanted; current = wanted; mix = 0; }
   mix = min(1.0f, mix + dt / CROSSFADE_S);
+  if (mix >= 1) personal::rest(current);         // the effect faded from is not drawn again
   t += dt * speed;
   c.t = together ? shared + apart : t;
   if (desk) gain = target;                       // a desk's dimmer is followed at once, as on any fixture

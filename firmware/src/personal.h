@@ -16,6 +16,8 @@ void begin();                     // before state::begin(): the saved scene may 
 bool has(const char* id);         // call these two with the state locked
 const fx::Effect* find(const char* id);   // ready to draw, or null. Only the task that paints asks.
 
+void rest(const fx::Effect* shown);       // no fade is running and this is what shows: gives back the memory of any other
+
 const char* put(const uint8_t* file, size_t n);   // "" when it is saved, else why not. Replaces one with the same id.
 const char* clear();              // takes them all off
 void json(JsonArray a);           // id and crc of each
