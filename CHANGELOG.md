@@ -22,7 +22,7 @@ What changed in each version of the Sticks! firmware and app, newest first.
 
 ## [0.9.52](https://github.com/cristiandominguezrl/sticks-/releases/tag/v0.9.52)
 
-DATE. Personal effects, and sticks with more memory to spare.
+1 January 2027. Personal effects, and sticks with more memory to spare.
 
 - A stick can hold up to 12 personal effects: effects made for one person, which the iPhone app saves on it. They stay on the stick through updates.
 - More free memory, so a stick has more in reserve when several phones and a show use it at once. A stick that does run short skips some news for the pages instead of crashing.
